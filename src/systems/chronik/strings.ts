@@ -74,6 +74,7 @@ export const CHRONIK_DE: Record<string, string> = {
   'chronik.memory.real': 'Erinnerung',
 
   'chronik.prompt.examine': 'Untersuchen',
+  'chronik.prompt.longer': 'Länger halten.',
   'chronik.prompt.listen': 'halten – Lauschen',
   'chronik.prompt.keepListening': 'Weiter halten, um früher weiterzugehen',
   'chronik.prompt.releaseListening': 'Loslassen. Die Erinnerung steht in der Chronik.',

@@ -452,7 +452,8 @@
       "climax": true,
       "checkpoint": "k3_2",
       "enter": [
-        { "do": "flag", "set": { "fire.hold": true, "festsaal.erklaert": null } },
+        { "do": "flag", "set": { "fire.hold": true } },
+        { "do": "flag", "set": { "festsaal.erklaert": null }, "onResume": false },
         { "do": "memorial", "id": "k3.festsaal", "room": "B01.2.og-festsaal" },
         { "do": "npc", "op": "spawn", "npc": "hanne", "room": "B01.2.og-festsaal", "x": 1264.99, "z": -1123.83, "era": "1793-07", "chapter": "k3h", "yaw": 5, "mood": "warm" },
         { "do": "flag", "set": { "npc.hush": "hanne" } },
@@ -483,7 +484,7 @@
         },
         {
           "id": "requisiten",
-          "when": { "all": [{ "era": "1793-07" }, { "flag": "festsaal.erklaert" }, { "not": { "flag": "festsaal.took" } }] },
+          "when": { "all": [{ "era": "1793-07" }, { "not": { "flag": "festsaal.took" } }] },
           "repeat": true,
           "do": [{ "do": "cue", "id": "festsaal:objects", "data": { "room": "B01.2.og-festsaal" } }]
         },
@@ -613,27 +614,13 @@
         },
         {
           "id": "hinaus",
-          "when": { "all": [{ "era": "1793-07" }, { "not": { "have": { "clue": "clue.k3.papier" } } }] },
+          "when": { "era": "1793-07" },
           "repeat": true,
           "do": [
             {
               "do": "objective",
               "id": "k3.hinaus",
               "text": "Über die südliche Dienertreppe und die Durchfahrt hinaus",
-              "x": 1233,
-              "z": -1103
-            }
-          ]
-        },
-        {
-          "id": "tempel",
-          "when": { "all": [{ "era": "1793-07" }, { "have": { "clue": "clue.k3.papier" } }] },
-          "repeat": true,
-          "do": [
-            {
-              "do": "objective",
-              "id": "k3.hinaus",
-              "text": "Über die Dienertreppe oder durchs Tempelzimmer ins Freie",
               "x": 1233,
               "z": -1103
             }
@@ -659,7 +646,7 @@
       },
       "exit": [
         { "do": "quest", "op": "progress", "id": "q.k3.festsaal", "objective": "hinaus", "onResume": true },
-        { "do": "objective", "id": "k3.garten", "text": "Ums Schloss herum in den Garten", "x": 1300, "z": -1170 },
+        { "do": "objective", "id": "k3.garten", "text": "Laterne aus ({lantern}). Ums Schloss herum in den Garten", "x": 1300, "z": -1170 },
         { "do": "autosave" }
       ]
     },
@@ -712,7 +699,7 @@
           "id": "garten",
           "when": { "all": [{ "era": "1793-07" }, { "not": { "flag": "k3.garten" } }, { "not": { "enter": { "x": 1300, "z": -1170, "r": 20 } } }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k3.garten", "text": "Ums Schloss herum in den Garten", "x": 1300, "z": -1170 }]
+          "do": [{ "do": "objective", "id": "k3.garten", "text": "Laterne aus ({lantern}). Ums Schloss herum in den Garten", "x": 1300, "z": -1170 }]
         },
         {
           "id": "im-garten",

@@ -235,8 +235,6 @@ describe('the Festsaal beat as written', () => {
     const wahl = (k3_4.on ?? []).find((reaction) => reaction.id === 'wahl')!.do;
     expect(wahl.map((a) => (a.do === 'say' ? `${a.line}${a.wait ? '+wait' : ''}` : a.do))).toEqual(['laub.k3.festsaal+wait', 'hanne.k3.05+wait', 'laub.k3.festsaal_wahl+wait', 'flag']);
     expect(wahl[3]).toMatchObject({ set: { 'festsaal.erklaert': true } });
-    const objects = k3_4.on!.find((reaction) => reaction.id === 'requisiten')!;
-    expect(JSON.stringify(objects.when)).toContain('"flag":"festsaal.erklaert"');
     // the gauge waits on the explanation AND the hall: a list that ran to its end on the stair starts nothing
     const uhr = (k3_4.on ?? []).find((reaction) => reaction.id === 'uhr')!;
     expect(JSON.stringify(uhr.when)).toContain('"flag":"festsaal.erklaert"');
@@ -284,11 +282,11 @@ describe('the Festsaal choice in play', () => {
   it('shows a held chip while Hanne and Laub speak, then gives 90 s', async () => {
     const g = await game();
     g.enterHall();
-    // The objective is immediate. The hall's things wait for the words.
+    // The hall’s props and objective are visible while the explanation runs.
     const cues: string[] = [];
     g.events.on('story:cue', ({ id }) => cues.push(id));
     g.step(DT * 2);
-    expect(cues).not.toContain('festsaal:objects');
+    expect(cues).toContain('festsaal:objects');
     g.step(1.5);
     expect(g.state.state.systems.story?.objective).toMatchObject({ id: 'k3.wahl', text: 'Türgriff, Dukat oder Uhr retten. Sonst zur Treppentür.' });
     expect(g.gauge()).toBeUndefined();
@@ -304,7 +302,6 @@ describe('the Festsaal choice in play', () => {
       if (g.gauge() && now && EXPLAINING.includes(now)) spokenWhileGauge++;
     }
     const explained = g.clock;
-    expect(cues).toContain('festsaal:objects');
     expect(g.said.map((line) => line.id).filter((id) => EXPLAINING.includes(id))).toEqual(EXPLAINING);
     for (const id of EXPLAINING) expect(heard, id).toContain(id);
     expect(spokenWhileGauge).toBe(0);

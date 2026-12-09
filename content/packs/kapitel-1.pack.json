@@ -1191,8 +1191,10 @@
         "event": "npc:talk",
         "npc": "soll",
         "chapter": "k1",
-        "topic": "bye"
-      }
+        "topic": "bye",
+        "unlessFlag": "talked.k1.hanne"
+      },
+      "once": true
     },
     {
       "id": "hanne.k1.01",
@@ -1625,17 +1627,6 @@
         "npc": "hofgaertner",
         "chapter": "k1",
         "topic": "rasen"
-      }
-    },
-    {
-      "id": "hofgaertner.k1.bye",
-      "speaker": "hofgaertner",
-      "text_de": "Und schreib Er schön.",
-      "trigger": {
-        "event": "npc:talk",
-        "npc": "hofgaertner",
-        "chapter": "k1",
-        "topic": "bye"
       }
     },
     {

@@ -310,6 +310,15 @@ body.kq-in-combat .kq-waymark {
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
   white-space: nowrap;
 }
+.kq-hud .kq-prompt[data-owner='hunt-horn']::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 2px;
+  height: 2px;
+  background: linear-gradient(to right, #e9c46a var(--kq-hold-progress, 0%), transparent 0);
+  pointer-events: none;
+}
+
 .kq-hud .kq-prompt kbd {
   display: inline-grid;
   place-items: center;

@@ -939,7 +939,7 @@
       "checkpoint": "k4_11",
       "enter": [
         { "do": "flag", "set": { "combat.disabled": true, "flag.horn": true } },
-        { "do": "objective", "id": "k4.horn", "text": "Am Zwinger das Horn blasen: drei lange Töne", "x": 1216, "z": -1571 },
+        { "do": "objective", "id": "k4.horn", "text": "Horn: Ton 1 von 3", "x": 1216, "z": -1571 },
         {
           "do": "cue",
           "id": "hunt:blow",
@@ -948,6 +948,8 @@
         }
       ],
       "on": [
+        { "id": "zweiter-ton", "when": { "event": "hunt:blow", "match": { "phase": "end", "n": 1 } }, "do": [{ "do": "objective", "id": "k4.horn", "text": "Horn: Ton 2 von 3", "x": 1216, "z": -1571 }] },
+        { "id": "dritter-ton", "when": { "event": "hunt:blow", "match": { "phase": "end", "n": 2 } }, "do": [{ "do": "objective", "id": "k4.horn", "text": "Horn: Ton 3 von 3", "x": 1216, "z": -1571 }] },
         { "id": "jost-hilft", "when": { "event": "hunt:blow", "match": { "phase": "nudge" } }, "do": [{ "do": "say", "line": "jost.k4.09" }] },
         {
           "id": "abgeblasen",

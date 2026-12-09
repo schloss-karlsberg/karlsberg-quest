@@ -370,9 +370,14 @@ export class FestsaalObjects {
     this.setPrompt(null);
   }
 
+  private get explained(): boolean {
+    const { flags, systems } = this.ctx.state.state;
+    return systems.story?.beat !== 'k3_4' || flags['festsaal.erklaert'] === true;
+  }
+
   /** The player took `key` with E. The story's time limit sets the flag directly. */
   take(key: FestsaalKey): boolean {
-    if (this.taken || !this.items.some((i) => i.spot.key === key)) return false;
+    if (!this.explained || this.taken || !this.items.some((i) => i.spot.key === key)) return false;
     this.taken = key;
     const it = this.items.find((i) => i.spot.key === key)!;
     if (key !== 'nichts') {
@@ -414,7 +419,7 @@ export class FestsaalObjects {
         if (exit) exit.obj.visible = true;
       }
     }
-    if (!here || pl.frozen || pl.flying || this.ctx.input.enabled === false || this.ctx.ui.modals.count > 0) {
+    if (!this.explained || !here || pl.frozen || pl.flying || this.ctx.input.enabled === false || this.ctx.ui.modals.count > 0) {
       this.setPrompt(null);
       return;
     }

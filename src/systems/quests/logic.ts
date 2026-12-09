@@ -868,6 +868,7 @@ export class QuestBook {
     for (const q of this.running())
       for (const o of this.openObjectives(q)) {
         if ((o.type === 'examine' || o.type === 'echo') && o.clue && found(o.clue)) this.progress(q.id, o.id, need(o));
+        else if (o.type === 'talk' && o.npc && o.topic && this.env.flags[`talked.${q.chapter}.${o.npc}.${o.topic}`]) this.progress(q.id, o.id, need(o));
         else if (o.type === 'photo' && o.target && hasPhoto(o.target)) this.progress(q.id, o.id, need(o));
         else if (o.type === 'calm') {
           this.settleCalm(q, o);

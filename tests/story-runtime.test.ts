@@ -547,7 +547,9 @@ it.each([
   expect(shown, result).toBeGreaterThanOrEqual(0);
   expect(shown, result).toBeLessThanOrEqual(3.2);
   expect(visibleFor, result).toBeGreaterThanOrEqual(5);
-  if (id !== 'q.k1.brief') expect(next - shown, result).toBeGreaterThanOrEqual(5);
+  // A fast visitor completes the next first step before its queued banner can show.
+  if (id === 'q.k1.kleider' || id === 'q.k1.ankunft') expect(next, result).toBe(-1);
+  else if (id !== 'q.k1.brief') expect(next - shown, result).toBeGreaterThanOrEqual(5);
 });
 
 it('names the west door on the quest marker for Soll', async () => {
@@ -619,7 +621,7 @@ it('gives the trough approach a turn before its proximity handover', async () =>
   expect(handover!.tick - approach!.tick).toBeGreaterThanOrEqual(6);
 });
 
-it('drops the completed first step from a delayed Registratur banner', async () => {
+it('drops the delayed Registratur banner once its first step is complete', async () => {
   const initial = createInitialState();
   initial.era = '1789';
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_2' };
@@ -635,7 +637,7 @@ it('drops the completed first step from a delayed Registratur banner', async () 
   free = true;
   game.tick(0.1);
   const dock = game.ctx.ui.hud.questBannerDock as unknown as Element;
-  expect(dock.textContent).toContain('Der Kanzlist zählt');
+  expect(dock.textContent).not.toContain('Der Kanzlist zählt');
   expect(dock.textContent).not.toContain('Das Rechenbrett lesen');
 });
 
@@ -3418,7 +3420,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     step(after / 2);
     game.events.emit('quest:command', { op: 'progress', id: 'q.k4.steinplatz', objective: 'graben' });
     step(after / 2);
-    expect(dialogue.state().dialogue).not.toBeNull();
+    expect(dialogue.shown()).not.toContain('laub.k4.x.brecher');
     const pickedAt = clock;
     game.events.emit('item:pickup', { item: 'item.k4.seite', count: 1, total: 1, id: 'q.k4.steinplatz.seite.0' });
     expect(game.state.state.systems.quests?.quests['q.k4.steinplatz']?.state).toBe('done');
@@ -4803,21 +4805,20 @@ it('gives the February return its own Marlene line and saves the fire remark for
   expect(heard.join(' ')).toContain('ein Feuer gelöscht');
 });
 
-it('introduces the Festsaal before enabling the three objects', async () => {
+it('introduces the Festsaal before starting the choice clock', async () => {
   const initial = createInitialState();
   initial.era = '1793-07';
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_4' };
   const game = await boot(initial, { withK3: true, reducedMotion: true });
   const radio = game.dialogue();
-  const shownAtCue: string[][] = [];
-  game.events.on('story:cue', ({ id }) => {
-    if (id === 'festsaal:objects') shownAtCue.push([...radio.shown()]);
-  });
   game.events.emit('game:start', { resumed: true });
   game.state.mutable.flags['interior.room'] = 'B01.2.og-festsaal';
   game.events.emit('room:enter', { id: 'KB-B01/B01.2.og-festsaal', building: 'KB-B01', roomId: 'B01.2.og-festsaal', name: 'Festsaal' });
-  for (let i = 0; i < 500 && shownAtCue.length === 0; i++) game.tick(0.1);
-  expect(shownAtCue).toEqual([expect.arrayContaining(['laub.k3.festsaal', 'hanne.k3.05', 'laub.k3.festsaal_wahl'])]);
+  game.tick(0.1);
+  expect(game.state.state.flags['festsaal.erklaert']).toBeUndefined();
+  for (let i = 0; i < 500 && !game.state.state.flags['festsaal.erklaert']; i++) game.tick(0.1);
+  expect(game.state.state.flags['festsaal.erklaert']).toBe(true);
+  expect(radio.shown()).toEqual(expect.arrayContaining(['laub.k3.festsaal', 'hanne.k3.05', 'laub.k3.festsaal_wahl']));
 });
 
 it('drops an old lost-horn interpretation when the patrol picks up the trail again', async () => {
@@ -4829,4 +4830,36 @@ it('drops an old lost-horn interpretation when the patrol picks up the trail aga
   expect(radio.state().dialogue?.id).not.toBe('laub.horn.lost');
   game.tick(1);
   expect(radio.shown()).toContain('laub.horn.found');
+});
+
+it('settles Jost’s known concealment lesson when his quest is accepted', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.flags['talked.k1.jost.verstecken'] = true;
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_6' };
+  const game = await boot(initial, { withChronik: true });
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('quest:command', { op: 'start', id: 'q.k1.zwinger' });
+  game.tick();
+  expect(game.state.state.systems.quests?.quests['q.k1.zwinger']?.counts.lehre).toBe(1);
+});
+
+it('pays the Karlslust quest on reaching the Tosbecken before the return hold', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_14c' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: ['q.k1.karlslust'], quests: {
+    'q.k1.karlslust': { state: 'active', counts: { terrasse: 1, rund: 1, baeren: 1, lichter: 5, rondell: 1, seite: 1 }, t: 0 },
+  } };
+  const game = await boot(initial, { withChronik: true });
+  const granted = vi.fn();
+  game.events.on('xp:grant', granted);
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(1812, 203);
+  for (let i = 0; i < 10; i++) game.tick(0.1);
+  expect(game.era.current).toBe('1789');
+  expect(game.state.state.systems.quests?.quests['q.k1.karlslust']?.state).toBe('done');
+  expect(granted.mock.calls.filter(([p]) => p.amount === 180)).toHaveLength(1);
 });

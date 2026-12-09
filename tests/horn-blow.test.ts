@@ -39,7 +39,7 @@ describe('the hold: three long notes', () => {
   it('a press per note works as well', () => {
     const blow = new HornBlow();
     for (let n = 1; n <= 3; n++) {
-      expect(run(blow, HORN_BLOW.note + 0.05, true)).toEqual([`start${n}`, `end${n}`, ...(n === 3 ? ['done'] : [])]);
+      expect(run(blow, HORN_BLOW.note, true)).toEqual([`start${n}`, `end${n}`, ...(n === 3 ? ['done'] : [])]);
       if (n < 3) expect(run(blow, 1.5, false)).toEqual([]);
     }
     expect(blow.finished).toBe(true);

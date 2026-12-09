@@ -261,7 +261,7 @@
   "touch-layout.spec.ts › lead row in a later quest stays readable at 844×390": 0.3,
   "touch-layout.spec.ts › photo result card and dialogue card keep clear of each other and the controls at 842×596 and 667×375": 0.6,
   "touch-layout.spec.ts › production phone layout › campaign overlays and controls fit the real game at compact sizes": 4.5,
-  "touch-layout.spec.ts › production phone layout › shortest phone: patrol growl": 1.3,
+  "touch-layout.spec.ts › production phone layout › shortest phone: patrol growl": 2.1,
   "touch-layout.spec.ts › production phone layout › shortest phone: Pikeur payout and return": 1.7,
   "touch-layout.spec.ts › production phone layout › shortest phone: tour banner": 1,
   "touch-layout.spec.ts › smoke gauge and its warning stay clear of the thumb arc on phones": 0,

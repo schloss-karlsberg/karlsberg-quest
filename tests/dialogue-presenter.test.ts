@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DialoguePresenter, MAX_QUEUE, PAGE_CHARS, subtitlePages, type DialogueItem, type PresenterOptions } from '../src/systems/story/dialogue/presenter';
+import { DialoguePresenter, MAX_QUEUE, PAGE_CHARS, phoneSubtitlePages, subtitlePages, type DialogueItem, type PresenterOptions } from '../src/systems/story/dialogue/presenter';
 import hofPack from '../content/packs/kapitel-1.pack.json';
 import fluchtPack from '../content/packs/kapitel-2.pack.json';
 import hofQuests from '../content/quests/01-kapitel-1.quests.json';
@@ -602,4 +602,10 @@ it('restarts a line put aside for a payout from its beginning, text and recordin
   expect(playClip).toHaveBeenCalledTimes(2);
   expect((presenter as unknown as { cur: { typed: number } }).cur.typed).toBeLessThan(5);
   expect(shown).toEqual(['grau']);
+});
+
+it('pages the shipped horn interpretation into whole rows at a phone radio width', () => {
+  const text = 'Ein langer Ton. Die Jagd beginnt.';
+  const chunks = phoneSubtitlePages(text, 13, (part) => part.length).map(([from, to]) => text.slice(from, to));
+  expect(chunks).toEqual(['Ein langer Ton. Die Jagd ', 'beginnt.']);
 });

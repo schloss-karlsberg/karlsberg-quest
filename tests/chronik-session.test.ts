@@ -133,7 +133,7 @@ it('restores the Taleingang listen prompt after an early release and starts only
   held.mockReturnValue(false);
   chronik.update(1 / 60, ctx);
   chronik.frame(1 / 60, ctx);
-  expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.listen', 'chronik');
+  expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.longer', 'chronik');
   expect(start).not.toHaveBeenCalled();
 
   held.mockReturnValue(true);
@@ -830,4 +830,26 @@ it('measures the authored runtime durations of long echoes in chapters 1–4', (
   }
   expect(Object.keys(durations)).toEqual(expect.arrayContaining(['clue.k2.wache', 'clue.k3.galerie', 'clue.k4.karren']));
   if (process.env.KQ_R22_REPORT) console.log(durations);
+});
+
+
+it('listens to the König inside the Naturalienkabinett while the Küchenhof echo is also in range', () => {
+  const { ctx, state, pressed, events } = setup();
+  const id = 'clue.k3.koenig';
+  const clue = ctx.content.clues.get(id)!;
+  const room = clue.where.anchor!;
+  ctx.era.set('1793-07');
+  state.mutable.flags['interior.room'] = room;
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  const court = ctx.content.clues.get('clue.k3.kuechenhof')!;
+  const x = court.where.x - court.where.radius + 0.3;
+  ctx.player.position.set(x, 0, clue.where.z);
+  expect(ctx.content.cluesAt(x, clue.where.z, '1793-07').map((c) => c.id)).toEqual(expect.arrayContaining([id, court.id]));
+  // The competing echo is an active quest step. The room still owns E.
+  ctx.questClueActive = (candidate) => candidate === court.id;
+  const started = vi.fn();
+  events.on('echo:start', started);
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1, ctx);
+  expect(started).toHaveBeenCalledExactlyOnceWith({ id });
 });

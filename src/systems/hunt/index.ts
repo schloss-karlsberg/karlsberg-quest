@@ -366,7 +366,7 @@ class Hunt {
   /** A staged picture without a simulation (story cue 'hunt:tableau', the endings). */
   private tableau: { kind: 'lie' | 'eyes' | 'rest'; agents: Agent[]; t: number; horn: boolean; stagger?: number; /** 'rest': blown off, all down and dark. */ blown?: boolean } | null = null;
   /** The player blows the hunt off (story cue 'hunt:blow'): the notes, the sounding one, the prompt. */
-  private blow: { sm: HornBlow; beat: string | null; note: { stop(release?: number): void } | null; prompt: string | null; held: boolean; settled: number } | null = null;
+  private blow: { sm: HornBlow; beat: string | null; note: { stop(release?: number): void } | null; prompt: string | null; held: boolean; settled: number; retryFor: number } | null = null;
 
   constructor(readonly ctx: GameContext) {
     ctx.huntThreatActive = () => !!this.sim && !['follow', 'finale'].includes(this.sim.mode);
@@ -1114,7 +1114,7 @@ class Hunt {
     this.endBlow();
     const picture = d['tableau'];
     if (!this.tableau && !this.sim && picture && typeof picture === 'object') this.setTableau(picture as Record<string, unknown>);
-    this.blow = { sm: new HornBlow(), beat: null, note: null, prompt: null, held: false, settled: 0 };
+    this.blow = { sm: new HornBlow(), beat: null, note: null, prompt: null, held: false, settled: 0, retryFor: 0 };
   }
 
   private endBlow(): void {
@@ -1167,6 +1167,7 @@ class Hunt {
       return;
     }
     const down = free && ctx.input.isDown('listen');
+    b.retryFor = down ? 0 : Math.max(0, b.retryFor - dt);
     if (free) ctx.input.consumePress('listen');
     for (const e of b.sm.step(dt, down, ctx.storySpeech?.active === true)) {
       switch (e.type) {
@@ -1182,7 +1183,7 @@ class Hunt {
         case 'broken':
           b.note?.stop(0.08);
           b.note = null;
-          this.hornCaption(ctx.t('hunt.blow.broken'), 2200);
+          if (free) b.retryFor = 2.2;
           break;
         case 'auto':
           ctx.ui.feedback?.(ctx.t('hunt.blow.auto'), 3200);
@@ -1202,7 +1203,7 @@ class Hunt {
       return;
     }
     b.settled = b.sm.progress;
-    this.setBlowPrompt(b, ctx.t(b.sm.auto ? 'hunt.blow.prompt.auto' : 'hunt.blow.prompt'));
+    this.setBlowPrompt(b, ctx.t(b.sm.auto ? 'hunt.blow.prompt.auto' : b.retryFor > 0 ? 'hunt.blow.broken' : 'hunt.blow.prompt'));
     ctx.ui.hud.promptProgress?.('hunt-horn', b.sm.noteProgress);
   }
 

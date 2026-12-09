@@ -421,7 +421,11 @@ class StoryRuntime {
         this.clearPrompt();
       },
       chapterCompleted: (f) => {
-        if ((f.unlocks?.length || f.next) && !f.ownsCompletion) ctx.ui.toast(t('story.chapter.done') + ': ' + f.title_de, 3500, undefined, 'award');
+        if ((f.unlocks?.length || f.next) && !f.ownsCompletion) {
+          const text = `${t('story.chapter.done')}: ${f.title_de}`;
+          const expires = this.time + 10;
+          ctx.ui.toast(text, 3500, () => this.time <= expires ? text : null, 'award');
+        }
         if (f.chapter === 'enden') this.pendingAutosave = true;
       },
     });
@@ -2689,7 +2693,7 @@ class StoryRuntime {
     this.cancelCaught();
     pageDocument()?.removeEventListener('visibilitychange', this.syncCardPause);
     this.unbindCardPause();
-    this.presenter.clear();
+    this.presenter.dispose();
     this.unbindGuideVoice();
     this.stage.dispose();
   }

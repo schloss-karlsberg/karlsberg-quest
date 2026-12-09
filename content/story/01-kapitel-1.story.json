@@ -3929,6 +3929,18 @@
       },
       "enter": [
         {
+          "do": "threat",
+          "kind": "pack",
+          "active": false
+        },
+        {
+          "do": "quest",
+          "op": "progress",
+          "id": "q.k1.karlslust",
+          "objective": "heim",
+          "onResume": true
+        },
+        {
           "do": "say",
           "id": "laub.k1.nach_rondell",
           "speaker": "laub",

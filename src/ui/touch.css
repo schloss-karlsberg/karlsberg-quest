@@ -803,6 +803,21 @@ html[data-kq-touch] .kqp-q-key {
     overscroll-behavior: contain;
     touch-action: pan-y;
   }
+  html[data-kq-touch] body .kqs-dlg.kqs-two-rows .kqs-dlg-body {
+    grid-template-rows: auto auto;
+    overflow: hidden;
+  }
+  html[data-kq-touch] body .kqs-dlg.kqs-two-rows :is(.kqs-dlg-goal, .kqs-src) {
+    display: none;
+  }
+  html[data-kq-touch] body .kqs-dlg.kqs-two-rows .kqs-skip {
+    grid-area: 2 / 2;
+  }
+  html[data-kq-touch] body .kqs-dlg.kqs-two-rows .kqs-dlg-text {
+    min-height: 2.5em;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
   html[data-kq-touch] body .kqs-dlg :is(.kqs-dlg-head, .kqs-src) {
     grid-column: 1;
     margin: 0;
@@ -835,7 +850,7 @@ html[data-kq-touch] .kqp-q-key {
   }
   /* TASK-085: the card covers the tracker, so the current goal rides along in the
      footer, left of „Tippen: weiter“ (the story fills it from the objective or the tracker) */
-  html[data-kq-touch] body .kqs-dlg .kqs-dlg-goal:not(:empty) {
+  html[data-kq-touch] body .kqs-dlg:not(.kqs-two-rows) .kqs-dlg-goal:not(:empty) {
     /* Keep the full retreat instruction beside „Tippen: weiter“, even when it wraps. */
     display: block;
     grid-area: 3 / 1;

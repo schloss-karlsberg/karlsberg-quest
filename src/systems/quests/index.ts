@@ -176,7 +176,7 @@ class QuestRuntime {
   private restoring = false;
   private payoutClue: string | undefined;
   private bannerGap = 0;
-  private readonly bannerQ: (() => QuestBannerView | null)[] = [];
+  private readonly bannerQ: { expires: number; side: boolean; make: () => QuestBannerView | null }[] = [];
   private banner: QuestBannerView | null = null;
   private readonly beacons: Beacons;
   private readonly sentTopics = new Map<string, string>();
@@ -557,16 +557,17 @@ class QuestRuntime {
     // Resolve the banner when the shared slot is free and the quest still applies.
     const first = q.objectives.find((o) => !o.optional && !o.hidden && !(o.after ?? []).length);
     const xp = this.book.slice.replay?.quests[id] ? 0 : q.rewards?.xp ?? 0;
-    this.bannerQ.push(() => {
+    this.bannerQ.push({ expires: this.gameTime + 10, side: q.kind === 'side', make: () => {
       const state = this.book.state(id);
       if (state !== 'active' && state !== 'ready') return null;
+      if (first && (this.book.objectiveDone(q, first) || this.clueAlreadyKnown(first))) return null;
       const current = this.primaryObjectives(q).find((objective) => !objective.hidden);
       const sub = current && current === first
         ? [objectiveInputText(current.text_de, this.shiftLabel, this.ctx.input), xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ')
         : '';
       const el = questBanner(q.kind === 'main' ? t('quest.new') : t('quest.newSide'), q.title_de, q.kind === 'main', sub);
       return { id, el, left: sub ? 4.2 : 3.4 };
-    });
+    } });
     // voice givers speak their request (the dialogue presenter queues it)
     // (they lose their point once the first step is done: "Geh zum Damm" while you stand on it)
     const until = {
@@ -699,7 +700,7 @@ class QuestRuntime {
 
   update(dt: number): void {
     const ctx = this.ctx;
-    this.gameTime += dt;
+    if (!ctx.pause.paused) this.gameTime += dt;
     if (this.pending.length && ctx.ui.modals.count === 0) {
       const due = this.pending.filter((p) => p.at <= this.gameTime);
       this.pending = this.pending.filter((p) => p.at > this.gameTime);
@@ -848,7 +849,8 @@ class QuestRuntime {
     this.bannerGap = Math.max(0, this.bannerGap - dt);
     if (!this.banner && !this.bannerQ.length) return;
     const { ui: { cards, hud }, pause } = this.ctx;
-    const payout = this.reward.open || this.reward.pending;
+    const payout = this.reward.open;
+    while (this.bannerQ[0] && this.bannerQ[0].expires < this.gameTime) this.bannerQ.shift();
     const held = pause.paused || this.bleicheCaught();
     if (this.banner) {
       if (!this.bannerApplies(this.banner)) {
@@ -862,8 +864,12 @@ class QuestRuntime {
       this.banner.left -= dt;
       if (this.banner.left <= 0) this.closeBanner();
       else if (this.banner.left <= 0.8) this.banner.el.classList.add('kqq-out');
-    } else if (!held && !payout && this.bannerGap === 0 && cards.claim('quest-banner')) {
-      this.banner = this.bannerQ.shift()!();
+    } else if (this.bannerQ.length && !held && !payout && cards.claim('quest-banner')) {
+      while (!this.banner) {
+        const next = this.bannerGap === 0 ? (this.bannerQ.length ? 0 : -1) : this.bannerQ.findIndex((entry) => entry.side);
+        if (next < 0) break;
+        this.banner = this.bannerQ.splice(next, 1)[0]!.make();
+      }
       if (!this.banner) {
         cards.release('quest-banner');
         return;
@@ -899,6 +905,11 @@ class QuestRuntime {
     // F-41: between two main quests the tracker showed side quests only).
     // The offer leads when its giver is reachable in this era.
     const offer = this.book.mainOffer(this.chapter());
+    const goal = this.ctx.state.state.systems.story?.objective;
+    if (goal?.id === 'k4.horn' && goal.text) {
+      list.push({ id: goal.id, title: goal.text, main: true, ready: false, objectives: [] });
+      first = false;
+    }
     const returning = this.lead?.shift ? this.lead : null;
     if (returning) {
       const text = objectiveInputText(this.rawLead?.label ?? returning.label, this.shiftLabel, this.ctx.input);
@@ -933,8 +944,7 @@ class QuestRuntime {
         // (open required steps before open bonus rows: `requiredFirst`)
         objectives: requiredFirst(q.objectives
           .filter((o) => this.book.objectiveActive(q, o) && !(o.hidden && this.book.objectiveDone(q, o)))
-          .filter((o) => !(o.optional && o.noMarker) && !this.clueAlreadyKnown(o) &&
-            (q.kind === 'main' || !o.where?.era || o.where.era === this.ctx.era.current))
+          .filter((o) => !(o.optional && o.noMarker) && !this.clueAlreadyKnown(o))
           .filter((o) => q.id !== 'q.k1.kleider' || this.lead?.quest !== q || this.lead.obj?.id !== 'zettel' || o.id === 'zettel')
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
@@ -1222,7 +1232,7 @@ class QuestRuntime {
     }
     if (lead?.target) want.set('kqq:obj', { kind: 'obj', x: lead.target.x, z: lead.target.z, dist: Math.hypot(lead.target.x - p.x, lead.target.z - p.z), edge: true });
     const tx = lead?.target ?? null;
-    ctx.ui.hud.questLead = lead && { ...lead, destination: lead0?.target, tracker: !!lead.quest, shift: !!lead.shift };
+    ctx.ui.hud.questLead = lead && { ...lead, destination: lead0?.target, tracker: !!lead.quest || lead.story?.id === 'k4.horn', shift: !!lead.shift };
     const tel = this.tracker.el;
     if (tx) {
       tel.dataset.tx = String(Math.round(tx.x * 10) / 10);
@@ -1447,6 +1457,18 @@ class QuestRuntime {
       },
       bestiary: () => book.slice.bestiary ?? {},
       speaker: (id) => ctx.content.speakers.get(id)?.name_de ?? t('common.unknownPerson'),
+      giverPlace: (q) => {
+        const giver = ctx.state.state.systems.npc?.placed?.[giverId(q)];
+        if (!giver) return null;
+        const room = giver.room && ctx.data.rooms?.find((r) => r.roomId === giver.room || r.id === giver.room);
+        if (room) return room.name_de;
+        let closest: { name: string; distance: number } | null = null;
+        for (const point of ctx.data.pois ?? []) {
+          const distance = Math.hypot(point.x - giver.x, point.z - giver.z);
+          if (!closest || distance < closest.distance) closest = { name: point.name_de, distance };
+        }
+        return closest?.name ?? null;
+      },
       storyStep: () => {
         const so = (ctx.state.state.systems as Record<string, unknown>).story as { objective?: { text?: string | null } | null } | undefined;
         return so?.objective?.text || null;

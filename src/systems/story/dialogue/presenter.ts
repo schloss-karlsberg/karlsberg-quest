@@ -69,6 +69,8 @@ interface Active {
   age: number;
   /** The pages a long line turns through (`subtitlePages`); one page for most lines. */
   pages: [number, number][];
+  phonePage?: number;
+  phoneWidth?: number;
   /** The player pressed on through the typing: the words were not heard, the full reading time applies. */
   skipped?: boolean;
 }
@@ -149,6 +151,29 @@ export function subtitlePages(text: string): [number, number][] {
   return pages;
 }
 
+/** Wrap the text to the radio's measured width and group two complete rows per page. */
+export function phoneSubtitlePages(text: string, width: number, measure: (text: string) => number): [number, number][] {
+  const rows: [number, number][] = [];
+  let from = 0;
+  let to = 0;
+  for (const word of text.matchAll(/\S+\s*/gu)) {
+    const end = word.index + word[0].length;
+    if (to > from && measure(text.slice(from, end).trimEnd()) > width) {
+      rows.push([from, to]);
+      from = to;
+    }
+    while (measure(text.slice(from, end).trimEnd()) > width && from < end - 1) {
+      let split = from + 1;
+      while (split < end && measure(text.slice(from, split + 1)) <= width) split++;
+      rows.push([from, split]);
+      from = split;
+    }
+    to = end;
+  }
+  rows.push([from, text.length]);
+  return rows.flatMap(([start, end], i) => i % 2 === 0 ? [[start, rows[i + 1]?.[1] ?? end]] as [number, number][] : []);
+}
+
 /** Seconds a line stays after its recording has spoken it to the end (the last page's characters). */
 export function voicedTail(chars: number): number {
   return Math.min(2.6, 1 + chars * 0.016);
@@ -172,6 +197,9 @@ export class DialoguePresenter {
   private readonly tagEl: HTMLElement;
   private readonly typedEl: HTMLElement;
   private readonly restEl: HTMLElement;
+  private readonly textBox: HTMLElement;
+  private measureContext: CanvasRenderingContext2D | null = null;
+  private phoneObserver: ResizeObserver | null = null;
   private readonly srcEl: HTMLElement;
   private readonly skipEl: HTMLElement;
   private readonly goalEl: HTMLElement;
@@ -202,6 +230,7 @@ export class DialoguePresenter {
     this.tagEl = h('span.kqs-tag');
     this.typedEl = h('span.kqs-typed');
     this.restEl = h('span.kqs-rest');
+    this.textBox = h('div.kqs-dlg-text', { 'aria-live': 'polite' }, [this.typedEl, this.restEl]);
     this.srcEl = h('span.kqs-src');
     this.goalEl = h('span.kqs-dlg-goal', { 'data-testid': 'dialogue-goal' });
     this.skipEl = h('button.kqs-skip', { type: 'button', 'aria-label': t('story.dialogue.next'), onclick: () => this.skip() });
@@ -210,7 +239,7 @@ export class DialoguePresenter {
       this.portraitEl,
       h('div.kqs-dlg-body', [
         h('div.kqs-dlg-head', [this.whoEl, this.tagEl]),
-        h('div.kqs-dlg-text', { 'aria-live': 'polite' }, [this.typedEl, this.restEl]),
+        this.textBox,
         h('div.kqs-dlg-foot', [this.goalEl, this.srcEl, this.skipEl]),
       ]),
     ]);
@@ -221,6 +250,12 @@ export class DialoguePresenter {
       this.skip();
     });
     o.layer.append(this.el);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.phoneObserver = new ResizeObserver(() => {
+        if (this.cur && this.layoutPhone(this.cur)) this.render();
+      });
+      this.phoneObserver.observe(this.textBox);
+    }
   }
 
   get busy(): boolean {
@@ -238,7 +273,7 @@ export class DialoguePresenter {
 
   get reading(): boolean {
     const current = this.cur;
-    return !!current && ((!this.o.reducedMotion() && current.typed < current.text.length)
+    return !!current && (current.phonePage !== undefined || (!this.o.reducedMotion() && current.typed < current.text.length)
       || current.shownFor < current.hold);
   }
 
@@ -271,7 +306,7 @@ export class DialoguePresenter {
     const progress = line.clip ? (line.clip.done ? 1 : line.clip.progress) :
       line.age / (line.hold + (this.o.reducedMotion() ? 0 : line.text.length / CHARS_PER_S));
     line.clip?.stop();
-    if (this.routine(line.item) || (progress >= 2 / 3 &&
+    if (this.routine(line.item) || ((progress >= 2 / 3 || line.item.expired !== undefined) &&
         !line.item.required && !line.item.awaited && !line.item.completesBeat && !line.item.turninQuest)) return;
 
     // Restart from the beginning. If most of the line was already heard, give the reader its
@@ -397,6 +432,11 @@ export class DialoguePresenter {
     this.queue.keepCompletingGroup(group);
   }
 
+  dispose(): void {
+    this.phoneObserver?.disconnect();
+    this.clear();
+  }
+
   clear(keepCompleting = false): void {
     this.queue.clear(keepCompleting);
     this.requiredAt = -Infinity;
@@ -416,6 +456,10 @@ export class DialoguePresenter {
     if (this.suspended || !this.cur) return;
     this.cur.voicePending = false;
     this.stopClip();
+    if (this.cur.phonePage !== undefined) {
+      this.advancePhone(this.cur);
+      return;
+    }
     if (!this.o.reducedMotion() && this.cur.typed < this.cur.text.length) {
       // A paged line turns one page per press; the recording has stopped, so it types on.
       const c = this.cur;
@@ -543,6 +587,7 @@ export class DialoguePresenter {
     this.el.classList.add('kqs-show', 'kqs-speaking');
     this.el.classList.toggle('kqs-echo', meta.echo);
     this.skipHint();
+    this.layoutPhone(this.cur);
     this.render();
     if (paused) return;
     for (const [key, previous] of this.recentLines) {
@@ -604,9 +649,52 @@ export class DialoguePresenter {
     return c.pages.find(([, end]) => typed <= end) ?? c.pages[c.pages.length - 1]!;
   }
 
+  private layoutPhone(c: Active): boolean {
+    const phone = this.o.touch?.() && typeof window !== 'undefined' && window.innerHeight <= 500 && typeof getComputedStyle === 'function';
+    if (!phone) {
+      this.el.classList.remove('kqs-two-rows');
+      if (c.phonePage === undefined) return false;
+      c.phonePage = c.phoneWidth = undefined;
+      c.pages = subtitlePages(c.text);
+      return true;
+    }
+    const width = this.textBox.clientWidth - 2;
+    if (width <= 0 || width === c.phoneWidth) return false;
+    const style = getComputedStyle(this.textBox);
+    const measure = this.measureContext ??= document.createElement('canvas').getContext('2d');
+    if (!measure) return false;
+    measure.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const length = (text: string) => measure.measureText(text).width;
+    const twoRows = length(c.text) > width;
+    this.el.classList.toggle('kqs-two-rows', twoRows);
+    const previousStart = c.phonePage === undefined ? 0 : c.pages[c.phonePage]![0];
+    c.pages = phoneSubtitlePages(c.text, width, length);
+    c.phonePage = c.pages.findIndex(([, end]) => end > previousStart);
+    if (c.phonePage < 0) c.phonePage = c.pages.length - 1;
+    c.phoneWidth = width;
+    return true;
+  }
+
+  private advancePhone(c: Active): void {
+    if (c.phonePage! >= c.pages.length - 1) {
+      this.next();
+      return;
+    }
+    c.phonePage = c.phonePage! + 1;
+    c.shownFor = 0;
+    this.render();
+  }
+
   private render(): void {
     const c = this.cur;
     if (!c) return;
+    if (c.phonePage !== undefined) {
+      const [from, to] = c.pages[c.phonePage]!;
+      this.typedEl.textContent = c.text.slice(from, to).trim();
+      this.restEl.textContent = '';
+      this.el.classList.remove('kqs-unstarted');
+      return;
+    }
     const still = this.o.reducedMotion();
     const typed = still ? c.text.length : c.typed;
     // Reduced motion shows the whole line at once, as before.
@@ -654,6 +742,16 @@ export class DialoguePresenter {
         this.next(interrupt);
         return;
       }
+    }
+    if (c.phonePage !== undefined) {
+      const [from, to] = c.pages[c.phonePage]!;
+      c.shownFor += dt;
+      const duration = c.item.ms === undefined
+        ? (c.clip ? Math.max(pageTurnSeconds(to - from), (to - from) / c.rate) : holdSeconds(c.text.slice(from, to)))
+        : Math.max(1.5, (c.item.ms / 1000) * (to - from) / c.text.length);
+      const last = c.phonePage === c.pages.length - 1;
+      if (c.shownFor >= duration && (!last || !c.clip?.playing || c.age >= c.clipS + 1)) this.advancePhone(c);
+      return;
     }
     const still = this.o.reducedMotion();
     if (still) c.shownFor += dt;

@@ -298,6 +298,13 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       }
       const lead = window.kq?.quests?.lead();
       const target = ctx.ui.hud.waymark.target;
+      const objective = vi.mocked(ctx.ui.hud.stack).mock.calls.find(([, order]) => order === 30)?.[0];
+      if (objective?.classList.contains('kqs-show') && !objective.classList.contains('kqs-dup')) {
+        expect(objective.textContent?.replace(/^◆\s*/u, '').trim(), key).toBeTruthy();
+      }
+      for (const row of tracker.mock.lastCall?.[0] ?? []) {
+        if (row.main) expect(row.title.trim(), key).toBeTruthy();
+      }
       const questProgress = s.active ? Object.entries(state.state.systems.quests?.quests ?? {})
         .filter(([id]) => defs.get(id)?.kind === 'main')
         .map(([id, q]) => [id, q.state, Object.entries(q.counts).filter(([objective, count]) =>
@@ -544,7 +551,8 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       const blow = horn.blow;
       if (blow) {
         // The marker names the horn; standing at it, the player holds the key for three notes.
-        expect(lead?.label ?? s.objective?.text, detail).toMatch(/Horn blasen: drei lange Töne/);
+        expect(lead?.label ?? s.objective?.text, detail).toBe(`Horn: Ton ${blow.done + 1} von 3`);
+        expect(tracker.mock.lastCall?.[0].find((row) => row.main)?.title, detail).toBe(`Horn: Ton ${blow.done + 1} von 3`);
         expect(target, detail).not.toBeNull();
         for (const e of blow.step(dt, !!near)) events.emit('hunt:blow', { phase: e.type, n: 'n' in e ? e.n : blow.done });
         if (blow.finished) horn.blow = null;
