@@ -1152,8 +1152,14 @@ test.describe('production phone layout', () => {
     // the same pass over the sizes (each resize costs a software-rendered frame on CI).
     // Round thirteen: at 640×360 the refusal under Laub's radio lay over the Epoche button.
     await fits('boss, Laub lesson and refusal', [boss, compass, id('combat-vitals'), notice, lesson, prompt], [...combatControls, id('touch-shift')], true, async (width, height) => {
-      await expect(id('dialogue-goal'), `goal in the fight's radio at ${width}×${height}`).toBeVisible();
-      await expect(id('dialogue-goal')).not.toBeEmpty();
+      const goal = id('dialogue-goal');
+      await expect(goal).not.toBeEmpty();
+      if (await id('dialogue').evaluate((el) => el.classList.contains('kqs-two-rows'))) {
+        // At this width both caption rows own the card. The overlap check still checks their glyphs.
+        await expect(goal).toBeHidden();
+      } else {
+        await expect(goal, `goal in the fight's radio at ${width}×${height}`).toBeVisible();
+      }
     });
     // Round thirteen (R13-3): with the radio up at 640×360 the telegraph caption covered the bar's
     // „Phase 1 von 3“ line. It sits under the bar and the card, clear of the Epoche button.
@@ -1327,10 +1333,13 @@ test.describe('production phone layout', () => {
         await expect(page.getByTestId('touch-throw')).toBeVisible();
         const lane = await page.locator('.kq-subtitles').boundingBox();
         expect.soft(lane?.width, 'caption lane').toBeGreaterThanOrEqual(220);
+        const dialogue = page.getByTestId('dialogue');
         const goal = page.getByTestId('dialogue-goal');
-        await expect(goal).toContainText('Streuner');
-        const [footer, radio] = await Promise.all([goal.boundingBox(), page.locator('.kqs-dlg-body').boundingBox()]);
-        expect.soft(footer!.y + footer!.height, 'current goal fits inside the radio card').toBeLessThanOrEqual(radio!.y + radio!.height + 1);
+        if (await dialogue.evaluate((el) => !el.classList.contains('kqs-two-rows'))) {
+          await expect(goal).toContainText('Streuner');
+          const [footer, radio] = await Promise.all([goal.boundingBox(), page.locator('.kqs-dlg-body').boundingBox()]);
+          expect.soft(footer!.y + footer!.height, 'current goal fits inside the radio card').toBeLessThanOrEqual(radio!.y + radio!.height + 1);
+        }
       }
       await page.evaluate(() => {
         const k = window.kq!;
@@ -1347,6 +1356,37 @@ test.describe('production phone layout', () => {
         const notice = page.locator('.kq-notice', { hasText: 'Die Geschichte der Karlsbergquelle' });
         await expect(notice).toBeVisible();
         expect.soft((await notice.boundingBox())?.width, 'Codex notice width').toBeGreaterThanOrEqual(160);
+      }
+      for (const [width, height] of sizes) {
+        await size(width, height);
+        await page.evaluate(() => {
+          const k = window.kq!;
+          k.ctx.ui.cards.clearToasts();
+          k.story!.goto('k3', 'k3_7');
+          k.setEra('1793-07');
+          k.step(60 * 6);
+          const line = k.ctx.content.dialogue.get('laub.k3.jaguar')!;
+          k.ctx.events.emit('dialogue:say', { id: line.id, speaker: line.speaker, text: line.text_de, interrupt: true, repeatable: true });
+          k.step(2);
+        });
+        await view('long-radio-page', width, height);
+        const box = page.locator('.kqs-dlg-text');
+        const first = await box.locator('.kqs-typed').textContent();
+        expect(first).toContain('Augen. Gelb');
+        const visible = await box.evaluate((el) => {
+          const bounds = el.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(el.querySelector('.kqs-typed')!);
+          const rows = [...range.getClientRects()];
+          return { count: rows.length, fits: rows.every((rect) => rect.bottom <= bounds.bottom + 0.5) };
+        });
+        expect(visible).toEqual({ count: 2, fits: true });
+        await page.evaluate((previous) => {
+          const k = window.kq!;
+          for (let i = 0; i < 10 && document.querySelector('.kqs-typed')?.textContent === previous; i++) k.step(60);
+        }, first);
+        await view('long-radio-next-page', width, height);
+        expect(await box.locator('.kqs-typed').textContent()).not.toBe(first);
       }
     } else {
       await page.evaluate(() => {

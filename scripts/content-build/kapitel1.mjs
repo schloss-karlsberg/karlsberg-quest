@@ -257,7 +257,7 @@ const facts = [{
 
 const beat = (b, x = {}) => ({ event: 'story:beat', chapter: ch, beat: b, ...x });
 const found = (id, x = {}) => ({ event: 'clue:found', id, ...x });
-const talk = (npc, topic) => ({ event: 'npc:talk', npc, chapter: ch, topic });
+const talk = (npc, topic, when = {}) => ({ event: 'npc:talk', npc, chapter: ch, topic, ...when });
 const echo = (id) => ({ event: 'echo:start', id });
 
 const dialogue = [
@@ -278,7 +278,7 @@ const dialogue = [
   say('soll.k1.07', 'soll', 'Achthunderttausend im Jahr. Das ganze Herzogtum. Jedes Dorf, jede Mühle, jeder Zoll. Achthunderttausend.', { ...talk('soll', 'zahl'), hasClue: 'clue.k1.rechenbrett' }, { src: [P('Einl. S. XXXIV (Stollreither)')] }),
   say('soll.k1.schloezer', 'soll', 'Beschlagnahmt. Lesen verboten. Ich lese es jeden Tag, damit ich weiß, was verboten ist.', found('clue.k1.schloezer'), { once: true }),
   say('soll.k1.08', 'soll', 'Das ist privat. … Jemand muss ja aufschreiben, was nicht bezahlt wird. Sonst war es nie.', { ...talk('soll', 'graues_buch'), hasClue: 'clue.k1.gegenbuch' }),
-  say('soll.k1.09', 'soll', 'Wenn Sie die Witwe sehen: Sagen Sie ihr, es ist angewiesen. Nein. Sagen Sie ihr nichts. Sie weiß es ja.', talk('soll', 'bye')),
+  say('soll.k1.09', 'soll', 'Wenn Sie die Witwe sehen: Sagen Sie ihr, es ist angewiesen. Nein. Sagen Sie ihr nichts. Sie weiß es ja.', talk('soll', 'bye', { unlessFlag: 'talked.k1.hanne' }), { once: true }),
   // Hanne
   say('hanne.k1.01', 'hanne', 'Sie sind nicht vom Hof. Sie gucken nicht über mich weg.', talk('hanne', 'greet'), { once: true }),
   ...seq(talk('hanne', 'matthes'), [
@@ -326,7 +326,6 @@ const dialogue = [
     ['hofgaertner.k1.04', 'hofgaertner', 'Papier und Siegellack liegen hinten am Tisch, für die Kübelschilder. Nehm Er, was Er braucht. Ich hab Rasen.'],
   ], { once: false }),
   say('hofgaertner.k1.05', 'hofgaertner', 'Den Rasen betritt der Gärtner. Sonst keiner. Man sieht jeden Fußtritt bis zum Abend.', talk('hofgaertner', 'rasen')),
-  say('hofgaertner.k1.bye', 'hofgaertner', 'Und schreib Er schön.', talk('hofgaertner', 'bye')),
   // the watchers at the gitter (after the Musterung they may be talked to; before it, E is the letter)
   say('gardist-tor.k1.01', 'gardist-tor', 'Weiter. Zu Fuß, wenn’s beliebt.', talk('gardist-tor', 'greet'), { once: false }),
   say('gardist.k1.01', 'gardist', 'Nicht stehen bleiben. Hier wird nicht gestanden, hier wird gewacht.', talk('gardist', 'greet'), { once: false }),
@@ -651,7 +650,7 @@ const k1Quests = {
         { id: 'seite', type: 'examine', clue: 'clue.k1.seite', after: ['rondell'], text_de: 'Auf den Tempelstufen Laterne anzünden ({lantern}) und die Seite lesen',
           hint_de: 'An den Stufen des Tempelplatzes die Laterne anzünden ({lantern}), dann die Seite untersuchen ({listen}).' },
         { id: 'flucht', type: 'reach', after: ['seite'], text_de: 'Hinunter zum Tosbecken! Wasser verwischt die Spur', where: place(1812, 203, 12) },
-        { id: 'heim', type: 'event', event: 'era:change', match: { to: 'today' }, after: ['flucht'], text_de: 'Q halten: zurück zur Quelle' },
+        { id: 'heim', type: 'event', event: 'era:change', match: { to: 'today' }, after: ['flucht'], text_de: 'Am Tosbecken der Meute entkommen' },
       ],
       rewards: { xp: 180, skills: [{ id: 'kartograf', tier: 2 }] },
     },

@@ -30,7 +30,7 @@ vi.mock('../src/systems/story/endings/stage', () => ({ EndingStage: class { adva
 vi.mock('../src/systems/story/dialogue/voiceClips', () => ({ VoiceClips: class { init() {} preload() {} } }));
 vi.mock('../src/systems/story/dialogue/presenter', async (original) => ({
   ...await original<typeof import('../src/systems/story/dialogue/presenter')>(),
-  DialoguePresenter: class { clear() {} resetHistory() {} retireBeat() {} update() {} enqueue() {} expire() {} hasLine = hasLine; },
+  DialoguePresenter: class { clear() {} dispose() {} resetHistory() {} retireBeat() {} update() {} enqueue() {} expire() {} hasLine = hasLine; },
 }));
 vi.mock('../src/systems/story/objectives', async (original) => ({
   ...await original<typeof import('../src/systems/story/objectives')>(),

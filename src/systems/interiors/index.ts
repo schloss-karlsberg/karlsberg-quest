@@ -883,8 +883,7 @@ function installWorldHooks(ctx: GameContext): void {
     const cur = current();
     if (!cur || !rt || rt.mode !== 'intact') return null;
     const story = ctx.state.state.systems.story;
-    if (room === null && story?.active && story.beat === 'k3_5' &&
-        rt.fires.get('KB-B01/B01.1.eg-vestibuel') === 'burning') {
+    if (room === null && story?.active && story.beat === 'k3_5' && ctx.era.current === '1793-07') {
       const vestibule = findRoomIndex(cur.plan, 'B01.1.eg-vestibuel');
       const escape = nextRoomRoute(cur.query, x, z, fx, fz, fy, room, traversal, approach, new Set([vestibule]));
       if (escape) return escape;

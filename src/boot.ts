@@ -648,7 +648,10 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   setObjectiveStateSource(() => ({ lanternLit: player.stats.lanternLit, stance: player.stance }));
   events.on('player:stance', ({ stance }) => ui.hud.setStance(stance === 'stand' ? '' : t(`stance.${stance}`)));
   events.on('player:fly', ({ flying }) => {
-    ui.toast(t(flying ? 'fly.on' : 'fly.off'));
+    const flightEra = era.current;
+    if (ERA_INFO[flightEra].spiritView) {
+      ui.toast(t(flying ? 'fly.on' : 'fly.off'), undefined, undefined, undefined, () => era.current === flightEra);
+    }
     syncFlyPrompt();
   });
   events.on('player:restored', syncFlyPrompt);

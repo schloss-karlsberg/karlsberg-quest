@@ -292,7 +292,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
     k.step(1);
   });
   expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBeNull();
-  await expect(prompt).toContainText('Lauschen');
+  await expect(prompt).toContainText('Länger halten.');
   await page.evaluate(() => window.kq!.press('KeyE', 60));
   expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBe('clue.k4.karren');
   for (let i = 0; i < 12 && (await page.evaluate(() => window.kq!.chronik!.echo().id)); i++) {
@@ -632,12 +632,13 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   }
   await expect(prompt).toContainText('halten – Horn blasen');
   expect(await page.evaluate(() => window.kq!.hunt!.blow())).toMatchObject({ done: 0, finished: false, auto: false });
-  expect(await page.evaluate(() => window.kq!.state().systems.story?.objective?.text)).toContain('Horn blasen: drei lange Töne');
+  await expect(page.getByTestId('quest-tracker')).toContainText('Horn: Ton 1 von 3');
   // a tap is no note: it breaks off and the hounds stay propped up, listening
   await page.evaluate(() => window.kq!.press('KeyE', 30));
   await run(page, 0.2);
   expect(await page.evaluate(() => window.kq!.hunt!.blow())).toMatchObject({ done: 0, sounding: false });
   expect(await events(page, 'hunt:blow')).toEqual([{ phase: 'start', n: 1 }, { phase: 'broken', n: 1 }]);
+  await expect(prompt).toContainText('Länger halten.');
   await page.evaluate(() => window.kq!.screenshotReady(1));
   const listening = await page.evaluate(() => window.kq!.hunt!.tableau());
   expect(listening?.kind).toBe('rest');
@@ -650,6 +651,10 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   });
   expect(await page.evaluate(() => window.kq!.hunt!.blow())).toMatchObject({ done: 1, sounding: true });
   await expect(prompt).toContainText('Horn blasen');
+  await expect(page.getByTestId('quest-tracker')).toContainText('Horn: Ton 2 von 3');
+  const progress = await prompt.evaluate((el) => Number.parseFloat((el as HTMLElement).style.getPropertyValue('--kq-hold-progress')));
+  expect(progress).toBeGreaterThan(0);
+  expect(progress).toBeLessThan(100);
   await shot(page, 'horn-second-note');
   await expect(page.getByTestId('hunt-horn-notes')).toHaveAttribute('data-done', '1');
   // keep holding: the third note ends, the hounds are down and dark, the prompt is gone

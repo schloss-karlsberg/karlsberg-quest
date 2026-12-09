@@ -194,6 +194,7 @@ class WalkSystem {
     this.findProgress = out.progress;
     if (out.call) ctx.events.emit('walk:bark', { npc: g.leader, id: `${speakerFor(g.leader) ?? g.leader}${CALL_SUFFIX}` });
     this.showFind(out.marker, out.prompt, g.group);
+    if (!ctx.input.touchMode) ctx.ui.hud.promptProgress?.('walk', out.progress);
     if (out.rejoin) {
       const pose = this.rt.rejoinPose(g.group);
       if (!pose) return;

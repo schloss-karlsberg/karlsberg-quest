@@ -90,6 +90,9 @@ file and the chapter/beat, reaction, or quest/objective id.
   select the fallback while the choice stays open. Reusing a choice id overwrites its saved answer.
   The diagnostic identifies an authored choice path that leaves a later prerequisite unset.
   Optional reactions from earlier beats and unreachable alternatives can produce warnings.
+- Use a `say.until` condition for instructions tied to an objective count, a choice, an
+  era, or a phase flag written by a boss reaction. The runtime checks the condition at
+  delivery and while the line waits, including under an echo or payout.
 - Every occurrence of a `say` id must resolve to the same text, including pack references,
   era overrides and ordered variants. Conflicts identify both definitions. Keep the recorded
   text intact when correcting a trigger.

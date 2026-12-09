@@ -604,7 +604,7 @@
           "x": 1222,
           "z": -1118
         },
-        { "do": "say", "line": "laub.k2.gitter", "delay": 2 }
+        { "do": "say", "line": "laub.k2.gitter", "until": {"any": [{"not": {"era": "1793-02"}}, {"quest": {"id": "q.k2.warnung", "objective": "hof"}}]}, "delay": 2 }
       ],
       "on": [
         {
@@ -661,7 +661,7 @@
               "x": 1268.3,
               "z": -1113.5
             },
-            { "do": "say", "line": "laub.k2.vestibuel" }
+            { "do": "say", "line": "laub.k2.vestibuel", "until": {"any": [{"not": {"era": "1793-02"}}, {"quest": {"id": "q.k2.warnung", "objective": "tuer"}}]} }
           ]
         },
         {
@@ -930,7 +930,7 @@
             { "do": "say", "line": "jost.k2.06", "delay": 1 },
             { "do": "npc", "op": "despawn", "npc": "jost" },
             { "do": "npc", "op": "despawn", "npc": "hanne" },
-            { "do": "say", "line": "laub.k2.pikeur", "delay": 3 }
+            { "do": "say", "line": "laub.k2.pikeur", "until": {"any": [{"not": {"era": "1793-02"}}, {"quest": {"id": "q.k2.parforce", "objective": "kalk"}}]}, "delay": 3 }
           ]
         },
         {
@@ -1048,7 +1048,7 @@
           "repeat": true,
           "do": [
             { "do": "objective", "id": "k2.damm", "text": "Den Hang hinab zum Damm: Das Wasser hält den Pikeur auf", "x": 819, "z": -875 },
-            { "do": "say", "line": "laub.k2.hang" }
+            { "do": "say", "line": "laub.k2.hang", "until": {"any": [{"not": {"era": "1793-02"}}, {"quest": {"id": "q.k2.parforce", "objective": "kalk"}}]} }
           ]
         }
       ],
@@ -1061,8 +1061,8 @@
       "enter": [
         { "do": "threat", "kind": "pack", "active": false, "delay": 1 },
         { "do": "quest", "op": "start", "id": "q.k2.parforce", "onResume": true },
-        { "do": "say", "line": "laub.k2.damm", "delay": 1 },
-        { "do": "say", "line": "laub.k2.damm.b" },
+        { "do": "say", "line": "laub.k2.damm", "until": {"any": [{"not": {"era": "1793-02"}}, {"quest": {"id": "q.k2.parforce", "objective": "pikeur"}}]}, "delay": 1 },
+        { "do": "say", "line": "laub.k2.damm.b", "until": {"any": [{"not": {"era": "1793-02"}}, {"quest": {"id": "q.k2.parforce", "objective": "pikeur"}}]} },
         {
           "do": "enemy",
           "op": "spawn",
@@ -1160,8 +1160,7 @@
             { "do": "objective", "id": "k2.heim", "text": "Q halten: zurück zur Quelle", "x": 819, "z": -875 },
             { "do": "say", "line": "laub.k2.damm.weg", "delay": 1.5 },
             { "do": "say", "line": "laub.k2.wasser", "delay": 1 },
-            { "do": "say", "line": "laub.k2.kalkoefen", "delay": 1 },
-            { "do": "say", "line": "laub.k2.sicher", "delay": 1 }
+            { "do": "say", "line": "laub.k2.kalkoefen", "delay": 1 }
           ]
         }
       ],
@@ -1192,7 +1191,7 @@
       "id": "k2_13",
       "title_de": "Rauch",
       "enter": [
-        { "do": "objective", "text": null },
+        { "do": "objective", "id": "k2.ausblick", "text": "An der Quelle: Laub zuhören" },
         { "do": "cue", "id": "k2-thaw", "delay": 1.5 },
         { "do": "sound", "sound": "compass", "caption": "[Eis taut]" },
         { "do": "flag", "set": { "k2.closing.heard": null }, "onResume": false },

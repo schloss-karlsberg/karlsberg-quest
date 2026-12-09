@@ -370,9 +370,15 @@ export class FestsaalObjects {
     this.setPrompt(null);
   }
 
+  private get explained(): boolean {
+    const { flags, systems } = this.ctx.state.state;
+    return systems.story?.beat !== 'k3_4' || flags['festsaal.erklaert'] === true;
+  }
+
   /** The player took `key` with E. The story's time limit sets the flag directly. */
   take(key: FestsaalKey): boolean {
-    if (this.taken || !this.items.some((i) => i.spot.key === key)) return false;
+    // „Nichts“ at the stair door is open at once; the three things wait for the explanation.
+    if ((key !== 'nichts' && !this.explained) || this.taken || !this.items.some((i) => i.spot.key === key)) return false;
     this.taken = key;
     const it = this.items.find((i) => i.spot.key === key)!;
     if (key !== 'nichts') {
@@ -418,7 +424,8 @@ export class FestsaalObjects {
       this.setPrompt(null);
       return;
     }
-    const best = festsaalOffer(this.spotList, p.x, p.z, -Math.sin(pl.yaw), -Math.cos(pl.yaw), this.beenIn);
+    const spots = this.explained ? this.spotList : this.spotList.filter((spot) => spot.key === 'nichts');
+    const best = festsaalOffer(spots, p.x, p.z, -Math.sin(pl.yaw), -Math.cos(pl.yaw), this.beenIn);
     this.setPrompt(best);
     if (best && this.ctx.input.consumePress('listen')) this.take(best);
   }

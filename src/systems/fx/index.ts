@@ -139,10 +139,15 @@ function doShift(ctx: GameContext, to: Era, instant: boolean, reduced: boolean, 
 
 /** The fire night as scenery: the palace ablaze, slowly, no smoke meter (see FireConfig.ambient). */
 export const AMBIENT_FIRE_SECONDS = 2400;
-function startAmbientFire(ctx: GameContext): void {
+export function julyAfternoon(ctx: Pick<GameContext, 'state'>): boolean {
+  const { story } = ctx.state.state.systems;
+  return story?.active === true && story.chapter === 'k3' &&
+    ['k3_0', 'k3_1', 'k3_2'].includes(story.beat ?? '') && !ctx.state.state.flags['k3.fackel_gesehen'];
+}
+
+function startAmbientFire(): void {
   const cfg = { ...fireConfig({}, false), seconds: AMBIENT_FIRE_SECONDS, ambient: true };
   fire.start(cfg, AMBIENT_FIRE_SECONDS * 0.45);
-  void ctx;
 }
 
 function configureThreat(ctx: GameContext, c: ThreatConfig): void {
@@ -275,8 +280,8 @@ export default defineSystem({
     ctx.events.on('threat:configure', (c) => configureThreat(ctx, c));
     ctx.events.on('era:change', ({ to }) => {
       if (to !== '1793-07') fire.stop();
-      // the fire night always burns: outside the staged beat as scenery (no threat), well along
-      else if (!fire.active) startAmbientFire(ctx);
+      // The July arrival is still daylight. Later visits show the fire as scenery.
+      else if (!fire.active && !julyAfternoon(ctx)) startAmbientFire();
       if (to !== '1796') obl.stop();
     });
     ctx.events.on('clue:found', () => obl.remember(0.15));
@@ -379,7 +384,8 @@ export default defineSystem({
 /** Resume threats from the saved slice (after a reload). */
 function resume(ctx: GameContext): void {
   const s = slice(ctx);
-  if (s.fire?.active && ctx.era.current === '1793-07') {
+  if (julyAfternoon(ctx)) fire.stop();
+  else if (s.fire?.active && ctx.era.current === '1793-07') {
     fire.start({ seconds: s.fire.seconds, center: { x: s.fire.cx, z: s.fire.cz }, radius: s.fire.radius }, s.fire.clock);
   }
   if (s.oblivion?.active && ctx.era.current === '1796') obl.start(s.oblivion.seconds, s.oblivion.t);

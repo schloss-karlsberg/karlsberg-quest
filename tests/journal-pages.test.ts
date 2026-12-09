@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import chapterOne from '../content/quests/01-kapitel-1.quests.json';
 import testPack from '../content/quests/99-test.quests.json';
 import type { Fact } from '../src/content/types';
 import type { GameContext } from '../src/core/context';
@@ -230,4 +231,13 @@ it('leads from a just-noted echo to the fact card it unlocked instead of hiding 
   expect(root.byId(`codex-card-${fact}`)).toBeTruthy();
   expect(root.byId('codex-detail').dataset.fact).toBe(fact);
   expect(unread.has(fact)).toBe(false);
+});
+
+it('lists the shipped Festpläne offer under Angebote with its giver and place', () => {
+  const { root, data, progress } = journal();
+  const quest = chapterOne.quests.find((q) => q.id === 'q.k1.festplaene')! as QuestDefIn;
+  progress[quest.id] = { state: 'offered', t: 1, counts: {} };
+  renderQuests(root.element, { ...data, quests: () => [quest], speaker: () => 'Diener', giverPlace: () => 'Orangerie' });
+  expect(root.element.textContent).toContain('Angebote');
+  expect(root.byId('journal-quest-q.k1.festplaene').textContent).toContain('Mannlichs Festpläne · Diener · Orangerie');
 });

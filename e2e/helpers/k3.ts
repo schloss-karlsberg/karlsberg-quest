@@ -548,6 +548,7 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
     s = await story(page);
     expect(s.era).toBe('1793-07');
     expect(s.beat).toBe('k3_1');
+    expect(await page.evaluate(() => window.kq!.fx!.state().fire.active)).toBe(false);
     await page.evaluate(() => (window as Any).k3h.look(1225, -1118, 6));
     await shot(page, '02-ehrenhof');
 

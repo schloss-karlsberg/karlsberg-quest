@@ -299,7 +299,7 @@
       "do": [
         {
           "do": "say",
-          "id": "laub.k1.schuldbuch.weg",
+          "id": "laub.k1.schuldbuch.weg", "until": {"quest": {"id": "q.k1.lohn", "objective": "zettel"}},
           "speaker": "laub",
           "text": "Zugeklappt. Die Seiten fliegen davon, nur eine nicht. Heben Sie sie auf, bevor der Wind sie verbucht.",
           "delay": 1,
@@ -3718,7 +3718,7 @@
             },
             {
               "do": "say",
-              "id": "laub.k1.enge.kreis",
+              "id": "laub.k1.enge.kreis", "until": {"any": [{"not": {"era": "1789"}}, {"enter": {"x": 1812, "z": 203, "r": 12}}]},
               "speaker": "laub",
               "text": "Bleiben Sie im Kreis. Wer hinausläuft, den beißt die Meute.",
               "wait": true,
@@ -3758,7 +3758,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k1.enge.2",
+              "id": "laub.k1.enge.2", "until": {"any": [{"not": {"era": "1789"}}, {"enter": {"x": 1812, "z": 203, "r": 12}}]},
               "speaker": "laub",
               "text": "Noch nicht. Da kommen mehr. Links!"
             },
@@ -3928,6 +3928,18 @@
         "text": "Du kommst an der Tschifflik-Terrasse zu dir, im Heute. Nichts ist verloren."
       },
       "enter": [
+        {
+          "do": "threat",
+          "kind": "pack",
+          "active": false
+        },
+        {
+          "do": "quest",
+          "op": "progress",
+          "id": "q.k1.karlslust",
+          "objective": "heim",
+          "onResume": true
+        },
         {
           "do": "say",
           "id": "laub.k1.nach_rondell",
