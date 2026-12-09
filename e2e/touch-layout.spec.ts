@@ -942,7 +942,12 @@ test.describe('production phone layout', () => {
           hits: others.filter((el) => {
             const r = el.getBoundingClientRect();
             return Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1;
-          }).map((el) => el.getAttribute('data-testid') ?? el.className),
+          }).map((el) => {
+            // name, text and both boxes, so a red run says what lies where
+            const r = el.getBoundingClientRect();
+            const box = (b: DOMRect) => `[${[b.left, b.top, b.right, b.bottom].map((v) => v.toFixed(1)).join(',')}]`;
+            return `${el.getAttribute('data-testid') ?? el.className} “${(el.textContent ?? '').trim().slice(0, 40)}” ${box(r)} vs receipt ${box(a)}`;
+          }),
         };
       });
       expect.soft(crossed.count, `HUD measured at ${width}×${height}`).toBeGreaterThan(3);
