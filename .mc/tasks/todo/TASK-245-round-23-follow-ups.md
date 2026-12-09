@@ -158,3 +158,9 @@ and the next key press.
 - [x] Clear the 640 × 360 keyboard smoke gauge and ducat receipt immediately after the Festsaal
   choice: the tick feed steps aside on short desktop screens while a threat gauge is up.
 - [ ] Listen for Soll’s Rechenbrett aside during the Registratur visit with installed voice clips. The marker replay measures 12.25 s after examining it while Laub’s Registratur line finishes. The earlier order started the aside in 9.25 s by showing only 1.5 s of the preceding line in the same replay.
+
+## Real-screen render follow-up
+
+- [ ] At Hoch on a real GPU, watch the running pack in the February 1793 par force chase
+  with and without the Pikeur. Check for black discs or bloom halos. The fixed-step unit
+  test verifies finite breath-puff alpha at expiry, including two ticks between frames.
