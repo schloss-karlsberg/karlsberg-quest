@@ -314,6 +314,30 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   await view(page, info, '4-handle-receipt', async () => {
     await expect.soft(page.locator('.kq-toast')).toContainText(`Der Türgriff · ${after.equipped ? 'angelegt' : 'im Beutel'}`);
   });
+  // Still in the hall at 640×360, crouched: the whole escape line fits above the vitals (the room
+  // tag's row pushed its second line below the column's clip, train 36 playtest).
+  await page.setViewportSize(SIZES[0]!);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.press('KeyC', 1);
+    k.step(10);
+  });
+  await page.evaluate(() => window.kq!.screenshotReady(1));
+  await info.attach('festsaal-escape-lead-in-the-hall', { body: await page.screenshot(), contentType: 'image/png' });
+  const hallEscape = page.locator('[data-quest="q.k3.festsaal"] [data-obj="hinaus"].kqq-lead .kqq-tt');
+  await expect(hallEscape).toContainText(/südliche Dienertreppe/i, { timeout: ciScale(2_000) });
+  expect(await hallEscape.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const text = range.getBoundingClientRect();
+    const column = el.closest('.kq-tl')!.getBoundingClientRect();
+    return text.bottom <= column.bottom + 1 && text.height > 0;
+  }), 'escape line inside the column in the hall').toBe(true);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.press('KeyC', 1);
+    k.step(10);
+  });
   // After the choice, step onto the smoky stair and crouch to read the route.
   await page.setViewportSize(SIZES[0]!);
   await page.evaluate(() => {
