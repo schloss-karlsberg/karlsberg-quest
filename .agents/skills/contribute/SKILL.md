@@ -19,8 +19,8 @@ Speak to the contributor directly and neutrally ("you", "the contributor", they/
 
 | Call | What happens |
 | --- | --- |
-| `/contribute` | Exactly one task `in-progress` → resume it (say which). Otherwise → Welcome. |
-| `/contribute TASK-00X` | Jump to that task's current phase (see *Detect the phase*). |
+| `/contribute` | Exactly one open PR of yours names a task (see *Claims*) → offer to switch to its branch and resume it (say which). Otherwise → Welcome. |
+| `/contribute TASK-00X` | Check its claim first (*Claims*): someone else's open PR → say so, link it, offer the Welcome list instead; your own → switch to its branch. Then jump to the task's current phase (see *Detect the phase*). |
 | `/contribute TASK-00X plan\|implement\|ship` | Force that phase (warn if earlier phases look unfinished). |
 
 In Codex the same calls start with `$contribute` instead of `/contribute`.
@@ -40,6 +40,33 @@ managed by MissionControl (`mc`). Run it from the repo (or worktree) root, witho
 Statuses: `backlog`, `todo`, `in-progress`, `review`, `done`, `cancelled`. Finish with `mc validate`
 when `mc` is installed. Task file edits are committed together with the work.
 
+## Claims
+
+The claim on a task is an **open PR that names it**: in the title, as `Task: TASK-00X` in the body,
+or as `task-00x` in the branch name (case-insensitive). The task stays `todo` on `main` until the PR
+merges (`in-progress` lives on its branch), so closing the PR releases the claim. Check:
+
+```sh
+gh pr list -R schloss-karlsberg/karlsberg-quest --state open --limit 200 \
+  --json number,title,body,headRefName,isDraft,author,updatedAt \
+  --jq '.[] | ([(.title, .headRefName | scan("task-[0-9]+"; "i")), (.body | scan("task:\\W*(task-[0-9]+)"; "i")[0])] | map(ascii_upcase) | unique[]) as $t | [$t, "#\(.number)", .author.login, (if .isDraft then "draft" else "ready" end), .updatedAt[:10]] | @tsv'
+gh api user -q .login   # your own login
+```
+
+- Claimed by someone else → hidden from the Welcome list, with one line under it per hidden task:
+  `TASK-00X → #N, @author, draft|ready, updated YYYY-MM-DD`.
+- Your own PR → offered as "resume", not as a new task. Agents of the core team share one GitHub
+  account, so "your own" can be another live session's: ask before resuming, never auto-resume.
+- Collection tasks are never hidden (open to many contributors). Epics stay listed with a note
+  naming the open slice PR: take a different slice.
+- **Stale:** a draft not updated for more than 14 days. List the task again with a note (PR, author,
+  last update). Taking it over needs a comment on that PR first and an answer from its author or a
+  maintainer.
+- No `gh`, no network or a sandbox: never skip the check silently. Fall back to `git ls-remote
+  --heads https://github.com/schloss-karlsberg/karlsberg-quest.git | grep -io 'task-[0-9]*'` and mark
+  matching tasks "maybe taken (branch only)" (branches can outlive their PR; fork branches don't
+  show). If that fails too, show the list with a clear warning that claims could not be checked.
+
 ## Sandboxed agents
 
 A sandbox (e.g. Codex `workspace-write`) can block a local server, Chromium, the network (`git
@@ -53,7 +80,7 @@ A gate or spec you could not run as written is not green.
 
 ## Detect the phase
 
-Read the task file:
+Read the task file on the task's branch (on `main` it says `todo` while the claim PR is open):
 
 - status `todo` / `backlog` → **Plan** (it has not started).
 - `in-progress`, no `## Plan` section, or the plan is not marked approved → **Plan**.
@@ -68,22 +95,27 @@ Read the task file:
    German-language action RPG in the browser (Vite, TypeScript, three.js) set on the Karlsberg, the
    ruined 18th-century palace of Duke Karl II. August near Homburg (Saar), with time travel between
    today and the 1790s.
-2. List open tasks (`todo` / `backlog`) tagged `bug` or `community`, deduped, **bugs first, then by
-   priority** (1 critical ... 4 low). One line each with a one-line summary from the description:
+2. Get current: `git switch main && git pull` when the tree is clean, otherwise `git fetch origin`
+   and read the task files from `origin/main` (`git show origin/main:.mc/tasks/todo/<file>`).
+   Then run the claim check (*Claims*).
+3. List open tasks (`todo` / `backlog`) tagged `bug` or `community` that nobody else has claimed,
+   deduped, **bugs first, then by priority** (1 critical ... 4 low). One line each with a one-line
+   summary from the description; your own open PRs first as "resume", the hidden-task lines below:
 
    ```
    1. TASK-001  P2  Fix the deer bug                   bug, community      Roe deer in the tour are invisible; make the deer scene play.
    2. TASK-002  P3  Collect chestnuts during the tour  feature, community  Give the player something to collect while following the group.
    ```
 
-3. The contributor picks one. If they are unsure ("you pick", "no idea"), pick yourself: prefer bugs
+4. The contributor picks one. If they are unsure ("you pick", "no idea"), pick yourself: prefer bugs
    and high priority, something that fits one session; say why in one line.
    Nothing open → say so and point to the issue forms on GitHub.
-4. Go straight into **Plan** for that task.
+5. Go straight into **Plan** for that task (its step 1 opens the claim PR).
 
-**One task at a time:** finish (Ship) or park the current task before offering another. Parking =
-leave it `in-progress` with an up-to-date `## Progress` note, or move it back to `todo` if no work
-was done.
+**One task at a time:** one claim per contributor or session. Finish (Ship) or park the current
+task before offering another. Parking = an up-to-date `## Progress` note pushed to the draft PR,
+which stays open. Stopping for good = `gh pr close <number> --comment "<one line why>"`: that
+releases the task (`main` still says `todo`).
 
 ## Collection tasks
 
@@ -91,7 +123,7 @@ Tasks that stay open for many contributors (e.g. TASK-003 hunting weapons, TASK-
 treasures: they say "Running collection task") are never moved to `in-progress` or `done` as a
 whole. Keep their status `todo`. Write the contributor's plan and progress under
 `## Plan: <contributor> - <model>` / `## Progress: <contributor> - <model>`, and on Ship append a
-line to "Models so far" instead of closing the task.
+line to "Models so far" instead of closing the task. Each contribution has its own claim PR.
 
 ## Epics
 
@@ -100,7 +132,7 @@ PR per slice. In the plan, pick ONE self-contained system (about five steps), sk
 task marks "verify with owner", and list the rest as `**Follow-up slices:**` (one line each) inside
 `## Plan`; mark each acceptance criterion full / partial / follow-up. The epic stays `in-progress`
 on Ship (never `review` or `done`) until its last slice; the next slice starts a fresh `## Plan`
-round from the follow-up list.
+round from the follow-up list. The claim PR names the slice in its title.
 
 ## Ground rules (from CONTRIBUTING.md)
 

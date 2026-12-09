@@ -92,7 +92,8 @@ and frame-pacing cases must keep painting (rules in that doc, "Frames on request
 
 Tasks are Markdown files in `.mc/tasks/` (MissionControl `mc`; without the CLI, read and edit the
 frontmatter directly). The `contribute` skill (`.claude/skills/contribute/`, `.agents/skills/contribute/`)
-is the workflow: pick a task → plan (stored in the task file) → implement → ship a PR.
+is the workflow: pick a task → plan (stored in the task file) → implement → ship a PR. Starting a
+task opens a draft PR as the claim; the skill hides tasks that already have one.
 
 ## More
 

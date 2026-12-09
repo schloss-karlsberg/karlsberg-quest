@@ -52,11 +52,15 @@ Both render with SwiftShader (software). For the real-GPU look, `e2e/gpu/*.gpu.t
 
 ## Pull request
 
-1. `git push -u origin <branch>`. Related changes go into one PR, and at most about five agent PRs
-   are open at once: if more are open, help one of them merge (review it) before you open yours.
-   Not ready for review yet? Create the PR with `--draft`.
-2. `gh pr create --base main --title "<conventional summary>" --body-file <tmp file>`. The title is
-   checked by `.github/workflows/pr-lint.yml`. Follow `.github/pull_request_template.md`:
+1. `git push`. Related changes go into one PR. At most about five agent PRs are ready for review at
+   once (claim drafts don't count; each contributor or session holds one claim at a time): if more
+   are ready, help one of them merge (review it) before you mark yours ready.
+2. The claim draft exists (plan.md step 1): set the final title and body with
+   `gh pr edit <number> --title "<conventional summary>" --body-file <tmp file>`, then
+   `gh pr ready <number>`. No PR yet (a task started before claim PRs)?
+   `gh pr create --base main --title "<conventional summary>" --body-file <tmp file>`. The title is
+   checked by `.github/workflows/pr-lint.yml`. Keep `## Status` with every box ticked, then follow
+   `.github/pull_request_template.md`:
    - **What and why:** summary, `Task: TASK-00X` (task IDs are not GitHub issues, so no "Fixes #"),
      what changed and why.
    - **How to test:** URL with flags, steps, what to expect.
@@ -97,7 +101,7 @@ Both render with SwiftShader (software). For the real-GPU look, `e2e/gpu/*.gpu.t
 
 ## Close out
 
-- Add `PR: <url>` to `## Progress` in the task file and move the task to **`review`**
+- Mark the `PR: <url>` line in `## Progress` ready (drop "(draft)") and move the task to **`review`**
   (`mc task move TASK-00X review`). It stays there until the PR is merged; the maintainer moves it to
   `done` after the merge. (This repo uses `review` so open PRs are visible on `mc task board`.)
   Commit and push that task-file change on the branch.
