@@ -46,3 +46,10 @@ in the shipped Chapter 1 story and the Bleiche runtime tests.
   and speech together when a player holds Q, pauses, heads off the marker, or gets caught.
 - [ ] Listen to the revised Laub clips after TASK-014, especially over a payout or a
   same-tick turn-in. The presenter tests use the live text from the five scenes.
+
+## Realistic HUD hand checks (PR #237)
+
+- [ ] Play the Festsaal choice inside the room on touch from arrival through the stair door.
+  Check the lead, all object prompts and the timer with the complete player HUD.
+- [ ] On a real 844×390 phone, carry chestnuts and read the patrol chip through sniff, growl,
+  settle, clear and chase. Check both the resting and moving stick and reduced motion.
