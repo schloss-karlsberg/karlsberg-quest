@@ -125,6 +125,8 @@ export interface Enemy {
   openingDodged: boolean;
   lastBossAttack: string | null;
   openingsThisPhase: number;
+  /** The Strohmann's first opening has dealt its share: the knot shows closed and blows bounce. */
+  knotClosed: boolean;
   armorBroken: number;
   poise: number;
   orbit: number;
@@ -1229,6 +1231,7 @@ export class CombatSim {
     e.openingDodged = false;
     e.lastBossAttack = null;
     e.openingsThisPhase = 0;
+    e.knotClosed = false;
   }
 
   /** An ambush: it comes out already aware of the player and closes in after a short notice. */
@@ -1284,6 +1287,7 @@ export class CombatSim {
       openingDodged: false,
       lastBossAttack: null,
       openingsThisPhase: 0,
+      knotClosed: false,
       armorBroken: 0,
       poise: 0,
       orbit: seed * Math.PI * 2,
@@ -1780,14 +1784,14 @@ export class CombatSim {
       }
     }
     // A single opening cannot end the Strohmann's first lesson. Once half the phase is spent the
-    // knot closes (the opening ends) and further blows glance off with the usual bounce cue, so a
-    // hit never lands silently for nothing.
+    // knot shows closed (marker and boss band) and further blows glance off with the usual bounce
+    // cue, so a hit never lands silently for nothing. The recovery itself keeps its length.
     if (e.kind === 'strohmann' && e.phase === 1 && e.openingsThisPhase < 2) {
       const halfway = Math.ceil(e.maxHp * (1 + e.def.phases![0]!) / 2);
       const room = Math.max(0, e.hp - halfway);
       if (dmg >= room) {
         dmg = room;
-        e.exposed = 0;
+        e.knotClosed = true;
         if (room <= 0) {
           armored = true;
           weak = false;
@@ -2247,6 +2251,7 @@ export class CombatSim {
   private exposeBoss(e: Enemy, minimum = 0): void {
     const seconds = Math.max(minimum, bossOpeningTime(e.phase, e.openingDodged));
     e.openingsThisPhase++;
+    e.knotClosed = false;
     this.setState(e, 'recover');
     e.exposed = seconds;
     this.out.push({ type: 'bossOpening', e, seconds, extended: e.openingDodged });

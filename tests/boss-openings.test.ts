@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FlagValue } from '../src/rpg/types';
-import { BOSS_OPENING, BOSS_OPENING_TAUGHT, bossHitMul, bossOpeningTime } from '../src/systems/combat/bosses';
+import { BOSS_OPENING, BOSS_OPENING_TAUGHT, bossHitMul, bossOpeningTime, bossOpeningVisible } from '../src/systems/combat/bosses';
 import { headingOf } from '../src/systems/combat/rules';
 import { CombatSim, type SimEvent, type SimInput } from '../src/systems/combat/sim';
 
@@ -106,9 +106,16 @@ describe('boss openings', () => {
     for (let i = 0; i < 16 && boss.hp > halfway; i++) hits.push(...tap(sim, front).filter(isHit));
     expect(boss.hp).toBe(halfway);
     expect(hits.every((hit) => hit.damage > 0)).toBe(true);
-    // the blow that reached the cap ended the opening at once
-    expect(boss.exposed).toBe(0);
-    // even the soft back now glances off: no silent zero that reads as a weak-point hit
+    // the blow that reached the cap closed the knot at once (marker and boss band), while the
+    // recovery keeps its length
+    expect(bossOpeningVisible(boss)).toBe(false);
+    expect(boss.exposed).toBeGreaterThan(0);
+    // no silent zero: a capped blow reads as a bounce, never as a weak-point hit, in the window …
+    const inWindow = tap(sim, front).filter(isHit);
+    expect(inWindow.length).toBeGreaterThan(0);
+    for (const hit of inWindow) expect(hit).toMatchObject({ damage: 0, armored: true, weak: false });
+    // … and at the soft back after it
+    boss.exposed = 0;
     boss.state = 'stagger';
     boss.stagger = 20;
     const back = { ...input, x: boss.x, z: boss.z - 2.2, yaw: headingOf(0, 2.2) };
@@ -116,6 +123,12 @@ describe('boss openings', () => {
     expect(after.length).toBeGreaterThan(0);
     for (const hit of after) expect(hit).toMatchObject({ damage: 0, armored: true, weak: false });
     expect(boss.hp).toBe(halfway);
+    // the second opening is a full one again
+    boss.openingsThisPhase = 1;
+    boss.state = 'approach';
+    boss.cd.funkenregen = 0;
+    expect(waitFor(sim, 'bossOpening')).toBeTruthy();
+    expect(bossOpeningVisible(boss)).toBe(true);
   });
 
   it('commits the Quaderwurf before the final sidestep and keeps that impact point through flight', () => {

@@ -216,10 +216,7 @@ describe('required campaign fights with main-quest gear and unspent talents', ()
     expect(competent.every((r) => r.weakHits > 0)).toBe(true);
     expect([...novice, ...competent.map((r) => [r])].every(([first]) => first!.phaseTwoNewAttack)).toBe(true);
     expect(novice.filter((r) => r.some((a) => a.windupSwings > 0)).length).toBeGreaterThanOrEqual(40);
-    // The Strohmann's first opening closes visibly at its cap (round 26): a competent player who reads
-    // the closed knot steps back instead of swinging into silent zeros. 44 of 50 still take a hit (the
-    // train-36 base had 48). Every other boss keeps the 45.
-    expect(competent.filter((r) => r.hitsTaken > 0).length).toBeGreaterThanOrEqual(enc.kind === 'strohmann' ? 44 : 45);
+    expect(competent.filter((r) => r.hitsTaken > 0).length).toBeGreaterThanOrEqual(45);
   }, 25_000);
 
   // Lower bounds from the tour and preceding mandatory payouts and kills. Each level is specified
