@@ -13,6 +13,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { LoadedModel } from '../src/assets/loader';
+import { assertGpu } from '../src/render/assertGpu';
+import { createDeer, startleDeer, stepDeerHerd } from '../src/systems/animals/deer';
 import { CENTRE_FRAC } from '../src/systems/animals/runtime';
 import { ANIMAL_HEAD, carriageFor, gaitsFor, kneePoint, resolveAnimalClip, shotEnvelope } from '../src/systems/fauna/locomotion';
 import { type AnimalFactoryArgs, type AnimalRuntime, FaunaRegistry } from '../src/systems/fauna/registry';
@@ -495,6 +497,45 @@ const TORSO = /^(Torso\d?|Back)$/;
 const PAW = /^(IK|FF)/;
 const top = (vs: { v: Vector3; bone: string }[], re: RegExp) => Math.max(...vs.filter((x) => re.test(x.bone)).map((x) => x.v.y));
 const low = (vs: { v: Vector3; bone: string }[], re: RegExp) => Math.min(...vs.filter((x) => re.test(x.bone)).map((x) => x.v.y));
+
+
+it('keeps the real doe rig and bone matrices finite through a two-tick flight', async () => {
+  const reg = await realRegistry();
+  const deer = createDeer({ op: 'spawn', kind: 'reh', id: 'ricke', x: 0, z: 0, yaw: 0 });
+  const doe = reg.spawn('reh.ricke', { x: 0, z: 0, keepAlive: true });
+  const player = { x: 0, z: 7, speed: 0, stance: 'stand' as const };
+  expect(await doe.ready).toBe(true);
+  startleDeer(deer, player);
+  try {
+    for (let frame = 0; frame < 48; frame++) {
+      stepDeerHerd([deer], 1 / 60, { player });
+      stepDeerHerd([deer], 1 / 60, { player });
+      doe.root.position.set(deer.x, 0, deer.z);
+      doe.face(deer.motion.yaw);
+      doe.setSpeed(deer.motion.speed);
+      for (const dt of [2 / 60, 0]) {
+        doe.tick({ ...TICK, dt });
+        doe.root.updateMatrixWorld(true);
+        doe.root.traverseVisible((object) => {
+          assertGpu('deer draw matrix', object.matrixWorld.elements);
+          // The imported FBX conversion carries compensating 100×/0.01× local scales.
+          assertGpu('deer scale', object.scale.toArray(), 0.001, 200);
+          const skin = object as SkinnedMesh;
+          if (!skin.isSkinnedMesh) return;
+          skin.skeleton.update();
+          assertGpu('deer skin matrices', skin.skeleton.boneMatrices!);
+          for (const material of Array.isArray(skin.material) ? skin.material : [skin.material]) {
+            assertGpu('deer opacity', [material.opacity], 0, 1);
+          }
+        });
+      }
+    }
+    expect(deer.motion.clip).toBe('run');
+    expect(doe.state().weights.run).toBeGreaterThan(0.9);
+  } finally {
+    reg.clear();
+  }
+});
 
 describe('stand-in on the rigged Quaternius wolf and deer', () => {
   it('every spec builds at its shoulder height and length, ready → true, measured strides, eyes at the spec height', async () => {

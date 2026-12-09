@@ -35,10 +35,10 @@ function runChase(pikeur: boolean, ticksPerFrame: number, snap: boolean) {
   let runningSpeed = 0;
   let ridingSpeed = 0;
 
-  function frame(dt: number) {
+  function frame(dt: number, caught: VisualInput['caught'] = null) {
     camera.position.set(player.x + 7, player.y + 1.3, player.z - 5);
     camera.lookAt(player.x, player.y + 1, player.z + 4);
-    visuals.update({ ...input, state: sim.state, time: sim.time, dt });
+    visuals.update({ ...input, state: sim.state, time: sim.time, dt, caught });
     visuals.object.updateMatrixWorld(true);
     for (const mesh of meshes) {
       if (!mesh.visible) continue;
@@ -90,6 +90,7 @@ function runChase(pikeur: boolean, ticksPerFrame: number, snap: boolean) {
     expect(runningSpeed).toBeGreaterThan(4);
     if (pikeur) expect(ridingSpeed).toBeGreaterThan(3);
     expect(breathFrames).toBeGreaterThan(0);
+    frame(0, { t: 0.1 }); // delayed pairs in the caught effect may not subtract light
   } finally {
     visuals.dispose();
   }
@@ -101,4 +102,8 @@ it('keeps hound GPU inputs finite through the February chase at fixed steps', ()
 
 it('keeps hound and Pikeur GPU inputs finite with two ticks between presentations', () => {
   runChase(true, 2, false);
+});
+
+it('keeps hound GPU inputs finite in a two-tick manual chase without the Pikeur', () => {
+  runChase(false, 2, true);
 });
