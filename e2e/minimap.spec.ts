@@ -242,7 +242,8 @@ test.describe('small landscape phone', () => {
     const actionBox = (await action.boundingBox())!;
     expect(actionBox.width).toBeGreaterThan(160);
     expect(toastBox.x).toBeGreaterThanOrEqual(47);
-    expect(toastBox.x + toastBox.width).toBeLessThanOrEqual(actionBox.x - 4);
+    expect(Math.max(actionBox.x - (toastBox.x + toastBox.width),
+      toastBox.y - (actionBox.y + actionBox.height))).toBeGreaterThanOrEqual(2);
 
     await page.evaluate(() => {
       const ui = window.kq!.ctx.ui;
@@ -335,9 +336,10 @@ test.describe('shortest landscape phone', () => {
     const pill = (await action.boundingBox())!;
     expect(wider.x).toBeCloseTo(withMap.dialogue.x);
     expect(wider.width - withMap.dialogue.width).toBeCloseTo(84);
-    expect(raised.y).toBeLessThan(withMap.toast.y - 50);
+    expect(raised.y).toBeLessThan(withMap.toast.y - 24);
     expect(pill.height).toBeGreaterThanOrEqual(44);
-    expect(raised.x + raised.width).toBeLessThanOrEqual(pill.x - 4);
+    expect(Math.max(pill.x - (raised.x + raised.width),
+      raised.y - (pill.y + pill.height))).toBeGreaterThanOrEqual(2);
 
     await page.evaluate(() => window.kq!.ctx.ui.hud.prompt('Q', 'Epoche wechseln', 'minimap-test'));
     await expect(minimap).toBeVisible();

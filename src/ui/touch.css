@@ -2042,7 +2042,7 @@ html[data-kq-touch] .kqs-curtain {
   html[data-kq-touch]:not([data-kq-photo]) .kq-root .kq-hud .kq-toasts {
     left: var(--kq-reading-dock-left);
     right: var(--kq-reading-dock-right);
-    top: calc((144px + 58px * var(--kq-minimap-slot, 0)) / var(--kq-t-hud-zoom));
+    top: calc((144px + 30px * var(--kq-minimap-slot, 0)) / var(--kq-t-hud-zoom));
     width: max-content;
     max-width: calc(100% - var(--kq-reading-dock-left) - var(--kq-reading-dock-right));
   }
