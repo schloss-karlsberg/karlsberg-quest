@@ -134,3 +134,4 @@ and the next key press.
 - [ ] Hand-check these audit points before moving them. The 1789 Rund clue and Mahnbriefe (1935, 87) and lead (1918, 72) overlap footprints in the park. In 1796 the Baumagazin location entry (503, −836) is also credited on approach, and its pact (495, −845) and cart stone (496.5, −822) overlap their scenery. Check the chronicle page (1236, −1186) and trench pack (1240, −1105) against the 1796 ruin geometry.
 - [ ] Hand-play Behalten and the credits, the Steinfresser stoop, the first Steinfresser group and the first Strohmann phase.
 - [ ] Hand-play Kisten, Lehnstuhl, Kabinett and Gruslinge, then take a fresh look at the Kasuar.
+- [ ] Review the two radio waits on the reordered Quader route with the dialogue-timing package. The marker replay measures 14.5 s for Laub's Schuldbuch line and 12.25 s for Soll's Rechenbrett line.
