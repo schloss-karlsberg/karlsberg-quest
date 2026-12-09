@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { layoutIssues, longestShippedHudText } from '../tests/fixtures/phone-layout';
-import { drawOnce, logicPage } from './helpers/logic-page';
+import { dismissRadio, drawOnce, logicPage } from './helpers/logic-page';
 import { openPause, waitForHooks } from './helpers/pause';
 
 test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page }) => {
@@ -144,11 +144,12 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page })
     ['[data-testid="combat-boss"]', '.kqc-tell', '.kq-subtitles']);
 
   // Review of PR #205: with a radio line up, the telegraph and two sound captions overlapped.
+  await dismissRadio(page);
   await page.evaluate(() => {
     const k = window.kq!;
     k.ctx.ui.hud.subtitle(null, '[Ein hoher, reiner Ton aus der Bussole.]', 600_000);
     k.ctx.events.emit('dialogue:say', {
-      speaker: 'laub', interrupt: true, ms: 600_000,
+      speaker: 'laub', ms: 600_000,
       text: 'Angeblich heißt dort heute sogar eine Straße nach ihm. Nachgeguckt habe ich es nicht, aber das wird schon stimmen.',
     });
     k.step(1);

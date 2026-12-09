@@ -1,5 +1,5 @@
 import { type Page, expect } from '@playwright/test';
-import { drawOnce, logicTest as test } from './helpers/logic-page';
+import { dismissRadio, drawOnce, logicTest as test } from './helpers/logic-page';
 import { reviewShots, ciScale, desktopViewport, isCI } from './helpers/ci';
 import { waitForCluePage } from './helpers/cards';
 import { waitForHooks } from './helpers/pause';
@@ -114,6 +114,7 @@ test('HUD: the top-left column, skill cards, dialogue and subtitles do not overl
     [1024, 768],
   ] as const) {
     await page.setViewportSize({ width: vw, height: vh });
+    await dismissRadio(page);
     const nextLine = 'Und schau dir die Siegel an. Eines ist frisch, die anderen sind alt und brüchig.';
     await page.evaluate((nextLine) => {
       const k = window.kq!;
@@ -121,7 +122,7 @@ test('HUD: the top-left column, skill cards, dialogue and subtitles do not overl
       k.ctx.ui.cards.clear();
       k.skills!.grant('spurenleser', 1);
       k.story!.say('laub', 'Hier hat er gesessen. Zähl die Fächer, bevor du den Kasten aufmachst; der Kanzlist hat das auch getan.');
-      k.step(30); // the unlock settles for 0.45 s of fixed updates before it claims the slot
+      k.step(180); // settle the unlock and give the first line its initial reading window
       // Age only the slot clock past the dialogue wait. The card is released when the next line
       // takes over, without running hundreds of frames or letting the first line time out.
       k.ctx.ui.cards.tick(13);
@@ -130,6 +131,7 @@ test('HUD: the top-left column, skill cards, dialogue and subtitles do not overl
       k.step(1); // the skill update can now claim the slot
       k.story!.finishTyping();
     }, nextLine);
+    await drawOnce(page);
     await expect(page.getByTestId('room-tag')).toBeVisible();
     await expect(page.getByTestId('dialogue')).toHaveClass(/kqs-show/);
     await expect(page.getByTestId('dialogue')).toContainText(nextLine);
@@ -216,7 +218,7 @@ test('chapter 1: the guard calls out a runner; caught in Teil B → awake at the
     const k = window.kq!;
     k.ctx.input.simulate('KeyW', false);
     k.ctx.input.simulate('ShiftLeft', false);
-    k.step(30);
+    k.step(100); // allow the already visible warning to finish its initial reading window
   });
   expect((await story(page)).dialogue?.id).not.toBe('wache.k1.rennen');
   await walk(page, [[1196, -1117]], { sprint: true, tol: 2 });

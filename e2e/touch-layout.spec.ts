@@ -5,7 +5,7 @@ import { topicLabel } from '../src/systems/npc/roster';
 import { layoutIssues, longestShippedHudText } from '../tests/fixtures/phone-layout';
 import { stepToCard } from './helpers/cards';
 import { ciScale } from './helpers/ci';
-import { drawOnce, logicPage } from './helpers/logic-page';
+import { dismissRadio, drawOnce, logicPage } from './helpers/logic-page';
 import { waitForHooks } from './helpers/pause';
 
 test('a four-line caption takes priority over the resting stick hint at 667 × 375', async ({ page }) => {
@@ -1095,12 +1095,14 @@ test.describe('production phone layout', () => {
       k.step(1, { draw: true });
     });
 
+    await dismissRadio(page);
     await page.evaluate((text) => {
       const k = window.kq!;
-      k.ctx.events.emit('dialogue:say', { speaker: 'laub', text, interrupt: true, ms: 600_000 });
+      k.ctx.events.emit('dialogue:say', { speaker: 'laub', text, ms: 600_000 });
       k.story!.finishTyping();
       k.step(1, { draw: true });
     }, bossOpeningLesson('pikeur', false));
+    await drawOnce(page);
     const lesson = id('dialogue').locator('.kqs-dlg-body');
     await expect(lesson).toContainText('Raute');
     // The card lies over the tracker, which steps back: the goal must ride along in the card's
