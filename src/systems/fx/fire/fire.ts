@@ -23,6 +23,8 @@ import { FireVisuals } from './visuals';
 
 const ESCAPE_IDLE_LIMIT = 60;
 const ESCAPE_IDLE_WARNING_SECONDS = 8;
+/** After the escape, overdue collapses on the marked routes follow one by one, not in one frame. */
+const ROUTE_RELEASE_GAP = 1.2;
 
 const SMOKE_SCREEN = /* glsl */ `
 ${ATMOS_GLSL}
@@ -93,6 +95,10 @@ export class FireController {
   private routeCheckIn = 0;
   private routeMissing = false;
   private readonly lastFeet = new Vector3();
+  /** Overdue route rooms still standing after the escape ended, in schedule order. */
+  private releaseQueue: number[] = [];
+  private readonly releaseHeld = new Set<string>();
+  private releaseIn = 0;
 
   constructor(
     private readonly ctx: GameContext,
@@ -163,6 +169,8 @@ export class FireController {
     this.escapeIdle = 0;
     this.routeCheckIn = 0;
     this.routeMissing = false;
+    this.releaseQueue.length = 0;
+    this.releaseHeld.clear();
     if (this.visuals) {
       this.ctx.scene.remove(this.visuals.object);
       this.visuals.dispose();
@@ -201,9 +209,40 @@ export class FireController {
     }
   }
 
-  private syncProtectedRooms(): void {
-    if (!this.sim || this.ambient) return;
-    this.sim.protectedRooms = palaceFireRoute(this.ctx.state.state.systems.story) ? PALACE_ROUTE_ROOMS : undefined;
+  /**
+   * The marked routes stand while the July escape runs (k3_3 to k3_5). A load applies the
+   * protection of the saved beat at once. When play moves past k3_5, the overdue route rooms
+   * come down one at a time behind the visitor (`dt` > 0), not all in the same frame.
+   */
+  private syncProtectedRooms(dt = 0): void {
+    const sim = this.sim;
+    if (!sim || this.ambient) return;
+    if (palaceFireRoute(this.ctx.state.state.systems.story)) {
+      this.releaseQueue.length = 0;
+      this.releaseHeld.clear();
+      sim.protectedRooms = PALACE_ROUTE_ROOMS;
+      return;
+    }
+    if (sim.protectedRooms === PALACE_ROUTE_ROOMS && dt > 0) {
+      const k = sim.seconds / FIRE_BASE_SECONDS;
+      this.releaseQueue = this.units.flatMap((unit, i) =>
+        PALACE_ROUTE_ROOMS.has(unit.id) && unit.collapse !== null && unit.collapse * k <= sim.clock && sim.states[i] !== 'collapsed' ? [i] : [])
+        .sort((a, b) => this.units[a]!.collapse! - this.units[b]!.collapse!);
+      this.releaseHeld.clear();
+      for (const i of this.releaseQueue) this.releaseHeld.add(this.units[i]!.id);
+      this.releaseIn = 0;
+    }
+    if (dt > 0 && this.releaseQueue.length) {
+      this.releaseIn -= dt;
+      if (this.releaseIn <= 0) {
+        this.releaseHeld.delete(this.units[this.releaseQueue.shift()!]!.id);
+        this.releaseIn = ROUTE_RELEASE_GAP;
+      }
+    } else if (dt === 0) {
+      this.releaseQueue.length = 0;
+      this.releaseHeld.clear();
+    }
+    sim.protectedRooms = this.releaseHeld.size ? this.releaseHeld : undefined;
   }
 
   setClock(t: number): void {
@@ -264,7 +303,7 @@ export class FireController {
       this.smokeHintFor -= dt;
       if (this.smokeHintFor <= 0) this.ui.setSmokeHint(null);
     }
-    this.syncProtectedRooms();
+    this.syncProtectedRooms(dt);
     const before = sim.smoke;
     this.exposure = sim.exposure(pl.x, pl.y, pl.z);
     this.handleChanges(sim.advance(dt));
