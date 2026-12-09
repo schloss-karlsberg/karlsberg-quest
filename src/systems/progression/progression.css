@@ -911,12 +911,13 @@ html[data-kq-reduced-motion] .kqp-xp-plus.show {
   margin-right: 5px;
 }
 
-/* Anchor the shortcut beside XP without adding a row to the vitals. */
+/* Keep the shortcut inside the vitals column when it has room for another row. */
+.kqp-xp-dock {
+  display: grid;
+  gap: 6px;
+}
 .kqp-talent-chip {
-  position: absolute;
-  left: calc(100% + 6px);
-  top: 50%;
-  translate: 0 -50%;
+  justify-self: start;
   z-index: 1;
   pointer-events: auto;
   padding: 3px 8px;
@@ -949,9 +950,22 @@ html[data-kq-touch] .kqp-talent-chip {
     .kqp-card.kqp-stamped .kqp-card-stamp { transform: rotate(-4deg); }
     .kqp-card-skill { margin-top: 4px; padding-top: 4px; }
   }
+  .kqp-xp-dock {
+    position: relative;
+  }
+  /* The short dock can keep its height when the shortcut moves beside XP. */
+  .kqp-talent-chip {
+    position: absolute;
+    left: calc(100% + 6px);
+    top: 50%;
+    translate: 0 -50%;
+  }
+  html[data-kq-touch]:has(.kq-t-stick:not(.kq-hidden), .kq-t-stick-ghost:not(.kq-hidden)) .kqp-talent-chip {
+    display: none;
+  }
   .kqp-talent-chip::before { content: "✦"; margin-right: 3px; }
   .kqp-talent-label { display: none; }
-  body:has(:is(.kq-prompt.show, .kq-subtitles .line, .kqs-wait[data-meter="k3.wahl"], .kqs-dlg.kqs-show, .kqc-boss:not([style*='display: none']), .kqp-card.kqp-in:not(.kqp-out, .kqp-held), .kq-notice:not(.kq-notice-out), .kqs-curtain.kqs-show)) .kqp-talent-chip {
+  body:has(:is(.kq-prompt.show, .kq-subtitles .line, .kqs-wait[data-meter="k3.wahl"], .kqs-dlg.kqs-show, .kqc-boss:not([style*='display: none']), .kqp-card.kqp-in:not(.kqp-out, .kqp-held), .kq-notice:not([hidden], .kq-notice-out), .kqs-curtain.kqs-show)) .kqp-talent-chip {
     display: none;
   }
 }

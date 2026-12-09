@@ -75,7 +75,6 @@ export class ProgressionHud {
     this.talents = h('button.kqp-talent-chip', {
       type: 'button', 'data-testid': 'hud-talent-chip', onclick: openTalents, hidden: true,
     }, [this.talentCount, this.talentLabel]);
-    this.xp.append(this.talents);
 
     this.qKey = h('kbd.kqp-q-key', 'H');
     this.qIcon = h('span.kqp-q-icon');
@@ -84,7 +83,7 @@ export class ProgressionHud {
     this.quick = h('div.kqp-quick', { 'data-testid': 'hud-quick' }, [this.qKey, this.qIcon, h('span.kqp-q-text', [this.qName, this.qCount])]);
 
     this.feed = h('div.kqp-feed', { 'data-testid': 'hud-feed-lines', 'aria-live': 'polite' });
-    hud.dock('vitals', this.xp, 30);
+    hud.dock('vitals', h('div.kqp-xp-dock', [this.xp, this.talents]), 30);
     hud.dock('vitals', this.quick, 40);
     hud.dock('feed', this.feed, 10);
   }

@@ -11,7 +11,7 @@ const QUELLE_NOTES = [1063.4, -842];
 const STUFE = [1062.9, -832.5];
 const TAL = [497, -900];
 const WEST = [200, -905];
-const BAU = [503, -836];
+const BAU = [502.6, -835.1];
 // the yard WEST of the long Baumagazin (KB-B29): the bible's 509/-830 and 516/-822 lie inside the
 // building's footprint, so table, cart and wood stack stand in the open yard in front of it
 const TISCH = [495, -845];
@@ -57,7 +57,7 @@ const clues = [
     flags: ['flag.stein_3'], req: { clues: ['clue.k4.hohenburg'] },
   }),
   clue('clue.k4.baumagazin', {
-    title: 'Das Baumagazin', kind: 'dialogue', at: [502.6, -835.1], r: 25, era: E, anchor: 'KB-B29', chapter: ch, fiction: false,
+    title: 'Das Baumagazin', kind: 'dialogue', at: BAU, r: 25, era: E, anchor: 'KB-B29', chapter: ch, fiction: false,
     text: 'Im Hof stehen eine Waage und Holzstapel neben aufgehäuften Steinen. Heute heißt das Gebäude Karlsberger Hof. Es liegt auf Privatgrund und ist von der Straße aus zu sehen.',
     nouns: ['n.baumagazin', 'n.eiskeller'], facts: ['cx.32'],
   }),

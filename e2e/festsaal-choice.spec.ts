@@ -315,20 +315,25 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     const k = window.kq!;
     const stairs = 'B01.1.eg-prunktreppe';
     k.interiors!.enter(stairs, { u: 0.5, v: 0.5 });
-    k.interiors!.fire(stairs, 'smoke');
+    k.fx!.fireTime(40);
     k.step(10);
   });
   const escape = page.locator('[data-quest="q.k3.festsaal"] [data-obj="hinaus"].kqq-lead');
   await view(page, info, '4-upright-smoke', async () => {
-    await expect(page.locator('.kq-prompt.show[data-owner="smoke-crouch"]')).toContainText('Ducken');
+    await expect(page.locator('.kq-prompt.show[data-owner="smoke-crouch"]')).toContainText('Ducken', { timeout: ciScale(2_000) });
     await expect(escape).toBeHidden();
     await expect(page.locator('.kq-fx-gauge.smoke:not(.off)')).toBeVisible();
   });
   await page.evaluate(() => window.kq!.press('KeyC', 1));
   await view(page, info, '5-crouched-escape', async () => {
     await expect(page.locator('.kq-prompt.show[data-owner="smoke-crouch"]')).toHaveCount(0);
-    await expect(escape).toContainText('südliche Dienertreppe');
+    await expect(escape).toContainText(/südliche Dienertreppe/i, { timeout: ciScale(2_000) });
     await expect(escape).toBeVisible();
+    expect(await escape.locator('.kqq-tt').evaluate((el) => {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      return new Set([...text.getClientRects()].map(({ top }) => top)).size;
+    })).toBeLessThanOrEqual(2);
   });
   await page.setViewportSize(SIZES[0]!);
   await page.evaluate(() => {

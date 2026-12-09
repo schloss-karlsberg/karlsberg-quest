@@ -4,7 +4,7 @@ const HUD = [
   '.kq-minimap', '.kq-t-btn', '.kq-t-chip', '.kq-t-stick', '.kq-t-stick-ghost', '.kq-compass-clip',
   '.kq-tl > .kq-era-label', '.kq-tl > .kq-status', '.kq-tl > .kqt-room', '.kqs-objective',
   '.kqq-tq-title', '.kqq-to:not(.kqq-folding)', '.kqq-hint', '.kqq-via', '.kqq-turnin',
-  '.kq-dock-vitals > *', '.kqp-talent-chip', '.kq-oil', '.kq-stance', '.kq-prompt.show',
+  '.kq-dock-vitals > *', '.kqp-xp', '.kqp-talent-chip', '.kq-oil', '.kq-stance', '.kq-prompt.show',
   '.kq-subtitles .line', '.kqs-dlg.kqs-show .kqs-dlg-body', '.kq-toasts > .kq-notice:not(.kq-notice-out)',
   '.kq-dock-feed > * > *', '.kq-action-notice:not(.kq-notice-out)', '.kqs-bussole.kqs-show',
   '.kq-court-meter', '.kqs-wait', '.kqs-gauge', '.kqc-boss',

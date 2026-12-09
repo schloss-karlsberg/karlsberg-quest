@@ -54,11 +54,21 @@ test('chapter 1 at the Karlsbergquelle: no second touch, Q into summer 1789, the
     return { x, z, footprint: ctx.world.collider.footprintAt(x, z) };
   });
   expect(diener).toMatchObject({ x: 1260, z: -972, footprint: -1 });
-  await page.evaluate(() => window.kq!.teleport(1221, -993));
+  // The collision follower covers the full walk from the Hofgärtner. Start the
+  // browser walk at the corner used by that route, on the far side of the Orangerie.
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.quests!.offer('q.k1.festplaene');
+    k.teleport(1279.2, -1002);
+    k.step(10);
+  });
   const approach = await walk(page, [[1260, -972]], { tol: 2 });
-  expect(approach.d, 'the marked approach reaches the servant outdoors').toBeLessThan(3);
   await drawOnce(page);
   await shot(page, 'orangerie-servant-outdoors');
+  expect(approach.d, 'the marked approach reaches the servant outdoors').toBeLessThan(3);
+  expect(await page.evaluate(() => window.kq!.quests!.markers())).toContainEqual(
+    expect.objectContaining({ id: 'kqq:npc:diener', kind: 'offer' }),
+  );
   expect(errors).toEqual([]);
 });
 

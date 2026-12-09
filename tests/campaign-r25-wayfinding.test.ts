@@ -100,6 +100,7 @@ function nearestExterior(world: ReturnType<typeof grounds>, point: Point) {
 
 it('audits authored campaign placements against the shipped rooms and footprint collision', () => {
   const points: Placement[] = [];
+  const questClues = new Set<string>();
   for (const [story, file] of [[tourStory, null], [k1Story, k1], [k2Story, k2], [k3Story, k3], [k4Story, k4]] as const) {
     const defaultEra = story.chapter === 'tour' ? 'today' : story.era as Era;
     const quests = (file as QuestFile | null)?.quests ?? [];
@@ -129,6 +130,7 @@ it('audits authored campaign placements against the shipped rooms and footprint 
       const clue = clues.get(objective.clue ?? '');
       if (clue && clue.where.anchor !== 'portable') {
         const { anchor, x, z } = clue.where;
+        questClues.add(`${era}/${clue.id}`);
         points.push({ x, z, era, room: anchor?.match(/B\d+[a-z]?\.\d+\.[\w-]+$/)?.[0], id, type: 'clue', text: objective.text_de });
       }
     }
@@ -139,7 +141,7 @@ it('audits authored campaign placements against the shipped rooms and footprint 
     if (anchor === 'portable') continue;
     const room = anchor?.match(/B\d+[a-z]?\.\d+\.[\w-]+$/)?.[0];
     for (const when of Array.isArray(era) ? era : [era]) {
-      if (!points.some((point) => point.type === 'clue' && point.era === when && point.x === x && point.z === z)) {
+      if (!questClues.has(`${when}/${clue.id}`)) {
         points.push({ x, z, era: when, room, id: clue.id, type: 'clue' });
       }
     }
@@ -174,6 +176,7 @@ it('audits authored campaign placements against the shipped rooms and footprint 
   const followUp = [
     // TASK-245: these two landscape views describe the island and can trigger on approach.
     '1789 clue echo.k1.mannlich_menagerie (1935, 87): footprint without a room',
+    '1789 clue clue.k1.insel (1935, 87): footprint without a room',
     // TASK-245: the spawning action uses a 9 m player-relative approach to the island anchor.
     '1789 spawn mahnbrief (1935, 87): footprint without a room',
     // TASK-245: the pact and stone sit on scenery. Check their viewing sides on the live models.

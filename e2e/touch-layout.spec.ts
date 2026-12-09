@@ -846,11 +846,19 @@ test.describe('production phone layout', () => {
 
     await page.evaluate(() => {
       const k = window.kq!;
-      // Earn the level during a quiet moment on the 1789 Quader leg.
-      k.setEra('1789');
-      k.teleport(1294, -1218.5);
+      // A quiet July leg after the Festsaal, with the level-nine loadout for that visit.
+      const { events, ui } = k.ctx;
+      events.emit('quest:command', { op: 'reset', id: 'q.k1.lohn' });
+      k.setEra('1793-07');
+      k.teleport(1452, -640);
+
+      // Finish the resting-stick hint with the same gesture a player uses.
+      const surface = document.querySelector<HTMLElement>('.kq-touch')!;
+      for (const [type, x] of [['pointerdown', 130], ['pointermove', 163], ['pointerup', 163]] as const) {
+        surface.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', pointerId: 7, clientX: x, clientY: 235, bubbles: true }));
+      }
       k.step(2);
-      k.ctx.ui.cards.clearToasts();
+      ui.cards.clearToasts();
       k.progression!.level(k.progression!.state().level + 1);
     });
     await stepToCard(page, '.kqp-card.kqp-in:not(.kqp-held, .kqp-out)', 'present');
@@ -864,12 +872,12 @@ test.describe('production phone layout', () => {
     const talentChip = id('hud-talent-chip');
     await page.setViewportSize({ width: 640, height: 360 });
     await drawOnce(page);
-    await expect(talentChip).toBeVisible();
+    await info.attach('round25-talents-phone', { body: await page.screenshot(), contentType: 'image/png' });
+    await expect(talentChip).toBeVisible({ timeout: ciScale(2_000) });
     await expect(talentChip).toHaveAccessibleName(/Talentpunkte/);
     const talentBox = (await talentChip.boundingBox())!;
     expect(Math.min(talentBox.width, talentBox.height)).toBeGreaterThanOrEqual(44);
     await expectHudLayout(page, 'talent shortcut beside the XP bar');
-    await info.attach('round25-talents-phone', { body: await page.screenshot(), contentType: 'image/png' });
     await talentChip.tap({ timeout: ciScale(5_000) });
     await expect(page.getByRole('heading', { name: 'Talente', exact: true })).toBeFocused();
     await close();
@@ -897,7 +905,7 @@ test.describe('production phone layout', () => {
     await page.evaluate(() => {
       const k = window.kq!;
       const { events } = k.ctx;
-      events.emit('quest:command', { op: 'reset', id: 'q.k1.lohn' });
+      k.setEra('1789');
       events.emit('quest:command', { op: 'start', id: 'q.k1.karlslust' });
       for (const objective of ['terrasse', 'rund']) {
         events.emit('quest:command', { op: 'progress', id: 'q.k1.karlslust', objective, n: 1 });
