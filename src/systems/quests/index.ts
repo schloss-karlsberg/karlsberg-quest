@@ -972,7 +972,7 @@ class QuestRuntime {
 
   private showTracker(list: TrackerQuest[]): void {
     const visible = list.slice(0, 3);
-    if (!this.ctx.pause.paused && this.ctx.ui.modals.count === 0) {
+    if (!this.ctx.pause?.paused && this.ctx.ui.modals.count === 0) {
       for (const quest of visible) this.namedQuests.add(quest.id);
     }
     this.tracker.render(visible);
