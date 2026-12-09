@@ -1460,8 +1460,12 @@ it('announces every level earned along the uninterrupted marked campaign', { tim
   expect(progress.level).toBe(11);
   expect(earned.map(({ level }) => level)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   console.info(`Marked campaign finished with ${progress.xp} EP at level ${progress.level}`);
-  expect(shown.map(({ level }) => level), JSON.stringify({ earned, shown })).toEqual(earned.map(({ level }) => level));
-  for (const [index, grant] of earned.entries()) {
+  // Levels earned in the same grant (one payout) share one receipt naming the last of them; every
+  // later level has its own. On this route the first payout of chapter 1 gives levels 2 and 3 at once.
+  const moments = earned.filter((grant, index) => earned[index + 1]?.seconds !== grant.seconds);
+  expect(moments.length).toBeLessThan(earned.length);
+  expect(shown.map(({ level }) => level), JSON.stringify({ earned, shown })).toEqual(moments.map(({ level }) => level));
+  for (const [index, grant] of moments.entries()) {
     const announcement = shown[index]!;
     const afterHold = holds.find(({ start, end }) => grant.seconds >= start - 1 && grant.seconds < end)?.end ?? grant.seconds;
     expect(announcement.held, String(grant.level)).toBe(false);

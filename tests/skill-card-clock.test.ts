@@ -161,3 +161,18 @@ it('keeps a level card earned in a climax beat through Pause, shows it whole aft
   expect(cards.showing).toBeNull();
   expect(cards.wants).toBe(false);
 });
+
+it('gives levels earned in one grant one receipt and a later level its own', () => {
+  vi.stubGlobal('requestAnimationFrame', vi.fn());
+  const cards = new LevelCards({ append: vi.fn() } as unknown as HTMLElement, () => 2);
+  cards.push(2);
+  cards.push(3);
+  cards.frame(1 / 60, true, false);
+  expect(cards.showing).toMatchObject({ level: 3, gained: 2 });
+  // a level earned while that receipt reads waits for its own
+  cards.push(4);
+  cards.frame(LevelCards.DURATION, true, false);
+  expect(cards.showing).toBeNull();
+  cards.frame(1 / 60, true, false);
+  expect(cards.showing).toMatchObject({ level: 4, gained: 1 });
+});

@@ -1,4 +1,8 @@
-/** Game-time level receipts. A multi-level grant queues one announcement per level. */
+/**
+ * Game-time level receipts: one per level-up, short („Stufe 7 · 1 Talentpunkt“). Levels earned at
+ * the same moment (one big payout) share one receipt that names the last level and the points they
+ * gave together; a level earned later always gets its own.
+ */
 import { charmSlots } from '../../rpg/stats';
 import { h, svg } from '../../ui/dom';
 import { roman } from './icons';
@@ -40,7 +44,7 @@ export function dismissedClock(t: number, duration: number): number {
 
 export class LevelCards {
   readonly root: HTMLElement;
-  private readonly queued: { level: number; label?: string; at: number }[] = [];
+  private readonly queued: { level: number; gained: number; label?: string; at: number }[] = [];
   private time = 0;
   private current: { el: HTMLElement; t: number; req: LevelCardRequest } | null = null;
   private stamped = false;
@@ -58,7 +62,14 @@ export class LevelCards {
   }
 
   push(level: number, label?: string): void {
-    this.queued.push({ level, label, at: this.time });
+    const last = this.queued.at(-1);
+    if (last && last.at === this.time) {
+      last.level = Math.max(last.level, level);
+      last.gained++;
+      last.label ??= label;
+      return;
+    }
+    this.queued.push({ level, gained: 1, label, at: this.time });
   }
 
   get waitingSeconds(): number {
@@ -85,7 +96,7 @@ export class LevelCards {
       if (hold) return;
       const queued = this.queued.shift();
       if (!queued) return;
-      const req = { level: queued.level, label: queued.label, gained: 1, points: this.pointsNow() };
+      const req = { level: queued.level, label: queued.label, gained: queued.gained, points: this.pointsNow() };
       const rows = this.absorb?.() ?? [];
       this.duration = LevelCards.DURATION + Math.min(1, rows.length) * 1.2;
       this.current = { el: this.build(req, reduced, rows), t: 0, req };
@@ -135,7 +146,7 @@ export class LevelCards {
         h('div.kqp-card-medal', svg(MEDAL(roman(req.level)))),
         h('div.kqp-card-body', [
           h('div.kqp-card-kicker', req.label ?? 'Erfahrung gesammelt'),
-          h('div.kqp-card-title', `Stufe ${req.level} · 1 Talentpunkt`),
+          h('div.kqp-card-title', `Stufe ${req.level} · ${n} Talentpunkt${n === 1 ? '' : 'e'}`),
           ...extra.map((x) => h('div.kqp-card-extra', x)),
           ...rows.map((r) =>
             h('div.kqp-card-skill', { 'data-testid': 'level-card-skill' }, [

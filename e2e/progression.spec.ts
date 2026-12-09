@@ -140,8 +140,9 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
   const card = page.getByTestId('level-card');
   await stepToCard(page, '.kqp-card:not(.kqp-held)', 'present');
   await expect(card).toBeVisible();
-  await expect(card).toHaveAttribute('data-level', '2');
-  await expect(card).toContainText('Stufe 2 · 1 Talentpunkt');
+  // One grant, two levels: one receipt naming the last level and the points the grant gave.
+  await expect(card).toHaveAttribute('data-level', '3');
+  await expect(card).toContainText('Stufe 3 · 2 Talentpunkte');
   await expect(page.getByTestId('hud-talent-chip')).toHaveText('2 Talentpunkte · I');
   await stepToCard(page, '.kqp-card.kqp-stamped', 'present');
   // and the quick slot shows the default item (none yet)
@@ -169,7 +170,7 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
     window.kq!.step(20);
   });
   await expect(card).toHaveClass(/kqp-held/);
-  expect(await page.evaluate(() => window.kq!.progression!.card())).toEqual({ level: 2, held: true });
+  expect(await page.evaluate(() => window.kq!.progression!.card())).toEqual({ level: 3, held: true });
   const both = await boxes(page, [
     ['title', '#fake-title'],
     ['levelcard', '[data-testid="level-card"]'],
@@ -182,7 +183,8 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
   await expect(card).not.toHaveClass(/kqp-held/);
   await stepToCard(page, '.kqp-card[data-level="3"].kqp-in', 'present');
   await drawOnce(page);
-  await expect(card).toContainText('Stufe 3 · 1 Talentpunkt');
+  await expect(card).toContainText('Stufe 3 · 2 Talentpunkte');
+  await expect(card).toHaveCount(1);
 
   await applyCampaignHud(page, 'k1/k1_0');
   // A pickup receipt follows a field scavenging step. Advance past the level cards first.
