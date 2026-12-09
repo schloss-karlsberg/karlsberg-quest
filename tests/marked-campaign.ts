@@ -262,6 +262,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   const continuedEras = new Set<string>();
   const continuedStates = new Set<string>();
   const trail: string[] = [];
+  const blankFor = new Map<string, number>();
   const activity = new Set<string>();
   const confirmedReturns = new Map<string, number>();
   let checkedImhoffText = false;
@@ -316,6 +317,17 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       }
       for (const row of tracker.mock.lastCall?.[0] ?? []) {
         if (row.main) expect(row.title.trim(), key).toBeTruthy();
+      }
+      {
+        const rows = tracker.mock.lastCall?.[0] ?? [];
+        const shown = !!objective?.classList.contains('kqs-show') && !!objective.textContent?.replace(/^◆\s*/u, '').trim();
+        const blank = s.active && !s.finished && !modalLayer.childElementCount && !choose.state().dialogue && !shown && !rows.some((row) => row.main);
+        if (blank) blankFor.set(key, (blankFor.get(key) ?? 0) + dt);
+        // The February and July seams name their standing goal: no silent stretch without a main
+        // direction (main had 1.3–2 s at k2_13, k2_13b and k3_2). Hiding the row is allowed elsewhere.
+        if (measurement === 'campaign' && (chapter === 'k2' || chapter === 'k3')) {
+          expect(blankFor.get(key) ?? 0, `${key} shows no main direction while nobody speaks`).toBeLessThan(1);
+        }
       }
       const questProgress = s.active ? Object.entries(state.state.systems.quests?.quests ?? {})
         .filter(([id]) => defs.get(id)?.kind === 'main')
