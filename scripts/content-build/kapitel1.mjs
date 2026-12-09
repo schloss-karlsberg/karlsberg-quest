@@ -417,7 +417,7 @@ const spawn = (kind, [x, z], count, radius, extra = {}) => ({ kind, x, z, era: E
 // 1789 footprints, inside the playable area. The Schuldbuch arena moved 18 m east of the catalogue
 // value (1276/−1228 lies inside the rotunda KB-B07) onto the open Bauplatz lawn.
 export const K1_SPOTS = {
-  kuechenhof: [1212, -1180], // Küchenhof (TF-02), cobbles, behind the north wing
+  kuechenhof: [1212, -1185], // Küchenhof (TF-02), cobbles, behind the north wing
   // the Bauplatz lawn north-east of the rotunda KB-B07, 29 m from Hanne (1287/−1228): her 6 m talk
   // bubble must not overlap the boss's arena (playtest round 2: the book healed when you stepped near her)
   bauplatz: [1300, -1254],
@@ -547,7 +547,7 @@ const k1Quests = {
           id: 'briefe', type: 'kill', enemy: 'mahnbrief', count: 6, after: ['rechenbrett', 'kaufbrief', 'heft'],
           text_de: 'Die Mahnbriefe im Küchenhof zerreißen',
           where: place(...KS.kuechenhof, 18),
-          spawn: [spawn('mahnbrief', KS.kuechenhof, 6, 7, { leash: 35, escorts: [{ kind: 'foliant', n: 1 }], wave: [] })],
+          spawn: [spawn('mahnbrief', KS.kuechenhof, 6, 4, { leash: 35, escorts: [{ kind: 'foliant', n: 1 }], wave: [] })],
         },
       ],
       rewards: { xp: 100, items: [{ item: 'item.charm.rechenpfennig' }] },

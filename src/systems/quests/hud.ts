@@ -30,6 +30,7 @@ export interface TrackerQuest {
   main: boolean;
   /** A main quest on offer (no main quest runs): the next main step, waiting at its giver. */
   offer?: boolean;
+  dormant?: boolean;
   ready: boolean;
   /** "Zurück zu Hanne" while ready. */
   readyText?: string;
@@ -97,7 +98,7 @@ export class Tracker {
     this.el.classList.toggle('kqq-empty', list.length === 0);
     this.el.replaceChildren(
       ...shown.map((q) =>
-        h(`div.kqq-tq${q.main ? '.kqq-main' : ''}${q.offer ? '.kqq-offer' : ''}${q.ready ? '.kqq-ready' : ''}${q.here ? '.kqq-here' : ''}`, { dataset: { quest: q.id } }, [
+        h(`div.kqq-tq${q.main ? '.kqq-main' : ''}${q.offer ? '.kqq-offer' : ''}${q.ready ? '.kqq-ready' : ''}${q.here ? '.kqq-here' : ''}${q.dormant ? '.kqq-dormant' : ''}`, { dataset: { quest: q.id } }, [
           h('div.kqq-tq-title', [h('span.kqq-glyph', { 'aria-hidden': 'true' }, q.ready ? '?' : q.offer ? '!' : q.main ? '◆' : '◇'), h('span.kqq-tq-name', q.title)]),
           ...(q.ready && q.readyText ? [h('div.kqq-to.kqq-turnin', [h('span.kqq-box', '?'), q.readyText])] : []),
           ...q.objectives.map((o) => {

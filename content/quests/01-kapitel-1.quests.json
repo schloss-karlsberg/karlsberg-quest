@@ -478,7 +478,7 @@
           "text_de": "Die Mahnbriefe im Küchenhof zerreißen",
           "where": {
             "x": 1212,
-            "z": -1180,
+            "z": -1185,
             "r": 18,
             "era": "1789"
           },
@@ -486,10 +486,10 @@
             {
               "kind": "mahnbrief",
               "x": 1212,
-              "z": -1180,
+              "z": -1185,
               "era": "1789",
               "count": 6,
-              "radius": 7,
+              "radius": 4,
               "leash": 35,
               "escorts": [
                 {

@@ -935,3 +935,26 @@ it.each([...SCRIPTED_ROUTE_STEPS])('uses the lead’s authored text on each scri
   }
   expect(tested).toEqual(ids);
 });
+
+it('keeps the active 1789 dog-tag errand visible on a mid-chapter return to the present', () => {
+  vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720 });
+  const { events, state, era, unpause } = setup();
+  const id = 'q.k1.hundenamen';
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_6' };
+  const tracked = vi.spyOn(Tracker.prototype, 'render');
+  unpause();
+  events.emit('quest:command', { op: 'start', id });
+  quests.frame(0);
+  expect(tracked).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ id, title: 'Die Namen der Hunde' })]));
+  state.mutable.flags = { 'shift.allowed': true, 'shift.target': '1789', 'shift.x': 1059.3, 'shift.z': -833.1, 'shift.r': 10 };
+  era.current = 'today';
+  events.emit('era:change', { from: '1789', to: 'today' });
+  quests.frame(0.25);
+  expect(tracked).toHaveBeenLastCalledWith(expect.arrayContaining([
+    expect.objectContaining({ id, title: 'Die Namen der Hunde (1789)', dormant: true, objectives: [] }),
+  ]));
+  era.current = '1789';
+  events.emit('era:change', { from: 'today', to: '1789' });
+  quests.frame(0.25);
+  expect(tracked).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ id, title: 'Die Namen der Hunde' })]));
+});

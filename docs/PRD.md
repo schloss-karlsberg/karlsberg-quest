@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-09 | **Court visit and return.** The first Küchenhof wave starts deeper in the open yard. Active past-era side quests keep a muted, dated tracker row during a visit to the present. A browser-reported Escape unlock opens Pause during ordinary play. |
 | unreleased | 2026-12-09 | **Chestnuts at the deer stop.** A direct throw lands short of the deer and draws a look. Imhoff’s stillness advice follows a flight caused by the visitor moving. The phone retains the 2× opening zoom for a shot from the marker. |
 | unreleased | 2026-12-09 | **The Kasuar errand.** The charge cue gives the visitor time to dodge across a committed line. After a knockdown the bird tries again within eight seconds and keeps the errand’s dodges. Leaving the encounter can fail the errand. |
 | unreleased | 2026-12-09 | **Supply and charm receipts.** A payout names supplies that did not fit. New charms fill an open slot, or stay in the bag with a shortcut reminder. The rescued Türgriff counts for the story from the moment it is taken. |
