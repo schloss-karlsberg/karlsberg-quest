@@ -330,9 +330,11 @@ Aktion shows progress when listening or presenting a letter. The photo view keep
 zoom and Pause within reach.
 
 On short landscape screens, desktop dialogue sits at the bottom and touch dialogue stays in the
-upper-left. On narrow phones the dialogue gets 84 px back and notices move up when a lit action
-hides the minimap. The attention meter sits below the marker distances and the desktop vitals
-leave room for the era label above.
+upper-left. The rotate hint applies to portrait. Landscape at 568 × 320 is a supported
+layout. Its banner and ordinary captions use the reading lane above the thumb controls.
+When that lane is busy, the minimap yields. The compass yields to a radio line at widths
+up to 600 px, and the notice dock gives a Codex entry room to wrap beside the fixed controls.
+At 667 × 375 the reading lane also respects the safe-area insets.
 
 ## Round-three handoff (2026-11-29, TASK-192)
 

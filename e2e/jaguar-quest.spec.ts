@@ -57,7 +57,7 @@ test('accepting after three flares credits the saved calm exactly once', async (
   const before = await result(page);
   await page.getByTestId(`npc-topic-qa:${QUEST}`).click();
 
-  await expect(talk).toBeVisible();
+  await expect(talk).toBeHidden();
   const after = await result(page);
   expect(after).toMatchObject({ quest: { state: 'done', counts: { jaguar: 1 } }, jaguarPresent: false });
   expect(after.xp - before.xp).toBe(200);
@@ -67,7 +67,7 @@ test('accepting after three flares credits the saved calm exactly once', async (
     const saved = k.ctx.save.peek()!.systems;
     return { paused: k.ctx.pause.paused, quest: saved.quests!.quests[id], xp: saved.progression!.xp, oil: saved.progression!.inventory['item.lampenoel'] };
   }, QUEST);
-  expect(autosave).toEqual({ paused: true, quest: after.quest, xp: after.xp, oil: after.oil });
+  expect(autosave).toEqual({ paused: false, quest: after.quest, xp: after.xp, oil: after.oil });
 
   // The payout ends the quest: no „Nebenaufgabe“ banner for it follows the notice.
   const stamp = await page.evaluate(() => {

@@ -577,6 +577,11 @@ Runtime placement code that keeps world labels clear of HUD panels (`src/ui/waym
 `src/systems/npc/glyphs.ts`, `src/systems/hunt/overlay.ts`) caches the panel boxes and
 re-measures them at most four times a second or on resize, never every frame.
 
+The shortest phone cases check 568 × 320 and 667 × 375 (with safe areas on the latter).
+They stage the tour banner, kennel growl and chestnuts, a Codex notice, the Pikeur payout,
+departure caption and the subsequent return prompt. The Festsaal case stages a whole
+receipt beside the Prunktreppe smoke gauge at 640 × 360 on keyboard.
+
 The long-echo coverage in `tests/chronik-session.test.ts` checks that credited memories
 finish their captions without reopening their prompt. The receipt coverage in
 `tests/cards.test.ts` checks waiting, continuous display and the full timer.

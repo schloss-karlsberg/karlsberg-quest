@@ -67,6 +67,7 @@ interface Arrow {
   width: number;
   height: number;
   opacity: number;
+  crowded?: boolean;
 }
 
 function setArrowOpacity(arrow: Arrow, opacity: number): void {
@@ -80,12 +81,13 @@ const COMPACT_ARROW_BLOCKERS = [
   '.kq-hunt-meter', '.kq-prompt.show', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass', '.kqs-bussole.kqs-show',
   // touch: the action buttons (a sound marker over Bannlicht hid the button, round 22 review)
   '.kq-touch .kq-t-btn', '.kq-t-stick-ghost', '.kq-dock-feed > * > *', '.kqs-wait',
+  '.kqq-banner', '.kq-action-notice', '.kqc-boss', '.kqc-tell', '.kq-fx-gauge:not(.off)', '.kq-oil', '.kq-stance',
 ].join(', ');
 type ArrowBlocker = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 const ARROW_ABOVE = 34;
 const ARROW_BELOW = 48;
 
-function compactArrowPosition(x: number, y: number, width: number, height: number, side: number, blockers: readonly ArrowBlocker[]): { x: number; y: number } {
+function compactArrowPosition(x: number, y: number, width: number, height: number, side: number, blockers: readonly ArrowBlocker[]): { x: number; y: number; crowded: boolean } {
   // Reserve the rotated icon, its label and a four-pixel gap around both.
   const xs = [x, side, width - side, ...blockers.flatMap((box) => [box.left - side, box.right + side])];
   const ys = [y, ARROW_ABOVE, height - ARROW_BELOW, ...blockers.flatMap((box) => [box.top - ARROW_BELOW, box.bottom + ARROW_ABOVE])];
@@ -105,7 +107,7 @@ function compactArrowPosition(x: number, y: number, width: number, height: numbe
     nearest = { x: px, y: py };
     distance = cost;
   }
-  return nearest;
+  return { ...nearest, crowded: area > 0 };
 }
 
 export class HuntOverlay {
@@ -269,7 +271,8 @@ export class HuntOverlay {
     const now = performance.now();
     if (!resized && now < this.blockerPollAt) return false;
     this.blockerPollAt = now + 250;
-    const visible = [...(document.querySelectorAll?.(COMPACT_ARROW_BLOCKERS) ?? [])].filter((el) => el.checkVisibility?.());
+    // A caption already owns its box while it fades in. Reserve that box on the first frame.
+    const visible = [...(document.querySelectorAll?.(COMPACT_ARROW_BLOCKERS) ?? [])].filter((el) => el.checkVisibility?.({ visibilityProperty: true }));
     const changed = visible.length !== this.blockerNodes.length || visible.some((el, i) => el !== this.blockerNodes[i]);
     if (changed) {
       this.blockerResize?.disconnect();
@@ -310,7 +313,8 @@ export class HuntOverlay {
     }
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const side = document.documentElement?.hasAttribute('data-kq-touch') || (w <= 700 && h <= 430) ? 36 : 64;
+    const touch = document.documentElement?.hasAttribute('data-kq-touch');
+    const side = touch || (w <= 700 && h <= 430) ? 36 : 64;
     const active = o.showArrows ? this.arrows.filter((a) => a.life > dt) : [];
     const countChanged = active.length !== this.compactArrowCount;
     if (countChanged && !this.compactArrowCount) this.blockerPollAt = 0;
@@ -331,14 +335,20 @@ export class HuntOverlay {
         const r = (a.angle * Math.PI) / 180;
         const x = w / 2 + Math.sin(r) * w * 0.4;
         const y = h / 2 - Math.cos(r) * h * 0.36;
-        const position = blockers ? compactArrowPosition(x, y, w, h, side, blockers) : { x, y };
+        const position = compactArrowPosition(x, y, w, h, side, blockers ?? this.blockerBoxes);
+        const crowded = !!touch && w <= 700 && h <= 390 && position.crowded;
+        if (!!a.crowded !== crowded) {
+          a.crowded = crowded;
+          // A fading cue would still pass over the controls while the layout moves it.
+          a.el.style.visibility = crowded ? 'hidden' : '';
+        }
         a.el.style.left = `${position.x.toFixed(1)}px`;
         a.el.style.top = `${position.y.toFixed(1)}px`;
         // Keep the next indication from sharing the slot already occupied by this icon and label.
-        blockers?.push({ left: position.x - side, right: position.x + side, top: position.y - ARROW_ABOVE, bottom: position.y + ARROW_BELOW });
+        if (!a.crowded) blockers?.push({ left: position.x - side, right: position.x + side, top: position.y - ARROW_ABOVE, bottom: position.y + ARROW_BELOW });
         if (a.svg) a.svg.style.transform = `rotate(${a.angle.toFixed(1)}deg)`;
       }
-      setArrowOpacity(a, Math.max(0, Math.min(1, (a.life / a.ttl) * 2)));
+      setArrowOpacity(a, a.crowded ? 0 : Math.max(0, Math.min(1, (a.life / a.ttl) * 2)));
     }
     // caught: t in seconds since caught (−1 = none). 0..1.0 nothing, then black + title.
     const t = o.caught;

@@ -528,7 +528,16 @@ export class CombatHud {
   caption(text: string, cls = '', ms = 1400, pin = false): void {
     // the same words again: the line on screen stays (no stack of „hebt einen Quader – Wurf!“)
     for (const c of [...this.tell.children]) if (c.textContent === text && !c.classList.contains('gone')) c.remove();
-    const s = el('span', cls, text);
+    const s = el('span', cls);
+    // German closing quotes use a glyph that can otherwise wrap as an opening quote.
+    for (const part of text.split(/(\S+[“’»])/u)) {
+      if (/[“’»]$/u.test(part)) {
+        const word = document.createElement('bdi');
+        word.style.whiteSpace = 'nowrap';
+        word.textContent = part;
+        s.append(word);
+      } else if (part) s.append(part);
+    }
     if (pin) s.classList.add('pin');
     this.tell.append(s);
     // one line at a time (round thirteen R13-1; round 5: three telegraphs stacked), pinned ones aside

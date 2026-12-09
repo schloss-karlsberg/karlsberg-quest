@@ -18,6 +18,7 @@
  * herds you towards a target), 'finale' (W8: the pack gathers around you and lies down once you
  * lie flat with the lantern lit), 'parforce' (Ch. 2 "Die Flucht": the long paced chase).
  */
+import { distToSegment } from '../fx/geom';
 import type { PathGraph } from './graph';
 import { type PlayerSense, type SenseTuning, type SenseWorld, hearRange, hollowness, lineOfSight, look, sightRange, TARGET_HEIGHT } from './perception';
 import { Rng } from './rng';
@@ -140,6 +141,7 @@ export interface Agent {
   /** Seconds of close sight (catch rule). */
   closeSee: number;
   target: { x: number; z: number } | null;
+  sentryQuietSpot?: XZ | null;
   path: number[];
   pathI: number;
   wait: number;
@@ -309,6 +311,7 @@ export class PackSim {
    * keeping still (or lying down): crouching is what the nose already heard through.
    */
   private growlBy: 'eyes' | 'nose' | 'fight' = 'eyes';
+  private movingTrailWarning = false;
   private growlHound: Agent | null = null;
   /** Seconds a patrol that has just calmed down keeps overlooking a frozen player. */
   private settleT = 0;
@@ -536,12 +539,17 @@ export class PackSim {
           Math.hypot(a.x - p.x, a.z - p.z) <= PATROL_SNIFF.range && this.clearPath(a, p)) {
         // A late but real stop is safe: the nose needs movement it can follow, not one step.
         this.sniffMoved += dt;
-        if (this.sniffMoved >= PATROL_SNIFF.moveNeeded) this.patrolGrowl(a, p, 'nose');
+        if (this.sniffMoved >= PATROL_SNIFF.moveNeeded) {
+          this.patrolGrowl(a, p, 'nose');
+          this.movingTrailWarning = true;
+        }
       }
       return;
     }
     // `hold`: a story line or another teaching line is on screen; no new sniff starts under it
-    if (!sneaking || hold || this.time < this.nextSniff) return;
+    if (!sneaking || hold || this.time < this.nextSniff || this.quietSpot && this.hounds.some(
+      (hound) => hound.sentryQuietSpot === this.quietSpot,
+    )) return;
     const nose = this.hounds[this.opt.nose.hound];
     if (!nose || (nose.scatterT ?? 0) > 0 || Math.hypot(nose.x - p.x, nose.z - p.z) > PATROL_SNIFF.range ||
         this.hounds.some((h) => Math.hypot(h.x - p.x, h.z - p.z) <= FREEZE_SEEN) || !this.clearPath(nose, p)) {
@@ -659,7 +667,10 @@ export class PackSim {
     this.growlHound = null;
     if (to !== 'suspicious') this.patrolDistracted = false;
     this.patrolWary = to === 'suspicious' && from === 'calm' && this.mode === 'patrol' && this.settleT > 0;
-    if (to === 'suspicious') this.growlLit = this.playerLit;
+    if (to === 'suspicious') {
+      this.growlLit = this.playerLit;
+      this.movingTrailWarning = false;
+    }
     this.settleT = to === 'calm' && from === 'suspicious' && this.mode === 'patrol' ? PATROL_SETTLE_SECONDS : 0;
     this.pending.push({ type: 'state', from, to });
     for (const a of this.agents) {
@@ -1131,34 +1142,83 @@ export class PackSim {
     return !this.ctl && !!this.opt.beats?.length;
   }
 
+  /** Pick an end that leaves enough room while minimizing the trip back to the beat. */
+  private clearSentryEnd(a: Agent, p: XZ, b: { a: XZ; b: XZ }, distance: number): XZ {
+    const [near, far] = Math.hypot(b.a.x - a.x, b.a.z - a.z) < Math.hypot(b.b.x - a.x, b.b.z - a.z)
+      ? [b.a, b.b] : [b.b, b.a];
+    if (Math.hypot(near.x - p.x, near.z - p.z) > 6.5 &&
+        distToSegment(p.x, p.z, a.x, a.z, near.x, near.z) >= Math.min(FREEZE_SEEN, distance) - 0.05) {
+      return near;
+    }
+    return Math.hypot(far.x - p.x, far.z - p.z) > 6.5 ? far : near;
+  }
+
   /** A sentry: back and forth on its beat (`opt.beats[idx]`), a look-round at each end. */
   private sentry(a: Agent, dt: number, speed: number, p: PlayerSense): void {
+    const dx = p.x - a.x;
+    const dz = p.z - a.z;
+    const distance = Math.hypot(dx, dz);
     const beats = this.opt.beats!;
     let b = beats[a.idx % beats.length]!;
     const nose = PATROL_SNIFF.enabled ? this.opt.nose : undefined;
+    // Leave the detached nose's normal settle on the marked route alone unless it comes
+    // close to the quiet visitor. Other sentries return to their full patrol beats.
+    const returns = a.idx !== nose?.hound || a.sentryQuietSpot === this.quietSpot || distance < 6.5;
+    // A warning from following a moving trail keeps its ordinary cadence as the player
+    // resumes the walk. A visitor who parks there also gets a clear beat afterwards.
+    const stoppedAtBeat = !this.movingTrailWarning || this.stateTime > PATROL_SETTLE_SECONDS + 1;
+    const quiet = returns && stoppedAtBeat ? this.quietSpot : null;
     if (nose?.beat && a.idx === nose.hound) {
-      const side = !p.lanternLit && p.stance === 'crouch';
+      let side = !p.lanternLit && p.stance === 'crouch';
+      if (side && quiet) {
+        // Keep the side beat if it is nearer and leaves room. Keep that choice until the
+        // visitor moves, so crossing between the two beats cannot flip the target again.
+        const sideEnd = Math.max(Math.hypot(nose.beat.a.x - p.x, nose.beat.a.z - p.z),
+          Math.hypot(nose.beat.b.x - p.x, nose.beat.b.z - p.z));
+        side = a.sentryQuietSpot === quiet ? this.noseOnSideBeat : sideEnd > 6.5 &&
+          distToSegment(a.x, a.z, nose.beat.a.x, nose.beat.a.z, nose.beat.b.x, nose.beat.b.z) <
+          distToSegment(a.x, a.z, b.a.x, b.a.z, b.b.x, b.b.z);
+      }
       if (side !== this.noseOnSideBeat) a.target = null;
       this.noseOnSideBeat = side;
       if (side) b = nose.beat;
     }
-    // the hound starts at the end nearer to it, then turns at each end
+    if (quiet && a.sentryQuietSpot !== quiet) a.target = this.clearSentryEnd(a, p, b, distance);
+    a.sentryQuietSpot = quiet;
     if (!a.target) {
-      const toA = Math.hypot(b.a.x - a.x, b.a.z - a.z);
-      const toB = Math.hypot(b.b.x - a.x, b.b.z - a.z);
-      a.target = toA > toB ? { ...b.a } : { ...b.b };
+      a.target = Math.hypot(b.a.x - a.x, b.a.z - a.z) > Math.hypot(b.b.x - a.x, b.b.z - a.z) ? b.a : b.b;
     }
-    const dx = p.x - a.x;
-    const dz = p.z - a.z;
     const approaching = dx * (a.target.x - a.x) + dz * (a.target.z - a.z) > 0;
     if (!p.lanternLit && p.stance !== 'stand' && p.speed < FREEZE_SPEED && approaching &&
-        Math.hypot(dx, dz) <= FREEZE_SEEN + speed * dt && this.clearPath(a, p)) {
-      if (this.calmT <= 0 && this.settleT <= 0 && !this.quietSpot) this.patrolGrowl(a, p, 'nose');
-      else a.target = Math.hypot(b.a.x - p.x, b.a.z - p.z) > Math.hypot(b.b.x - p.x, b.b.z - p.z) ? { ...b.a } : { ...b.b };
-      a.speed = 0;
-      return;
+        distance <= FREEZE_SEEN + speed * dt && this.clearPath(a, p)) {
+      if (this.calmT <= 0 && this.settleT <= 0 && !this.quietSpot) {
+        this.patrolGrowl(a, p, 'nose');
+        a.speed = 0;
+        return;
+      }
+      if (!quiet) {
+        a.target = Math.hypot(b.a.x - p.x, b.a.z - p.z) > Math.hypot(b.b.x - p.x, b.b.z - p.z) ? b.a : b.b;
+        a.speed = 0;
+        return;
+      }
+      a.target = this.clearSentryEnd(a, p, b, distance);
     }
-    if (this.moveToward(a, a.target.x, a.target.z, speed * (b.speed ?? 1), dt, 1.5, 0.8)) {
+    const walk = speed * (b.speed ?? 1);
+    let { x: tx, z: tz } = a.target;
+    const detour = !!quiet && distance < 8 && distToSegment(p.x, p.z, a.x, a.z, tx, tz) < FREEZE_SEEN - 0.02;
+    if (detour) {
+      // Walk round the quiet spot when it lies between the hound and the endpoint. Aim
+      // along the shorter arc so forward steps can keep clearing the four-metre stop.
+      const ax = -dx / Math.max(distance, 0.01);
+      const az = -dz / Math.max(distance, 0.01);
+      const side = Math.sign(ax * (tz - p.z) - az * (tx - p.x)) || 1;
+      const radius = Math.max(distance, FREEZE_SEEN + 0.6);
+      tx = p.x + (ax - az * side) * radius * Math.SQRT1_2;
+      tz = p.z + (az + ax * side) * radius * Math.SQRT1_2;
+    }
+    const returning = quiet && (distance < 7 || distToSegment(a.x, a.z, b.a.x, b.a.z, b.b.x, b.b.z) > 1);
+    const pace = returning ? Math.max(walk, this.tune.speed.trot * 1.3) : walk;
+    if (this.moveToward(a, tx, tz, pace, dt, quiet ? 4 : 1.5, 0.8, quiet ? p : undefined, !!quiet && !detour && distance < 4.3)) {
       const atA = Math.hypot(b.a.x - a.target.x, b.a.z - a.target.z) < 0.5;
       a.target = atA ? { ...b.b } : { ...b.a };
       a.wait = this.rng.range(1.2, 2.4);
@@ -1317,7 +1377,7 @@ export class PackSim {
     return true;
   }
 
-  moveToward(a: Agent, tx: number, tz: number, maxSpeed: number, dt: number, turnRate: number, arrive = 0.6): boolean {
+  moveToward(a: Agent, tx: number, tz: number, maxSpeed: number, dt: number, turnRate: number, arrive = 0.6, avoid?: XZ, pivot = false): boolean {
     const dx = tx - a.x;
     const dz = tz - a.z;
     const d = Math.hypot(dx, dz);
@@ -1328,12 +1388,18 @@ export class PackSim {
     const want = headingTo(dx, dz);
     const diff = wrap(want - a.heading);
     a.heading = wrap(a.heading + Math.max(-turnRate * dt, Math.min(turnRate * dt, diff)));
+    if (pivot && Math.abs(diff) > 0.5) {
+      // Pivot at the stop. A running turn sends the sentry round the visitor along the bank.
+      a.speed = 0;
+      return false;
+    }
     const accel = a.kind === 'pikeur' ? 4 : 9;
     // slow down for sharp turns and on arrival
     const target = maxSpeed * (Math.abs(diff) > 1.3 ? 0.35 : 1) * Math.min(1, 0.4 + d / 3);
     a.speed += Math.max(-accel * 1.5 * dt, Math.min(accel * dt, target - a.speed));
     const step = a.speed * dt;
     if (step <= 0) return false;
+    const clear = avoid ? Math.min(FREEZE_SEEN, Math.hypot(a.x - avoid.x, a.z - avoid.z)) : 0;
     const tries = [0, 0.55, -0.55, 1.1, -1.1, 1.7, -1.7];
     for (const off of tries) {
       const h = a.heading + off;
@@ -1349,6 +1415,7 @@ export class PackSim {
         nz = c.z;
       }
       const cp = this.clampPos(nx, nz);
+      if (avoid && Math.hypot(cp.x - avoid.x, cp.z - avoid.z) + 1e-6 < clear) continue;
       const moved = Math.hypot(cp.x - a.x, cp.z - a.z);
       a.x = cp.x;
       a.z = cp.z;

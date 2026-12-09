@@ -639,10 +639,8 @@ class NpcRuntime {
           this.view.setCard(null);
           if (id.startsWith('qa:')) {
             ev.emit('quest:accept', { id: questId, npc: c.npc });
-            if (c.npc === 'jost') {
-              this.view.close();
-              return;
-            }
+            this.view.close();
+            return;
           } else ev.emit('quest:decline', { id: questId, npc: c.npc });
           this.menu();
         });
@@ -669,11 +667,16 @@ class NpcRuntime {
     });
   }
 
-  /** The quest is handed in: the giver's thanks and one line of history, then the topics. */
+  /** The hand-in ends after the giver's thanks and one line of history, or leads into an errand it unlocked. */
   private handOver(tp: QuestTopic): void {
     const c = this.talking!;
     this.inQuest = true;
+    const offers = () => (this.questTopics.get(c.npc) ?? []).filter((topic) => topic.kind === 'offer').map((topic) => topic.quest);
+    const offeredBefore = new Set(offers());
     this.ctx.events.emit('quest:turnin', { id: tp.quest, npc: c.npc });
+    // An errand this hand-in unlocks with the same giver (Hanne's jaguar, Jost's five marks,
+    // Soll's Pachtzettel) is the conversation's next topic, not a reason to talk again.
+    const unlocked = offers().find((quest) => !offeredBefore.has(quest));
     const thanks = tp.lines.length ? tp.lines.map((line, i) => this.questLine(line, i)) :
       [{ id: 'npc.thanks', speaker: speakerMeta(c.npc, this.ctx.content), text: t('npc.thanks') }];
     const history = tp.history?.[0];
@@ -683,10 +686,10 @@ class NpcRuntime {
     }
     this.view.say(thanks, () => {
       this.inQuest = false;
-      if (tp.quest === 'q.k3.festsaal' && (this.questTopics.get(c.npc) ?? []).some(
-        (topic) => topic.kind === 'offer' && topic.quest === 'q.k3.jaguar',
-      ) && this.askQuest('q.k3.jaguar')) return;
-      this.menu();
+      if (unlocked && this.askQuest(unlocked)) return;
+      // The Pikeur's authored farewell tells the visitor how the horn is passed on.
+      if (tp.quest === 'q.k4.stellen' && this.ask(BYE)) return;
+      this.view.close();
     });
   }
 
