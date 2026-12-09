@@ -908,7 +908,8 @@ class QuestRuntime {
   private dormantSideQuest(quest: QuestDefIn): TrackerQuest | null {
     if (quest.kind !== 'side' || this.ctx.era.current !== 'today' || !quest.era || quest.era === 'today') return null;
     if (this.primaryObjectives(quest).some((objective) => objective.where?.era === 'today')) return null;
-    const when = quest.era === '1789' || quest.era === '1796' ? quest.era : t(`era.${quest.era}`);
+    // a short date for a muted tracker row: the era label „9. Februar 1793, nachts“ is too long there
+    const when = ({ '1793-02': 'Februar 1793', '1793-07': 'Juli 1793' } as Record<string, string>)[quest.era] ?? quest.era;
     return { id: quest.id, title: `${quest.title_de} (${when})`, main: false, ready: false, dormant: true, objectives: [] };
   }
 
