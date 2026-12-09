@@ -2007,7 +2007,7 @@ html[data-kq-touch] .kqs-curtain {
 @media (orientation: landscape) and (max-width: 700px) and (max-height: 390px) {
   /* Put reading above the left end of the thumb arc, so Kastanie keeps its hit target. */
   html[data-kq-touch]:not([data-kq-photo]) .kq-root {
-    --kq-reading-left: var(--kq-compact-side, 186px);
+    --kq-reading-left: 183px;
     --kq-reading-right: var(--kq-t-epoche-clear);
     --kq-reading-top: 86px;
     --kq-reading-dock-left: calc(max(var(--kq-reading-left), 42vw - var(--kq-safe-l)) / var(--kq-t-hud-zoom));
@@ -2058,6 +2058,7 @@ html[data-kq-touch] .kqs-curtain {
     right: var(--kq-reading-dock-right);
     max-width: none;
     width: auto;
+    bottom: calc(85px / var(--kq-t-hud-zoom));
     border-radius: 12px;
   }
   html[data-kq-touch]:not([data-kq-photo]) .kq-root:not(:has(.kqc-boss:not([style*='display: none'])))
@@ -2087,5 +2088,8 @@ html[data-kq-touch] .kqs-curtain {
   }
   /* Leave the whole reading lane clear of these fixed buttons. */
   html[data-kq-touch] .kq-t-btn.shift { right: 132px; }
-  html[data-kq-touch] .kq-t-btn.lantern { right: 126px; }
+  html[data-kq-touch] .kq-t-btn.lantern {
+    right: 144px;
+    bottom: 56px;
+  }
 }

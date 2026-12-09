@@ -1323,8 +1323,12 @@ test.describe('production phone layout', () => {
       await page.evaluate(() => {
         const k = window.kq!;
         k.hunt!.stop();
-        k.ctx.ui.hud.showToast('Codex: Die Geschichte der Karlsbergquelle', 'receipt');
+        k.teleport(1270, -1307);
+        k.ctx.settings.update((s) => { s.subtitles = false; }, 'subtitles');
+        k.ctx.ui.cards.clearToasts();
+        k.ctx.ui.toast('Codex: Die Geschichte der Karlsbergquelle', 600_000, undefined, 'receipt');
       });
+      await stepToCard(page, '.kq-toast:not([hidden])', 'present');
       for (const [width, height] of sizes) {
         await size(width, height);
         await view('codex-notice', width, height);
@@ -1337,6 +1341,8 @@ test.describe('production phone layout', () => {
         const k = window.kq!;
         k.combat!.freeze(true);
         k.step(240);
+        // The separate boss-supply award owns its slot before the staged quest receipt.
+        k.ctx.ui.actionNotices.clear();
         k.ctx.ui.hud.showToast('✓ Kalkbrennen am Karlsberg · +80 EP', 'receipt');
       });
       for (const [width, height] of sizes) {

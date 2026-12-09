@@ -182,8 +182,23 @@ it('lets the controls and reading bands keep their space when a short touch scre
   overlay.arrow('sound', 'hound', 90, 'Hund', 4);
   overlay.frame(frame);
   expect(arrow.style.opacity).toBe('0.00');
+  expect(arrow.style.visibility).toBe('hidden');
   crowded = false;
   now.mockReturnValue(251);
   overlay.frame(frame);
   expect(arrow.style.opacity).toBe('1.00');
+  expect(arrow.style.visibility).toBe('');
+});
+
+it('reserves the reading lane on the first frame of a caption fade', () => {
+  const { overlay, root, frame, viewport, blockers } = setupOverlay();
+  Object.assign(viewport, { innerWidth: 640, innerHeight: 360 });
+  blockers.push({
+    checkVisibility: (options?: CheckVisibilityOptions) => !options?.opacityProperty,
+    getBoundingClientRect: () => ({ left: 320, right: 640, top: 0, bottom: 360 }),
+  });
+  const arrow = root.children.find((el) => el.className === 'kq-hunt-arrow')!;
+  overlay.arrow('sound', 'hound', 90, 'Hund', 4);
+  overlay.frame(frame);
+  expect(Number.parseFloat(arrow.style.left ?? '')).toBeLessThan(320);
 });
