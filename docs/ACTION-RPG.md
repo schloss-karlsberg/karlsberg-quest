@@ -2354,7 +2354,9 @@ The first Foliant gives Laub’s Wuchthieb lesson with the current hold control,
 slowly and gives a longer attack tell. It stays, with its blows halved, until a Wuchthieb or a
 blow from the side has landed on it, and then leaves with its defeated group (round 24b: the
 Küchenhof Foliant left with the last paper before it ever reached the player). The Bleiche
-Foliant still folds away with its pages; an untaught one hands the lesson to the next. When a
+Foliant still folds away with its pages; an untaught one hands the lesson to the next. The
+Küchenhof uses its own wind-up captions for the ram, the snap and the elite’s thrown seal,
+with Laub’s radio reserved for the Foliant lesson. When a
 quest enemy group is defeated, its other remaining escorts dissolve immediately. The Rund keeps its three Mahnbriefe and its counting receipt.
 The two caches beside the garden approach field only their counted guards.
 
