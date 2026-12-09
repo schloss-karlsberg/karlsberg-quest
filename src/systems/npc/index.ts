@@ -639,10 +639,8 @@ class NpcRuntime {
           this.view.setCard(null);
           if (id.startsWith('qa:')) {
             ev.emit('quest:accept', { id: questId, npc: c.npc });
-            if (c.npc === 'jost') {
-              this.view.close();
-              return;
-            }
+            this.view.close();
+            return;
           } else ev.emit('quest:decline', { id: questId, npc: c.npc });
           this.menu();
         });
@@ -669,7 +667,7 @@ class NpcRuntime {
     });
   }
 
-  /** The quest is handed in: the giver's thanks and one line of history, then the topics. */
+  /** The hand-in ends after the giver's thanks and one line of history. */
   private handOver(tp: QuestTopic): void {
     const c = this.talking!;
     this.inQuest = true;
@@ -686,7 +684,9 @@ class NpcRuntime {
       if (tp.quest === 'q.k3.festsaal' && (this.questTopics.get(c.npc) ?? []).some(
         (topic) => topic.kind === 'offer' && topic.quest === 'q.k3.jaguar',
       ) && this.askQuest('q.k3.jaguar')) return;
-      this.menu();
+      // The Pikeur's authored farewell tells the visitor how the horn is passed on.
+      if (tp.quest === 'q.k4.stellen' && this.ask(BYE)) return;
+      this.view.close();
     });
   }
 

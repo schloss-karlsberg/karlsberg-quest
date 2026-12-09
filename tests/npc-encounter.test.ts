@@ -386,20 +386,22 @@ describe('campaign NPC encounters', () => {
     expect(say.mock.lastCall?.[0][0]).toMatchObject({ text: 'Danke.' });
   });
 
-  it('closes Jost’s conversation on accepting the shipped Parforce quest', () => {
-    const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((q) => q.id === 'q.k2.parforce')!;
+  it.each([
+    ['jost', 'k2', 'q.k2.parforce'], ['hanne', 'k3g', 'q.k3.jaguar'],
+  ])('closes %s’s conversation on accepting %s/%s', (giver, chapter, id) => {
+    const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((q) => q.id === id)!;
     const { events, hold } = encounter();
     const accepted = vi.fn();
     events.on('quest:accept', accepted);
-    events.emit('npc:spawn', { npc: 'jost', chapter: 'k2', x: 2, y: 10, z: 0 });
-    events.emit('npc:topics', { npc: 'jost', topics: [
-      { quest: quest.id, kind: 'offer', label: quest.title_de, main: true, lines: quest.offer ?? [] },
+    events.emit('npc:spawn', { npc: giver, chapter, x: 2, y: 10, z: 0 });
+    events.emit('npc:topics', { npc: giver, topics: [
+      { quest: quest.id, kind: 'offer', label: quest.title_de, main: quest.kind === 'main', lines: quest.offer ?? [] },
     ] });
     stepNpc(1 / 60);
     setTopics.mock.lastCall![1](`q:${quest.id}`);
     say.mock.lastCall![1]();
     setTopics.mock.lastCall![1](`qa:${quest.id}`);
-    expect(accepted).toHaveBeenCalledExactlyOnceWith({ id: quest.id, npc: 'jost' });
+    expect(accepted).toHaveBeenCalledExactlyOnceWith({ id: quest.id, npc: giver });
     expect(hold).toHaveBeenLastCalledWith('talk', false);
   });
 
@@ -427,7 +429,9 @@ describe('campaign NPC encounters', () => {
   it('in a climax beat Jost takes „Sich stellen“ in his own words: no turn-in card before his first line (R22-12)', () => {
     const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((q) => q.id === 'q.k4.stellen')!;
     expect(turninOf(quest)).toEqual({ npc: 'pikeur' });
-    const { ctx, events } = encounter();
+    const { ctx, events, hold } = encounter();
+    const farewell = [...loadBundledContent().dialogue.values()].find((line) => line.text_de.includes('Abblasen musst du'))!;
+    ctx.content.dialogue.set(farewell.id, farewell);
     Object.assign(ctx.ui.cards, { climax: true });
     const turnedIn = vi.fn();
     events.on('quest:turnin', turnedIn);
@@ -444,9 +448,11 @@ describe('campaign NPC encounters', () => {
     expect(lines.map((line: { text: string }) => line.text)).toEqual([
       expect.stringMatching(/^Ich bin’s\. Jost\./), expect.stringMatching(/^Nimm das Horn\./),
     ]);
-    // his words done, the ordinary topics follow (the farewell „Abblasen musst du“ among them)
     done();
-    expect(setTopics.mock.lastCall![0].map((topic: { id: string }) => topic.id)).toContain('bye');
+    expect(say.mock.lastCall![0].map((line: TalkLine) => line.text)).toContain(farewell.text_de);
+    say.mock.lastCall![1]();
+    expect(hold).toHaveBeenLastCalledWith('talk', false);
+    expect(setTopics).not.toHaveBeenCalled();
   });
 
   it('a thrown chestnut bounces off a placed person, where it stands now (TASK-095)', () => {

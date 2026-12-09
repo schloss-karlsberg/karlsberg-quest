@@ -615,12 +615,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect(jost.first, JSON.stringify(jost)).toBeTruthy();
   expect(jost.card, JSON.stringify(jost)).not.toBe('reward');
   await shot(page, '05-jost');
-  await page.evaluate(() => {
-    const k = window.kq!;
-    k.npc!.ask('bye');
-    k.npc!.drain();
-    k.npc!.close();
-  });
+  expect(await page.evaluate(() => window.kq!.npc!.state().open), 'the farewell closes the hand-in').toBe(false);
   await run(page, 2);
   expect(await quest(page, 'q.k4.stellen')).toBe('done');
   expect((await items(page))['item.horn']).toBe(1);

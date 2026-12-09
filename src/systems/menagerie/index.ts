@@ -298,6 +298,9 @@ class MenagerieSystem {
     return this.down !== null;
   }
 
+  private readonly staysHome = (id: string): boolean =>
+    id === 'k3.jaguar' && this.ctx.state.state.systems.quests?.quests['q.k3.jaguar']?.state !== 'active';
+
   update(dt: number): void {
     this.installHooks();
     if (this.down) {
@@ -309,7 +312,7 @@ class MenagerieSystem {
     // eyeshine: bright when the lantern is lit (the eyes catch it), faint in the dark
     this.eyeGlow += ((this.ctx.player.stats.lanternLit ? 1 : 0.35) - this.eyeGlow) * Math.min(1, dt * 3);
     this.sim.gentle = this.ctx.settings.state.gentleMode;
-    const evs = this.frozen ? [] : this.sim.update(dt, this.playerView());
+    const evs = this.frozen ? [] : this.sim.update(dt, this.playerView(), this.staysHome);
     for (const e of evs) this.onEvent(e);
     // bodies are solid: the player cannot walk through a dromedary (or a cassowary)
     const pl = this.ctx.player;

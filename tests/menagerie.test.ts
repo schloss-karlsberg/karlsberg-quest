@@ -252,14 +252,14 @@ function runtime(era: Era, save = createInitialState()) {
   return { state, events, worldEra, ctx };
 }
 
-it('identifies the growl from the shipped jaguar while no pack is chasing', () => {
-  const cue = (k3Story as StoryFile).beats.flatMap((beat) => beat.enter ?? [])
+it('keeps the shipped jaguar in its enclosure until its errand is active', () => {
+  const cue = (k3Story as StoryFile).beats.filter((beat) => beat.id === 'k3_7').flatMap((beat) => beat.enter ?? [])
     .find((a) => a.do === 'cue' && a.id === 'menagerie:spawn' && a.data?.animal === 'jaguar');
   if (cue?.do !== 'cue') throw new Error('Missing jaguar cue');
   vi.stubGlobal('document', { createElement: () => ({ style: {}, remove() {} }) });
   vi.stubGlobal('window', {});
   try {
-    const { ctx, events } = runtime('1793-07');
+    const { ctx, events, state } = runtime('1793-07');
     const subtitle = vi.fn();
     Object.assign(ctx, { t });
     Object.assign(ctx.world, { surfaceAt: () => 'meadow', collider: { enabled: false, solidAt: () => false }, heightfield: { slopeDeg: () => 0 } });
@@ -274,11 +274,17 @@ it('identifies the growl from the shipped jaguar while no pack is chasing', () =
     Object.assign(ctx, { player: visitor });
     menagerie.init(ctx);
     events.emit('story:cue', { id: 'menagerie:spawn', data: cue.data });
-    for (let frame = 0; frame < 60; frame++) {
-      Object.assign(ctx.loop, { time: (frame + 1) * DT });
-      visitor.update(DT);
-      menagerie.update(DT);
-    }
+    const step = (frames: number) => {
+      for (let frame = 0; frame < frames; frame++) {
+        Object.assign(ctx.loop, { time: ctx.loop.time + DT });
+        visitor.update(DT);
+        menagerie.update(DT);
+      }
+    };
+    step(60);
+    expect(subtitle).not.toHaveBeenCalled();
+    state.mutable.systems.quests = { quests: { 'q.k3.jaguar': { state: 'active', counts: {}, t: 0 } }, tracked: [], unseen: [] };
+    step(60);
     expect(subtitle).toHaveBeenCalledWith(null, '[Der Jaguar knurrt]', expect.any(Number));
   } finally {
     menagerie.dispose();
