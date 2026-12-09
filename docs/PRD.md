@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-09 | **The Musterung and first-hour cues.** Laub explains the letter at the writing table before the gate marker opens. The inspection instruction starts on approach. Taking the coat and passing the inspection leave short receipts. Late attack warnings yield to the HUD caption. The Schuldbuch tracker names the opening after its strike. The photo tip respects the current zoom, completed quests skip their pending introductory banner, and keyboard layout detection preserves an armed binding capture. |
 | unreleased | 2026-12-09 | **Round 24 campaign.** Sentries warn and turn away before closing on a still, dark visitor. The final Q return in the court, February and July shows the expiring side-quest count and asks for a second hold. Hanne’s waiting chip appears with her explanation and the 90-second limit starts after it. The kennel return and February handoffs give their directions at once. The Festsaal escape leads around the burning vestibule, and the wake names the fire. At the Zwinger, standing up follows the lie-down before the approach to Jost. Radio yields avoid replaying a largely heard line and expire instructions whose destination or action is already reached. |
 | unreleased | 2026-12-08 | **Turn-in dialogue.** Same-tick lines from one speaker keep their order and routine remarks yield to required speech. |
 | unreleased | 2026-12-08 | **Return guidance.** Tschifflik-Terrasse leads immediately on returning to the present. Optional travel advice waits for seven quiet seconds without progress toward the lead, or twelve quiet seconds of walking towards it, so it is deferred, never lost. |
@@ -338,9 +339,16 @@ Karlsberg Quest is a grim first-person **action RPG** for adults, set in the rea
 
 1. **The land remembers.** The real 1 m LiDAR terrain is the world. Every era is the same place seen again: calm in 1789, burning in 1793, overgrown today.
 2. **People ask, you act.** Every task comes from a person with a reason. Objectives are verbs you do — fight, collect, reach, calm, escort, survive. No quizzes, no word games, no blanks to fill (D-008).
+
 3. **Short, readable, juicy fights.** Telegraphed attacks, a dodge roll, the lantern's Bannlicht, hit-stop and knockback against invented spectral enemies that dissolve into mist, ash or grit. The hound pack stays a threat you escape, not a fight (D-008 replaces D-003).
 4. **History is the reward.** Turning in a quest earns XP and loot *and* the true story, told by the giver with sources and stored as a codex card. Grim truth, labelled fiction: no gore, no real person is ever an enemy, and the player never commits atrocities.
 5. **Dark world, warm home.** The first journey is one-way: the touch at the Karlsbergquelle takes the visitor to 1789, „Der Hof“ begins there, and nothing sends them back before the story itself goes home after the day at the court (D-012). After that each descent into the past ends back at the Karlsbergquelle in the present, the home base and wake spot, where people react and a dry voice finds the joke in power and vanity. Every ending closes with a party with the guide and the tour group (D-010).
+
+The first hour uses contextual instructions. The deer stop opens the phone at 2×, and the trough
+approach is shown before the compass handover. Laub gives the Musterung directions on the
+approach and late acknowledgements expire. The Schuldbuch explains both openings before the
+fight. Die Enge gives a visitor shoved over the boundary one second to regain control before
+it can count their next outward step.
 
 ### 1.2 Audience & rating
 

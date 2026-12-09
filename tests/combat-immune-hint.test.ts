@@ -38,8 +38,9 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
+function fight(touchMode: boolean, subtitles: boolean, enemy: string, reveal = true, awardPending = false, storySpeech?: GameContext['storySpeech']) {
   const state = new GameStateStore(createInitialState());
+  if (storySpeech) state.mutable.flags['story.laub'] = true;
   const events = new EventBus();
   const save = new SaveManager(state, new MemoryStorage(), events, () => 0, () => 0);
   const debug: Pick<KqHooks, 'combat'> = {};
@@ -59,6 +60,7 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
   }, input as unknown as GameContext['input'], events);
   player.teleport(field.x, field.z + (enemy === 'steinbrecher' ? 13 : 2.4));
   const loop = { tick: 0, time: 0 };
+  const notices = { awardPending };
   const ctx = {
     state, events, save, scene: new Scene(), camera: new PerspectiveCamera(), audio: { unlocked: false, noise: () => null },
     settings: { state: { ...defaultSettings(), damageNumbers: false, soundIndicators: false, reducedMotion: true, subtitles } }, quality: { level: 'low', listeners: [] },
@@ -71,8 +73,9 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
       collider: { enabled: false, footprintAt: () => -1, hits: () => false },
       heightfield: { slopeDeg: () => 0 }, look: { sky: { stars: 0 }, sun: { elevation: 30 } },
     },
-    ui: { actionAward: vi.fn(), layer: () => null, hud: { busy() {} }, modals: { count: 0 }, cards: { source() {} } },
+    ui: { actionNotices: notices, actionAward: vi.fn(), layer: () => null, hud: { busy() {} }, modals: { count: 0 }, cards: { source() {} } },
     renderer: { domElement: { addEventListener() {} } },
+    storySpeech,
   } as unknown as GameContext;
   combatSystem.init(ctx);
   const step = (frames = 1) => { for (let i = 0; i < frames; i++) { loop.tick++; loop.time += 1 / 60; player.update(1 / 60); combatSystem.update(1 / 60); } };
@@ -84,9 +87,9 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
   });
   // Make contact while the real encounter starts, and let the Schuldbuch finish its reveal.
   step();
-  if (enemy === 'schuldbuch') {
+  if (enemy === 'schuldbuch' && reveal) {
     const boss = combat.sim()!.live().find((e) => e.kind === enemy)!;
-    for (let frame = 0; frame < 300 && boss.state === 'intro'; frame++) step();
+    for (let frame = 0; frame < 720 && boss.state === 'intro'; frame++) step();
     expect(boss.state).not.toBe('intro');
     expect(boss.exposed).toBe(0);
   }
@@ -107,8 +110,75 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
     step(30);
     return receipt;
   };
-  return { swing, pelt, cues, step, events, combat, hints: () => caption.mock.calls.filter((c) => /Bannlicht.*zuschlagen/.test(String(c[0]))) };
+  return { swing, pelt, cues, step, events, combat, notices, state, hints: () => caption.mock.calls.filter((c) => /Bannlicht.*zuschlagen/.test(String(c[0]))) };
 }
+
+it('explains both openings of the real Schuldbuch before a chestnut can damage it', () => {
+  const { combat, events, step } = fight(false, true, 'schuldbuch', false);
+  const boss = combat.sim()!.live().find((enemy) => enemy.kind === 'schuldbuch')!;
+  const throwAtBook = () => {
+    events.emit('combat:pelt', { ax: boss.x, ay: 1, az: boss.z + 4, bx: boss.x, by: 1, bz: boss.z - 4,
+      receipt: { hit: false } } as never);
+  };
+  for (let frame = 0; frame < 60 * 4; frame++) {
+    throwAtBook();
+    step();
+  }
+  expect(boss.hp).toBe(boss.maxHp);
+  expect(caption).toHaveBeenCalledWith(
+    'Bannlicht öffnet das Siegel. Oder schlagen Sie nach seinem Hieb zu.', 'boss', expect.any(Number), true);
+  expect(boss.state).toBe('intro');
+  for (let frame = 0; frame < 360 && boss.state === 'intro'; frame++) step();
+  expect(boss.state).not.toBe('intro');
+  throwAtBook();
+  step();
+  expect(boss.hp).toBeLessThan(boss.maxHp);
+});
+
+it('counts the Schuldbuch radio briefing once when it outlasts the protected reveal', () => {
+  let current: string | undefined;
+  const speech = { active: false, holdsBarks: false, get currentId() { return current; } };
+  const { combat, events, step, state } = fight(false, true, 'schuldbuch', false, false, speech);
+  const boss = combat.sim()!.live().find((enemy) => enemy.kind === 'schuldbuch')!;
+  const lessons: string[] = [];
+  events.on('dialogue:say', ({ id }) => {
+    if (!id?.startsWith('laub.combat.bossOpening.')) return;
+    lessons.push(id);
+    // A line ahead of it keeps the radio busy: the briefing starts late and is still up
+    // when the protected reveal ends.
+    if (lessons.length === 1) setTimeout(() => {}, 0);
+  });
+  for (let frame = 0; frame < 60 * 12 && !lessons.length; frame++) step();
+  expect(lessons).toHaveLength(1);
+  step(60 * 3);
+  current = lessons[0];
+  events.emit('dialogue:active', { speaker: 'laub' });
+  for (let frame = 0; frame < 60 * 12 && boss.state === 'intro'; frame++) step();
+  expect(boss.state).not.toBe('intro');
+  expect(current).toBe(lessons[0]);
+  step(60);
+  current = undefined;
+  events.emit('dialogue:active', { speaker: null });
+  step();
+  expect(state.state.flags[`combat.bossOpeningLesson.${boss.group}`]).toBe(true);
+  expect(lessons).toHaveLength(1);
+});
+
+it('lets the Schuldbuch fallback briefing finish after the supply notice frees its slot', () => {
+  const { combat, events, step, notices } = fight(false, true, 'schuldbuch', false, true);
+  const boss = combat.sim()!.live().find((enemy) => enemy.kind === 'schuldbuch')!;
+  step(420);
+  expect(boss.state).toBe('intro');
+  expect(caption).not.toHaveBeenCalled();
+  notices.awardPending = false;
+  step();
+  expect(caption).toHaveBeenCalledWith(
+    'Bannlicht öffnet das Siegel. Oder schlagen Sie nach seinem Hieb zu.', 'boss', 3500, true);
+  events.emit('combat:pelt', { ax: boss.x, ay: 1, az: boss.z + 4, bx: boss.x, by: 1, bz: boss.z - 4,
+    receipt: { hit: false } } as never);
+  step();
+  expect(boss.hp).toBe(boss.maxHp);
+});
 
 it.each(['irrlicht', 'schuldbuch'])('gives one short Bannlicht hint on attacking the shipped %s with subtitles off', (enemy) => {
   const { swing, hints } = fight(false, false, enemy);

@@ -23,6 +23,7 @@ import { bearingTo } from '../src/systems/quests/wayfinding';
 import { Tracker } from '../src/systems/quests/hud';
 import { combatRow } from '../src/systems/quests/combatRule';
 import story from '../src/systems/story';
+import { holdSeconds, substituteName, subtitlePages } from '../src/systems/story/dialogue/presenter';
 import { anchorInRange, isReturnHold, shiftAnchor } from '../src/systems/story/shiftAnchor';
 import type { EndingId } from '../src/systems/story/types';
 import { loadBundledStories, storiesInPlay } from '../src/systems/story/stories';
@@ -51,7 +52,7 @@ export interface CampaignHudLoadout {
  * Movement between markers and the remaining feature inputs are modeled at their event
  * boundaries. The collision-backed tests exercise detailed terrain, stairs and doors.
  */
-export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispose: () => void, ending: EndingId) {
+export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispose: () => void, ending: EndingId, measureFirstHour = false) {
   const hudLoadouts: Record<string, CampaignHudLoadout> = {};
   let game = await boot();
   let { ctx, state, events, player, era, save, modalLayer } = game;
@@ -64,6 +65,13 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   });
   const groups = new Map<string, GameEvents['enemy:spawn']>();
   const firstBeats: string[] = [];
+  const radioLines: { id: string; beat: string; emit: number; read: number; walked: number; start?: number;
+    optional?: boolean; views: { start: number; end?: number; endedBy?: string; action?: string }[] }[] = [];
+  let walked = 0;
+  let admittedAt = Infinity;
+  let action: string | undefined;
+  let activeLine: typeof radioLines[number] | undefined;
+  let time = 0;
   const quarryHandoffEras = new Set<string>();
   const heard = new Set<string>();
   const cues: GameEvents['story:cue'][] = [];
@@ -77,6 +85,23 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   const tracker = vi.spyOn(Tracker.prototype, 'render');
   let choose = game.dialogue();
   function bind() {
+    if (measureFirstHour) {
+      game.events.on('dialogue:say', ({ id, text, ms }) => {
+        const filled = substituteName(text, state.state.systems.story?.name ?? '');
+        const read = holdSeconds(filled.slice(subtitlePages(filled).at(-1)![0]), ms);
+        radioLines.push({ id: id ?? filled, beat: state.state.systems.story?.beat ?? '', emit: time, read, walked, views: [] });
+      });
+      game.events.on('photo:good', () => { action = 'photo'; });
+      game.events.on('court:admitted', () => {
+        action = 'showed the letter';
+        admittedAt = time;
+      });
+      game.events.on('shift:begin', () => { action = 'shifted era'; });
+      game.events.on('quelle:touch', () => { action = 'touched the water'; });
+      game.events.on('era:change', () => { action ??= 'shifted era'; });
+      game.events.on('echo:start', () => { action = 'started listening'; });
+      game.events.on('clue:found', () => { action ??= 'examined a clue'; });
+    }
     ({ ctx, state, events, player, era, save, modalLayer } = game);
     at = player.position;
     marker = vi.mocked(ctx.ui.hud.setMarker);
@@ -241,6 +266,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   try {
     choose.start('Mara');
     for (let step = 0; step < 24000 && !state.state.systems.story?.finished; step++) {
+      time += dt;
       game.tick(dt);
       quests.frame(dt);
       story.frame(dt);
@@ -248,6 +274,28 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       const s = state.state.systems.story!;
       const { chapter, beat } = s;
       const key = `${chapter}/${beat}`;
+      if (measureFirstHour) {
+        const line = choose.state().dialogue;
+        const id = line?.id ?? line?.text;
+        if (id !== activeLine?.id) {
+          if (activeLine) Object.assign(activeLine.views.at(-1)!, { end: time, endedBy: id ?? 'cleared', action });
+          activeLine = radioLines.findLast((line) => line.id === id);
+          if (activeLine) {
+            activeLine.start ??= time;
+            activeLine.optional = line?.optional === true;
+            activeLine.views.push({ start: time });
+          }
+        }
+        action = undefined;
+        if (chapter === 'k2') {
+          const firstHour = storiesInPlay(loadBundledStories(), ctx.params).slice(0, 2);
+          expect(firstBeats.filter((entry) => entry !== key)).toEqual(firstHour.flatMap((file) => file.beats.map((b) => `${file.chapter}/${b.id}`)));
+          if (process.env.REPORT_GATE_RADIO === '1') {
+            console.info('Chapter opening radio', JSON.stringify(radioLines.filter(({ beat, emit }) => beat.startsWith('k1_') && emit <= admittedAt)));
+          }
+          return { radioLines, hudLoadouts };
+        }
+      }
       const lead = window.kq?.quests?.lead();
       const target = ctx.ui.hud.waymark.target;
       const questProgress = s.active ? Object.entries(state.state.systems.quests?.quests ?? {})
@@ -260,7 +308,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       const transient = echo ? 'echo' : overlay ? 'overlay' : speech ? 'speech' : null;
       const boundary = JSON.stringify([key, era.current, s.objective?.id, s.room, questProgress,
         echo ?? transient, player.stance, configuredPack()?.mode]);
-      if (!continued.has(boundary) && !save.held && !player.frozen && (echo || holdTicks === 0)) {
+      if (!measureFirstHour && !continued.has(boundary) && !save.held && !player.frozen && (echo || holdTicks === 0)) {
         continued.add(boundary);
         continuedBeats.add(key);
         continuedEras.add(era.current);
@@ -429,7 +477,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       const oil = s.meters.oil;
       const bossOil = beat === 'k3_2' && o?.type === 'kill';
       const oilLoss = `${chapter}/oil${bossOil ? '/strohmann' : ''}`;
-      if (era.current !== 'today' && oil && oil.full !== 'none' && !recoveries.has(oilLoss) &&
+      if (!measureFirstHour && era.current !== 'today' && oil && oil.full !== 'none' && !recoveries.has(oilLoss) &&
           (beat === 'k1_11' || beat === 'k2_2' && state.state.flags['k2.patrol_clear'] || beat === 'k3_6' || bossOil)) {
         lose(oilLoss);
         continue;
@@ -485,7 +533,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         const nearby = [...groups.values()].find((p) => p.era === era.current && distance(at, p) <= 20 &&
           (!p.quest || p.quest === q?.id && (!p.objective || p.objective === o?.id)));
         if (nearby) {
-          if (era.current !== 'today' && !recoveries.has(nearby.group)) {
+          if (!measureFirstHour && era.current !== 'today' && !recoveries.has(nearby.group)) {
             lose(nearby.group, { by: 'combat', boss: nearby.boss });
           } else fightAtMarker(nearby);
           continue;
@@ -526,7 +574,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
           lose(key, { by: 'pack' });
           continue;
         }
-        if (chapter === 'k1' && !recoveries.has(key) && (activePack.mode === 'patrol' || activePack.mode === 'parforce')) {
+        if (!measureFirstHour && chapter === 'k1' && !recoveries.has(key) && (activePack.mode === 'patrol' || activePack.mode === 'parforce')) {
           lose(key, { by: 'pack' });
           continue;
         }
@@ -553,6 +601,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         const d = distance(at, target);
         if (d > 0.01) {
           const fraction = Math.min(1, 3.2 * dt / d);
+          if (measureFirstHour) walked += fraction * d;
           at.x += (target.x - at.x) * fraction;
           at.z += (target.z - at.z) * fraction;
         }
@@ -579,5 +628,5 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
     dispose();
     tracker.mockRestore();
   }
-  return hudLoadouts;
+  return { radioLines, hudLoadouts };
 }

@@ -7,7 +7,7 @@ import { topicLabel } from '../src/systems/npc/roster';
 import { layoutIssues, longestShippedHudText } from '../tests/fixtures/phone-layout';
 import { stepToCard } from './helpers/cards';
 import { ciScale } from './helpers/ci';
-import { drawOnce, logicPage } from './helpers/logic-page';
+import { dismissRadio, drawOnce, logicPage } from './helpers/logic-page';
 import { waitForHooks } from './helpers/pause';
 
 test('a four-line caption takes priority over the resting stick hint at 667 × 375', async ({ page }) => {
@@ -503,7 +503,13 @@ for (const { width, height, touch } of [
       const row = page.locator(`[data-quest="${goal.quest}"] [data-obj="${goal.objective}"]`);
       await expect(row).toBeVisible();
       await expect(row).toContainText(goal.name);
-      if (goal.bann) await expect(row).toContainText(touch ? 'Bannlicht antippen' : 'Bannlicht (G)');
+      if (goal.objective === 'buch' && width <= 700) {
+        const rule = row.locator('.kqq-bann-compact');
+        await expect(rule).toBeVisible();
+        await expect(rule).toHaveText('Bannlicht · nach Hieb');
+      } else if (goal.bann) {
+        await expect(row).toContainText(touch ? 'Bannlicht antippen' : 'Bannlicht (G)');
+      }
       const geometry = await row.evaluate((el) => {
         const text = el.querySelector<HTMLElement>('.kqq-tt')!;
         const r = el.getBoundingClientRect();
@@ -1131,12 +1137,14 @@ test.describe('production phone layout', () => {
       k.step(1, { draw: true });
     });
 
+    await dismissRadio(page);
     await page.evaluate((text) => {
       const k = window.kq!;
-      k.ctx.events.emit('dialogue:say', { speaker: 'laub', text, interrupt: true, ms: 600_000 });
+      k.ctx.events.emit('dialogue:say', { speaker: 'laub', text, priority: 'now', ms: 600_000 });
       k.story!.finishTyping();
       k.step(1, { draw: true });
     }, bossOpeningLesson('pikeur', false));
+    await drawOnce(page);
     const lesson = id('dialogue').locator('.kqs-dlg-body');
     await expect(lesson).toContainText('Raute');
     // The card lies over the tracker, which steps back: the goal must ride along in the card's

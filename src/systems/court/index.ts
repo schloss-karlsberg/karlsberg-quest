@@ -909,7 +909,7 @@ class CourtRuntime {
     ctx.state.update((s) => (s.flags['court.admitted'] = true), 'court');
     ctx.events.emit('story:cue', { id: 'scenery:gate', data: { open: true } });
     ctx.ui.hud.subtitle(this.speaker(watcher), t('court.inspect.ok'), 3200);
-    ctx.ui.toast(t('court.admitted'));
+    ctx.ui.toast(t('court.admitted'), 2200, undefined, 'acknowledgement');
     this.hush(null);
     ctx.events.emit('court:admitted', { watcher });
   }

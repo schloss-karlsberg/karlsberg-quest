@@ -1,6 +1,7 @@
 import { applyCampaignHud } from './helpers/campaign-hud';
 import { expectHudLayout } from './helpers/hud-layout';
 import { type Page, type TestInfo, expect, test } from '@playwright/test';
+import { stepToCard } from './helpers/cards';
 import { ciScale } from './helpers/ci';
 import { drawOnce, logicPage } from './helpers/logic-page';
 import { waitForHooks } from './helpers/pause';
@@ -297,8 +298,8 @@ test('short keyboard HUD keeps a payout and rear sound cues clear', async ({ pag
     k.ctx.settings.update((s) => { s.reducedMotion = true; }, 'reducedMotion');
     k.quests!.accept('q.k1.kleider');
     k.quests!.complete('q.k1.kleider');
-    k.step(60);
   });
+  await stepToCard(page, '[data-testid="quest-reward"]', 'present');
   const payout = page.getByTestId('quest-reward');
   await drawOnce(page);
   await expect(payout).toBeVisible();

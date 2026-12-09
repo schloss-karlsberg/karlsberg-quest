@@ -288,6 +288,8 @@ export interface SayAction extends ActionBase {
   line?: string;
   /** Play this line only while the item is in the pack. */
   requiresItem?: string;
+  /** Routine chatter yields to instructions. */
+  routine?: boolean;
   /** Display time override (ms). */
   ms?: number;
   /**
@@ -297,7 +299,7 @@ export interface SayAction extends ActionBase {
    * era change still end it.
    */
   wait?: boolean;
-  /** Speak before ordinary dialogue, pausing and later resuming the interrupted line. */
+  /** Speak before ordinary dialogue, putting the interrupted line aside for a fresh reading. */
   interrupt?: boolean;
   /** Put the phone away and keep it down through this line. */
   phoneDown?: boolean;

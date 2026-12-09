@@ -145,13 +145,20 @@ it.each([1, 3])('restarts a yield before two thirds; a mostly heard required tak
   step(seconds);
   payout = true;
   step(1 / 60);
+  if (seconds === 1) {
+    // The payout waits until the first reading window has elapsed.
+    expect(hooks.voice.stats().playing).toBe(true);
+    ac.currentTime += 0.6;
+    step(0.6);
+    step(1 / 60);
+  }
   expect(hooks.voice.stats().playing).toBe(false);
   payout = false;
   ac.currentTime += 1;
   step(1 / 60);
   expect(hooks.state().dialogue?.text).toBe(text);
   if (seconds === 1) {
-    // a quarter heard: the line and its recording start again from the beginning
+    // Less than two thirds heard: the line and its recording restart.
     expect(ac.sources.at(-1)?.start).toHaveBeenLastCalledWith(ac.currentTime, 0);
     expect(take).toHaveBeenCalledTimes(2);
   } else {
@@ -175,11 +182,13 @@ it('can replay a recording immediately on an explicit voice audition', async () 
 });
 
 it('uses fresh dialogue timing after advancing a debug fixture', async () => {
-  const { events, hooks, dialogue } = await setupStoryVoice();
+  const { events, hooks, dialogue, step } = await setupStoryVoice();
   const interruption = { speaker: 'laub', interrupt: true, text: 'Und schau dir die Siegel an.' };
   const show = () => {
     hooks.say('laub', 'Hier hat er gesessen.');
     events.emit('dialogue:say', interruption);
+    expect(hooks.state().dialogue?.text).toBe('Hier hat er gesessen.');
+    step(1.6);
   };
   show();
   expect(hooks.state().dialogue?.text).toBe(interruption.text);
@@ -239,6 +248,8 @@ it.each([false, true])('keeps an ended recording from replaying after a shout (r
   events.emit('photo:open', {});
   events.emit('dialogue:say', { speaker: 'laub', id: 'test.shout', text: 'Halt!', interrupt: true });
   events.emit('photo:close', {});
+  expect(hooks.state().dialogue?.id).toBe(recording.id);
+  step(3);
   expect(hooks.state().dialogue?.id).toBe('test.shout');
 
   for (let i = 0; i < 600; i++) step(1 / 60);

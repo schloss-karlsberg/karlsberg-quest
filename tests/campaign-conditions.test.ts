@@ -50,6 +50,7 @@ const hints = [
   ['t20', 'walk to the Bleiche once the tour is complete', /Zur Bleiche gehen/],
   ['k1_0', 'keep the Bleiche bearing during the chapter brief', /Zur Bleiche gehen/],
   ['k1_0b', 'stand outside Liese’s sight or ask', /Weg von der Bleiche.*schleichen oder fragen/],
+  ['k1_0c', 'listen at the writing table before walking to the gate', /Am Schreibtisch: Laub zuhören/],
   ['k1_0c', 'stand still during inspection', /Laterne aus.*stillstehen/],
   ['k1_1', 'enter the gate and listen to the guard after inspection', /Hinter dem Gitter der Wache zuhören/],
   ['k1_2', 'reach the Registratur through the Nordflügel', /Zur Registratur: Westtür in der Durchfahrt im Nordflügel/],
@@ -79,9 +80,9 @@ it.each(hints)('%s tells the player how to %s', (id, _condition, hint) => {
 });
 
 it('covers authored listening waits, phone-down lines and player-controlled gates', () => {
-  // The February closing waits and the July table / cold smoke (k3_10, k3_11: heard-out lines with
-  // a timer fallback) drain automatically without a new player interaction.
-  const known = new Set<string>([...hints.map(([id]) => id), 'k2_12', 'k2_13', 'k3_10', 'k3_11', 'k4_12']);
+  // The Chapter 1 bridge, the February closing waits and the July table / cold smoke
+  // (k3_10, k3_11) drain automatically without a new player interaction.
+  const known = new Set<string>([...hints.map(([id]) => id), 'k1_17', 'k2_12', 'k2_13', 'k3_10', 'k3_11', 'k4_12']);
   for (const beat of beats.values()) {
     const conditions = [beat.complete, ...beat.on?.map((r) => r.when) ?? [], ...(beat.timerWhile ? [beat.timerWhile] : [])];
     const wait = actions(beat).some((action) => action.do === 'say' && (action.wait || action.phoneDown));

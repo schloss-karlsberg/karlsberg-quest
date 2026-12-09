@@ -6,7 +6,7 @@
   ],
   "dialogue": [
     { "id": "imhoff.t.walk.abzweig", "speaker": "imhoff", "text_de": "Gleich an der Gabelung biegen wir ab.",
-      "trigger": { "event": "walk:remark", "id": "imhoff.t.walk.abzweig", "chapter": "tour", "beat": "t3" }, "once": true },
+      "trigger": { "event": "walk:remark", "id": "imhoff.t.walk.abzweig", "chapter": "tour", "beat": "t3" }, "once": true, "aside": true },
     { "id": "imhoff.t.walk.felsen-weg", "speaker": "imhoff", "text_de": "Für den Weg hier hätte ich die alten Schuhe anziehen sollen.",
       "trigger": { "event": "walk:remark", "id": "imhoff.t.walk.felsen-weg", "chapter": "tour", "beat": "t5" }, "once": true },
     { "id": "solld.t.walk.felsen-steigung", "speaker": "solld", "text_de": "Auf der Karte sah das flacher aus.",
@@ -37,7 +37,7 @@
       "trigger": { "event": "walk:remark", "id": "solld.t.walk.quelle-fund", "chapter": "tour", "beat": "t14" }, "once": true },
     { "id": "imhoff.t.walk.quelle-messstab", "speaker": "imhoff", "text_de": "Pass gut auf Marlenes Messstab auf. Den will sie beim Fest heil zurück.",
       "trigger": { "event": "walk:remark", "id": "imhoff.t.walk.quelle-messstab", "chapter": "tour", "beat": "t14" }, "once": true },
-    { "id": "mats.t.walk.quelle-wasser", "speaker": "mats", "text_de": "Ich hör schon Wasser! Sind wir gleich da?",
+    { "id": "mats.t.walk.quelle-wasser", "speaker": "mats", "text_de": "Da unten plätschert es. Seht ihr den Bach?",
       "trigger": { "event": "walk:remark", "id": "mats.t.walk.quelle-wasser", "chapter": "tour", "beat": "t14" }, "once": true },
     { "id": "imhoff.t.walk.quelle-kurve", "speaker": "imhoff", "text_de": "Gleich hinter der Kurve kommt die Quelle. Dann habt ihr es geschafft.",
       "trigger": { "event": "walk:remark", "id": "imhoff.t.walk.quelle-kurve", "chapter": "tour", "beat": "t14" }, "once": true },

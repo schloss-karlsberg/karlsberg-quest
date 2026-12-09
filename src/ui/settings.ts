@@ -234,33 +234,32 @@ export function keyLabel(code: string, layout = layoutMap): string {
 function keyBindings(settings: SettingsStore): HTMLElement {
   const body = h('tbody');
   const table = h('table.kq-bind', body);
+  const refreshLabels: (() => void)[] = [];
   let stopCapture: () => void = () => {};
   const save = (o: Record<string, string[]>) => settings.update((d) => (d.bindings = o), 'bindings');
   const render = (focus?: string) => {
     clear(body);
+    refreshLabels.length = 0;
     const eff = effectiveBindings(settings.state.bindings ?? {});
     for (const a of REBINDABLE) {
       const keys = h('td.keys');
       for (const code of eff[a]) {
-        keys.append(
-          h('span.kq-key', [
-            keyLabel(code),
-            h(
-              'button.x',
-              {
-                type: 'button',
-                'aria-label': t('settings.keys.remove', { key: keyLabel(code) }),
-                onclick: () => {
-                  const next = effectiveBindings(settings.state.bindings ?? {});
-                  next[a] = next[a].filter((c) => c !== code);
-                  save(diffBindings(next));
-                  render(`bind-${a}`);
-                },
-              },
-              '×',
-            ),
-          ]),
-        );
+        const label = h('span', keyLabel(code));
+        const remove = h('button.x', {
+          type: 'button',
+          'aria-label': t('settings.keys.remove', { key: keyLabel(code) }),
+          onclick: () => {
+            const next = effectiveBindings(settings.state.bindings ?? {});
+            next[a] = next[a].filter((c) => c !== code);
+            save(diffBindings(next));
+            render(`bind-${a}`);
+          },
+        }, '×');
+        refreshLabels.push(() => {
+          label.textContent = keyLabel(code);
+          remove.setAttribute('aria-label', t('settings.keys.remove', { key: keyLabel(code) }));
+        });
+        keys.append(h('span.kq-key', [label, remove]));
       }
       if (!eff[a].length) keys.append(h('span.none', t('settings.keys.none')));
       const add = h('button.kq-chip', { type: 'button', 'data-testid': `bind-${a}`, 'aria-label': `${t(`action.${a}`)}: ${t('settings.keys.add')}` }, t('settings.keys.add'));
@@ -296,7 +295,7 @@ function keyBindings(settings: SettingsStore): HTMLElement {
     btn.addEventListener('blur', stopCapture, { once: true });
   };
   render();
-  refreshOnKeyboardLayout(render);
+  refreshOnKeyboardLayout(() => refreshLabels.forEach((refresh) => refresh()));
   const reset = h(
     'button.kq-link',
     {

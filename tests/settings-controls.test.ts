@@ -11,6 +11,26 @@ afterEach(() => {
 });
 
 describe('settings controls', () => {
+  it('keeps the armed key control while the keyboard layout arrives', async () => {
+    const control = recordControls();
+    let resolveLayout!: (layout: Map<string, string>) => void;
+    vi.stubGlobal('navigator', { keyboard: {
+      getLayoutMap: () => new Promise<Map<string, string>>((resolve) => { resolveLayout = resolve; }),
+    } });
+    const settings = new SettingsStore(new MemoryStorage());
+    settingsForm(settings);
+    const add = control('bind-dodge');
+    add.dispatchEvent(new Event('click'));
+    await Promise.resolve();
+    resolveLayout(new Map([['KeyW', 'z']]));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(control('bind-dodge')).toBe(add);
+    expect(add.attributes.get('data-key-capture')).toBe('');
+    expect(add.focus).toHaveBeenCalledOnce();
+    add.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyP' }));
+    expect(effectiveBindings(settings.state.bindings ?? {}).dodge).toContain('KeyP');
+  });
+
   it('announces both ends of the volume slider and reloads a muted channel independently', () => {
     const control = recordControls();
     const storage = new MemoryStorage();

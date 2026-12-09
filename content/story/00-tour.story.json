@@ -339,12 +339,21 @@
         {
           "id": "anpirschen",
           "when": { "all": [{ "any": [{ "stance": "crouch" }, { "stance": "prone" }] }, { "not": { "enter": { "x": 698, "z": -773, "r": 25, "era": "today" } } }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "not": { "flag": "tour.reh.nah" } }] },
-          "do": [{ "do": "prompt", "until": { "any": [{ "stance": "stand" }, { "enter": { "x": 698, "z": -773, "r": 25, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Langsam heran. Wenn die Ricke schaut: stillhalten.", "touch": "Bei Blick: stillhalten" }]
+          "do": [{ "do": "prompt", "until": { "any": [{ "enter": { "x": 698, "z": -773, "r": 25, "era": "today" } }, { "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Langsam heran. Wenn die Ricke schaut: stillhalten.", "touch": "Bei Blick: stillhalten" }]
         },
         {
           "id": "handy",
           "when": { "all": [{ "flag": "tour.reh.briefed" }, { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }, { "enter": { "x": 698, "z": -773, "r": 25, "era": "today" } }] },
           "do": [{ "do": "flag", "set": { "tour.reh.nah": true } }, { "do": "prompt", "action": "photo", "until": { "any": [{ "flag": "tour.reh.photo" }, { "flag": "tour.reh.weg" }, { "photo": {} }] }, "text": "Fotomodus öffnen und beide Tiere fotografieren", "touch": "Fotomodus öffnen" }]
+        },
+        {
+          "id": "am-fotopunkt-vorbei",
+          "when": { "all": [
+            { "enter": { "x": 698, "z": -773, "r": 21.5, "era": "today" } },
+            { "not": { "flag": "tour.reh.photo" } }, { "not": { "flag": "tour.reh.weg" } }
+          ] },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "tour.reh", "text": "Ricke und Kitz am Hang fotografieren" }]
         },
         {
           "id": "zweiter-tipp",
@@ -485,9 +494,18 @@
             { "facing": { "x": 897.2, "z": -845.3, "within": 35 } }
           ] },
           "do": [
-            { "do": "cue", "id": "codex:unlock", "data": { "fact": "cx.41" } },
-            { "do": "toast", "text": "Neu im Codex: Die Karlsbergquelle.", "ms": 3400, "receipt": true }
+            { "do": "cue", "id": "codex:unlock", "data": { "fact": "rm.08" } },
+            { "do": "toast", "text": "Neu im Codex: Weiher und Damm.", "ms": 3400, "receipt": true }
           ]
+        },
+        {
+          "id": "blick-zum-bach",
+          "when": { "all": [
+            { "event": "walk:remark", "match": { "id": "mats.t.walk.quelle-wasser" } },
+            { "enter": { "x": 1039, "z": -849, "r": 36, "era": "today" } },
+            { "facing": { "x": 1039, "z": -849, "within": 40 } }
+          ] },
+          "do": [{ "do": "toast", "text": "Hier fließt der Karlsbergbach zum Weiher hinab.", "ms": 3400, "receipt": true }]
         }
       ],
       "complete": { "event": "npc:arrived", "match": { "npc": "imhoff", "at": "quelle" } }
@@ -496,6 +514,8 @@
       "id": "t15",
       "title_de": "Station 4: an der Karlsbergquelle",
       "enter": [
+        { "do": "cue", "id": "codex:unlock", "data": { "fact": "cx.41" } },
+        { "do": "toast", "text": "Neu im Codex: Die Karlsbergquelle.", "ms": 3400, "receipt": true, "onceFlag": "tour.quelle.receipt" },
         { "do": "flag", "set": { "tour.aufbruch": null } },
         { "do": "npc", "op": "despawn", "npc": "marlene" },
         { "do": "npc", "op": "gather", "group": "fuehrung", "around": "imhoff" },
@@ -522,7 +542,10 @@
         {
           "id": "glanz",
           "when": { "timer": 9 },
-          "do": [{ "do": "flag", "set": { "quelle.find": true } }, { "do": "objective", "id": "tour", "text": "Vorn an den Trog treten und ins Wasser schauen", "x": 1059.6, "z": -833.8 }]
+          "do": [
+            { "do": "objective", "id": "tour", "text": "Vorn an den Trog treten und ins Wasser schauen", "x": 1059.6, "z": -833.8 },
+            { "do": "flag", "set": { "quelle.find": true }, "delay": 0.8 }
+          ]
         }
       ],
       "complete": { "event": "quelle:find" },

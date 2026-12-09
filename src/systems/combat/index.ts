@@ -261,6 +261,7 @@ class Combat {
   private titleLeft = 0;
   /** Seconds (game time) the boss reveal still holds the dialogue. */
   private revealLeft = 0;
+  private bookBrief: { enemy: Enemy; id: string; left: number; presenting: boolean; seen: boolean; seenAt: number; caption: boolean } | null = null;
   /** Smoothed camera pull-back out of a big body (m, visual only). */
   private clearPull = 0;
   private readonly clearDir = new Vector3();
@@ -339,7 +340,7 @@ class Combat {
         },
       },
       this.slice().groups,
-      { gentle: ctx.settings.state.gentleMode, reducedMotion: ctx.settings.state.reducedMotion, stats: this.computeStats(), sweep: false, konter: false, waerme: false, dritter: false },
+      { holdIntro: (enemy) => this.bookBrief?.enemy === enemy, gentle: ctx.settings.state.gentleMode, reducedMotion: ctx.settings.state.reducedMotion, stats: this.computeStats(), sweep: false, konter: false, waerme: false, dritter: false },
       ctx.state.mutable.flags,
     );
     this.applyStats();
@@ -547,6 +548,7 @@ class Combat {
     ev.on('photo:combat-blocked', ({ text }) => this.caption(text, 'info', 2200, true));
     ev.on('save:loaded', () => {
       this.lessonLine = null;
+      this.bookBrief = null;
       this.bossAttempt = null;
       this.deathSlow = 0;
       this.awardHoldLeft = 0;
@@ -878,13 +880,61 @@ class Combat {
     for (const c of this.deferredCaptions.splice(0)) this.hud.caption(c.text, c.cls, c.ms, true);
   }
 
+  private advanceBookBrief(dt: number): void {
+    const brief = this.bookBrief;
+    if (!brief || this.revealLeft > 0) return;
+    if (brief.enemy.state !== 'intro') {
+      this.bookBrief = null;
+      return;
+    }
+    const ctx = this.ctx;
+    const radio = ctx.storySpeech && ctx.state.state.flags['story.laub'] === true;
+    if (!brief.presenting) {
+      if (!radio && this.holdingForAward) return;
+      brief.presenting = true;
+      const text = bossOpeningLesson('schuldbuch', false);
+      if (radio) {
+        this.emit('dialogue:say', { speaker: 'laub', text, id: brief.id, ms: 3100, interrupt: true, phoneDown: true });
+      } else {
+        this.caption(text, 'boss', 3500, true);
+        brief.left = 3.5;
+        brief.caption = true;
+      }
+    }
+    brief.left -= dt;
+    const showing = radio && ctx.storySpeech?.currentId === brief.id;
+    if (showing && !brief.seen) {
+      brief.seen = true;
+      brief.seenAt = ctx.loop.time;
+    }
+    if (brief.left > 0 && (!brief.seen || showing)) return;
+    if (!brief.seen && !brief.caption) {
+      if (this.holdingForAward) return;
+      this.caption(bossOpeningLesson('schuldbuch', false), 'boss', 3500, true);
+      brief.left = 3.5;
+      brief.caption = true;
+      return;
+    }
+    this.bookBrief = null;
+    if (showing) {
+      // Still on the radio when the protection ends: the lesson follows that line to its end
+      // (followLesson), so the first opening does not give it a second time.
+      this.lessonLine = { group: brief.enemy.group, started: true, at: brief.seenAt, startedAt: brief.seenAt };
+      return;
+    }
+    ctx.state.mutable.flags[BOSS_OPENING_TAUGHT] = true;
+    ctx.state.mutable.flags[`combat.bossOpeningLesson.${brief.enemy.group}`] = true;
+    ctx.save.autosave('combat-boss-lesson', true);
+  }
+
   /** Give the prerequisite once per encounter, even with dialogue subtitles turned off. */
   private showBannlichtHint(e: Enemy): void {
     const ctx = this.ctx;
     const id = `bannlicht:${e.group}`;
     if (this.lastCaption.has(id)) return;
     this.lastCaption.set(id, ctx.loop.time);
-    const hint = t(ctx.input.touchMode ? 'combat.bannFirst.touch' : 'combat.bannFirst', {
+    const key = e.kind === 'schuldbuch' ? 'combat.bannBook' : 'combat.bannFirst';
+    const hint = t(ctx.input.touchMode ? `${key}.touch` : key, {
       key: bannlichtKey(ctx.input),
     });
     this.caption(hint, 'info', 2400, true);
@@ -922,6 +972,7 @@ class Combat {
       this.titleLeft -= dt;
       if (this.titleLeft <= 0) this.hud.hideTitle();
     }
+    this.advanceBookBrief(dt);
     this.holdForAward(dt);
     inp.briefing = this.holdForBriefing(dt);
     const evs = this.frozenAI ? this.stepFrozen(dt * slowK, inp) : this.sim.step(dt * slowK, inp);
@@ -1068,11 +1119,12 @@ class Combat {
         this.audio.telegraph(this.posOf(e), e.def.family, e.boss, ev.dur);
         // A wind-up with a useful lesson teaches dodge once per save. Before meeting
         // Laub this is a HUD caption so the encounter does not reveal him early.
-        const lesson = !e.boss && ev.attack.damage > 0 ? dodgeLessonKey(e.kind, ev.attack.kind) : null;
+        const lesson = !e.boss && ev.attack.damage > 0
+          ? dodgeLessonKey(e.kind, ev.attack.kind) : null;
         if (lesson && ctx.state.state.flags['tut.dodge'] !== true && Math.hypot(e.x - inp.x, e.z - inp.z) <= ev.attack.range + 2.5) {
           ctx.state.update((s) => (s.flags['tut.dodge'] = true), 'combat');
           const line = tInput(lesson, ctx.input.touchMode, { key: actionLabel(ctx.input, 'dodge', 0, 'Space') });
-          if (ctx.state.state.flags['story.laub'] === true) this.emit('dialogue:say', { speaker: 'laub', text: line, id: 'laub.tut.dodge', ms: 2600, priority: 'now' });
+          if (ctx.state.state.flags['story.laub'] === true) this.emit('dialogue:say', { speaker: 'laub', text: line, id: 'laub.tut.dodge', ms: 2600, priority: 'now', windup: true, interrupt: true });
           else this.caption(line, 'boss', Math.max(2200, ev.dur * 1000 + 900));
         }
         if (e.kind === 'pikeur' && ev.attack.kind === 'charge') this.audio.horn(this.posOf(e, 2.4));
@@ -1264,7 +1316,7 @@ class Combat {
         }
         this.addShake(SHAKE.player);
         // pushed 1.2 m away from the blow (a dodge roll keeps its own push)
-        if (!this.sim.p.dodge) ctx.player.impulse(ev.pushX, ev.pushZ, 0.25);
+        if (!this.sim.p.dodge) ctx.player.impulse(ev.pushX, ev.pushZ, 0.25, true);
         if (st.damageNumbers !== false) this.hud.vitalNumber(ev.damage, 'in');
         // where it came from, if off screen
         this.arrowAt(ev.x, ev.z, `hit:${ev.by}`);
@@ -1376,6 +1428,9 @@ class Combat {
         break;
       case 'intro': {
         const e = ev.e;
+        if (e.kind === 'schuldbuch' && ctx.state.state.flags[`combat.bossOpeningLesson.${e.group}`] !== true) {
+          this.bookBrief = { enemy: e, id: `laub.combat.bossOpening.${e.group}`, left: 8, presenting: false, seen: false, seenAt: 0, caption: false };
+        }
         ctx.save.autosave('combat-boss-reveal', true);
         const [name, epithet] = BOSS_TITLE[e.kind] ?? [e.def.name_de, ''];
         this.hud.title(name, epithet);

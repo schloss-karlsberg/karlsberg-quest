@@ -28,6 +28,8 @@ export interface PlayerSense {
   flying: boolean;
   /** In the i-frames of a dodge roll (Space): a lunging hound sails past. */
   dodging?: boolean;
+  /** A combat hit is moving the player. */
+  knockedBack?: boolean;
 }
 
 export interface SenseTuning {

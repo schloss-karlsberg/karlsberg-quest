@@ -1,3 +1,4 @@
+import { contentEncounters } from './combat-encounters';
 import type { StoryFile } from '../src/systems/story/types';
 import february from '../content/story/02-kapitel-2.story.json';
 import { PerspectiveCamera, Scene, Vector3 } from 'three';
@@ -814,6 +815,46 @@ it.each([
     expect(spoken).not.toHaveBeenCalled();
     expect(state.state.flags['tut.dodge']).toBeUndefined();
   }
+});
+
+it('uses the lesson and true wind-up captions for the real Küchenhof wave', () => {
+  const { enc } = contentEncounters().find(({ id }) => id === 'q.k1.registratur.briefe')!;
+  const field = enc.field!;
+  const state = new GameStateStore(createInitialState());
+  state.mutable.era = '1789';
+  state.mutable.flags['story.laub'] = true;
+  const events = new EventBus();
+  const save = new SaveManager(state, new MemoryStorage(), events);
+  const position = new Vector3(field.x, 0, field.z + 5);
+  const { sim, step } = startCombat(state, events, save, position);
+  const spoken = vi.fn();
+  events.on('dialogue:say', spoken);
+  events.emit('enemy:spawn', { ...enc.extra, group: enc.group!, kind: enc.kind, count: enc.count,
+    era: '1789', x: field.x, z: field.z, tier: enc.tier });
+  step();
+  for (const enemy of sim.live()) sim.killNow(enemy.id);
+  const telegraphs = new Set<string>();
+  const realStep = sim.step.bind(sim);
+  vi.spyOn(sim, 'step').mockImplementation((dt, input) => {
+    const out = realStep(dt, input);
+    for (const ev of out) if (ev.type === 'telegraph') telegraphs.add(`${ev.e.kind}.${ev.attack.id}`);
+    return out;
+  });
+  for (let frame = 0; frame < 60 * 15; frame++) {
+    // Stay in casting reach of the actual elite, then allow the book to close in.
+    const elite = sim.live().find((enemy) => enemy.kind === 'mahnbrief' && enemy.elite);
+    if (elite && !telegraphs.has('mahnbrief.siegelwurf')) position.set(elite.x, 0, elite.z + 8);
+    else {
+      const foliant = sim.live().find((enemy) => enemy.kind === 'foliant');
+      if (foliant) position.set(foliant.x, 0, foliant.z + 4);
+    }
+    step();
+  }
+  expect(telegraphs).toContain('mahnbrief.siegelwurf');
+  expect(telegraphs).toContain('foliant.rammen');
+  expect(caption).toHaveBeenCalledWith(expect.stringContaining('er rammt'), '', expect.any(Number));
+  expect(spoken.mock.calls.map(([line]) => line.id)).toEqual(['laub.tut.foliant', 'laub.tut.dodge']);
+  expect(spoken).toHaveBeenLastCalledWith(expect.objectContaining({ windup: true, interrupt: true }));
 });
 
 describe('a fight that opens during a story line (round 14, R14-5)', () => {

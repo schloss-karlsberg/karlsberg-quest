@@ -125,7 +125,7 @@ export class Chapter {
   private readonly meters = new Set<string>();
   /** Gauges the settling beat starts itself (enter, reactions, exit). */
   private beatMeters = new Set<string>();
-  /** Flags a reaction of the settling beat sets after a line it waits for (the search never waits for one). */
+  /** Flags the settling beat (enter or a reaction) sets after a line it waits for (the search never waits for one). */
   private beatFlags = new Set<string>();
   private readonly history: Event[] = [];
   private beatStart = 0;
@@ -914,7 +914,9 @@ export class Chapter {
     const reactions = [...story.on ?? [], ...beat.on ?? []];
     this.beatMeters = new Set([...beat.enter ?? [], ...(beat.on ?? []).flatMap(r => r.do), ...beat.exit ?? []]
       .flatMap(a => a.do === 'meter' && a.active ? [a.id] : []));
-    this.beatFlags = new Set((beat.on ?? []).flatMap(r => r.do.filter((_a, i) => r.do.slice(0, i).some(b => b.do === 'say' && b.wait)))
+    // Also the beat's own enter list: the Musterung shows its gate marker after the table briefing.
+    this.beatFlags = new Set([beat.enter ?? [], ...(beat.on ?? []).map(r => r.do)]
+      .flatMap(list => list.filter((_a, i) => list.slice(0, i).some(b => b.do === 'say' && b.wait)))
       .flatMap(a => a.do === 'flag' ? Object.entries(a.set ?? {}).filter(([, v]) => v !== null && v !== false).map(([k]) => k) : []));
     const repeatCounts = new Map<Reaction, number>();
     const rearm = new Set<Reaction>();

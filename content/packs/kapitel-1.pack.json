@@ -225,6 +225,7 @@
       },
       "fiction": true,
       "prompt_de": "Rock nehmen",
+      "pickupReceipt_de": "Genommen.",
       "chapter": "k1"
     },
     {
@@ -1602,9 +1603,9 @@
       "priority": -1
     },
     {
-      "id": "hofgaertner.k1.03",
+      "id": "hofgaertner.k1.04",
       "speaker": "hofgaertner",
-      "text_de": "Papier? Wozu braucht ein Lakai Papier? … Gut. Ich frag nicht.",
+      "text_de": "Papier und Siegellack liegen hinten am Tisch, für die Kübelschilder. Nehm Er, was Er braucht. Ich hab Rasen.",
       "trigger": {
         "event": "npc:talk",
         "npc": "hofgaertner",
@@ -1612,20 +1613,6 @@
         "topic": "papier",
         "flag": "disguise.coat",
         "step": 1
-      },
-      "once": false
-    },
-    {
-      "id": "hofgaertner.k1.04",
-      "speaker": "hofgaertner",
-      "text_de": "Am Tisch da hinten liegt meins, für die Schildchen an den Kübeln. Siegellack auch. Nehm Er sich, was Er braucht. Ich hab nichts gesehen. Ich hab Rasen.",
-      "trigger": {
-        "event": "npc:talk",
-        "npc": "hofgaertner",
-        "chapter": "k1",
-        "topic": "papier",
-        "flag": "disguise.coat",
-        "step": 2
       },
       "once": false
     },
@@ -1721,17 +1708,6 @@
       "once": true
     },
     {
-      "id": "laub.k1.rock.genommen",
-      "speaker": "laub",
-      "text_de": "Genommen. Im Dienst der Wissenschaft. Ich trage es ein, unter „geliehen, ohne zu fragen“.",
-      "trigger": {
-        "event": "story:beat",
-        "chapter": "k1",
-        "beat": "1.0b-rock"
-      },
-      "once": true
-    },
-    {
       "id": "liese.k1.dank",
       "speaker": "liese",
       "text_de": "Da, nimm Er ihn. Steht Ihm besser als Kaspar. Sag Er keinem, woher, und bring Er ihn mir sauber wieder.",
@@ -1767,7 +1743,7 @@
     {
       "id": "laub.k1.brief",
       "speaker": "laub",
-      "text_de": "Wir schreiben im Namen des Hofrats Justus Amsel aus Celle. Er reist, er schreibt Bücher, eins heißt „Vom Betragen bei Hofe“. Sie sind sein Sekretär, vorausgeschickt. Den Hofrat gibt es nicht. Das weiß die Wache nicht. Ich weiß es. Ich sage es nur Ihnen.",
+      "text_de": "Hofrat Justus Amsel aus Celle, Verfasser von „Vom Betragen bei Hofe“. Sie sind sein Sekretär. Den Hofrat gibt es nicht.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k1",
@@ -1778,7 +1754,7 @@
     {
       "id": "laub.k1.erlaubnis",
       "speaker": "laub",
-      "text_de": "Ohne ausdrückliche Erlaubnis des Herzogs kommt keiner hier herauf. Und jeder, der mitkommt, muss mit Namen drinstehen. Also schreiben wir Sie hinein.",
+      "text_de": "Ohne Erlaubnis des Herzogs kommt keiner hinauf. Jeder Begleiter muss mit Namen hinein. Sie stehen drin, mit grünem Gärtnerwachs besiegelt.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k1",
@@ -1819,7 +1795,7 @@
     {
       "id": "laub.k1.musterung",
       "speaker": "laub",
-      "text_de": "Jetzt ruhig. Stab weg, Laterne aus und stehen bleiben, wenn er schaut. Die Wache liest nicht. Sie schaut aufs Wachs.",
+      "text_de": "Stab weg, Laterne aus. Stillstehen, Brief vorzeigen und halten. Die Wache schaut aufs Wachs.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k1",

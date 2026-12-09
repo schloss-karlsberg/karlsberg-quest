@@ -558,8 +558,8 @@ class QuestRuntime {
     const first = q.objectives.find((o) => !o.optional && !o.hidden && !(o.after ?? []).length);
     const xp = this.book.slice.replay?.quests[id] ? 0 : q.rewards?.xp ?? 0;
     this.bannerQ.push(() => {
-      // A saved calm can finish the quest on acceptance: no "Nebenaufgabe" banner after its payout.
-      if (!this.bannerApplies(id)) return null;
+      const state = this.book.state(id);
+      if (state !== 'active' && state !== 'ready') return null;
       const current = this.primaryObjectives(q).find((objective) => !objective.hidden);
       const sub = current && current === first
         ? [objectiveInputText(current.text_de, this.shiftLabel, this.ctx.input), xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ')
@@ -630,7 +630,7 @@ class QuestRuntime {
     const hist = spokenLines(q.history, flags);
     const view: RewardView = {
       title: p.title,
-      ready: () => !this.ctx.storySpeech?.turninPending?.(p.id),
+      ready: () => this.ctx.storySpeech?.payoutReady !== false && !this.ctx.storySpeech?.turninPending?.(p.id),
       xp: p.quiet ? 0 : p.xp,
       items: p.items.map((i) => ({ name: this.itemName(i.item), count: i.count })),
       codex: p.codex.length,
@@ -839,8 +839,8 @@ class QuestRuntime {
     this.sideMark.frame(Math.min(dt, 0.1), ctx.camera, p.x, p.z, cw, ch, ctx.combatTargetBar);
   }
 
-  private bannerApplies(id: string): boolean {
-    const state = this.book.state(id);
+  private bannerApplies(banner: QuestBannerView): boolean {
+    const state = this.book.state(banner.id);
     return state === 'active' || state === 'ready';
   }
 
@@ -851,7 +851,7 @@ class QuestRuntime {
     const payout = this.reward.open || this.reward.pending;
     const held = pause.paused || this.bleicheCaught();
     if (this.banner) {
-      if (!this.bannerApplies(this.banner.id)) {
+      if (!this.bannerApplies(this.banner)) {
         this.closeBanner();
         return;
       }
@@ -905,7 +905,7 @@ class QuestRuntime {
       const row = { id: 'shift', text, count: 0, need: 1, done: false, optional: false, lead: true, dist: this.leadDist };
       const quest = returning.quest;
       if (quest) list.push({ id: quest.id, title: quest.title_de, main: true, ready: false, objectives: [row] });
-      this.tracker.render([...list, ...this.shiftSideQuests].slice(0, 3));
+      this.showTracker([...list, ...this.shiftSideQuests]);
       return;
     }
     if (offer) {
@@ -942,11 +942,12 @@ class QuestRuntime {
             const scripted = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '');
             let text = scripted ? this.rawLead!.label : o.text_de;
             let bannFirst: string | undefined;
+            let bannCompact: string | undefined;
             if (!scripted && o.type === 'kill' && !this.book.objectiveDone(q, o)) {
               const alone = q.objectives.filter((x) => x.type === 'kill' && x.enemy === o.enemy).length === 1;
-              ({ text, bannFirst } = combatRow(text, o.enemy, this.bannlichtLabel, alone, text === o.text_de));
+              ({ text, bannFirst, bannCompact } = combatRow(text, o.enemy, this.bannlichtLabel, alone, text === o.text_de));
             }
-            return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), bannFirst, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
+            return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), bannFirst, bannCompact, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           .filter((o) => o.text.trim() !== ''))
           // the focused (first) quest lists its objectives; the others only their next open one
@@ -962,7 +963,14 @@ class QuestRuntime {
       first = false;
     }
     // at most three blocks (the offer takes the place of the last side quest)
-    this.tracker.render(list.slice(0, 3));
+    this.showTracker(list);
+  }
+
+  private showTracker(list: TrackerQuest[]): void {
+    const visible = list.slice(0, 3);
+    if (!this.ctx.pause?.paused && this.ctx.ui.modals.count === 0) {
+    }
+    this.tracker.render(visible);
   }
 
   private bearing(x: number, z: number): number {
