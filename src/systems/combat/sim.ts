@@ -1777,10 +1777,20 @@ export class CombatSim {
         e.stagger = Math.max(e.stagger, 0.25);
       }
     }
-    // A single opening cannot end the Strohmann's first lesson.
+    // A single opening cannot end the Strohmann's first lesson. Once half the phase is spent the
+    // knot closes (the opening ends) and further blows glance off with the usual bounce cue, so a
+    // hit never lands silently for nothing.
     if (e.kind === 'strohmann' && e.phase === 1 && e.openingsThisPhase < 2) {
       const halfway = Math.ceil(e.maxHp * (1 + e.def.phases![0]!) / 2);
-      dmg = Math.min(dmg, Math.max(0, e.hp - halfway));
+      const room = Math.max(0, e.hp - halfway);
+      if (dmg >= room) {
+        dmg = room;
+        e.exposed = 0;
+        if (room <= 0) {
+          armored = true;
+          weak = false;
+        }
+      }
     }
     e.hp = applyDamage(e.kind, e.hp, e.maxHp, dmg);
     // the guided fight's lesson: nobody is worn down before the dodge has been shown (the fight

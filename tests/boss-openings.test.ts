@@ -92,6 +92,32 @@ describe('boss openings', () => {
     expect(events.some((event) => event.type === 'playerHit')).toBe(false);
   });
 
+  it('closes the Strohmann’s first opening at half the phase and bounces later blows visibly', () => {
+    const { sim, boss } = setup('strohmann', 2.2, 'funkenregen');
+    expect(waitFor(sim, 'bossOpening')).toBeTruthy();
+    expect(boss.openingsThisPhase).toBe(1);
+    // a long window, so only the cap can close it
+    boss.exposed = 30;
+    const halfway = Math.ceil(boss.maxHp * (1 + boss.def.phases![0]!) / 2);
+    const front = { ...input, yaw: headingOf(boss.x, boss.z) };
+    type Hit = Extract<SimEvent, { type: 'hit' }>;
+    const isHit = (e: SimEvent): e is Hit => e.type === 'hit';
+    const hits: Hit[] = [];
+    for (let i = 0; i < 16 && boss.hp > halfway; i++) hits.push(...tap(sim, front).filter(isHit));
+    expect(boss.hp).toBe(halfway);
+    expect(hits.every((hit) => hit.damage > 0)).toBe(true);
+    // the blow that reached the cap ended the opening at once
+    expect(boss.exposed).toBe(0);
+    // even the soft back now glances off: no silent zero that reads as a weak-point hit
+    boss.state = 'stagger';
+    boss.stagger = 20;
+    const back = { ...input, x: boss.x, z: boss.z - 2.2, yaw: headingOf(0, 2.2) };
+    const after = [...tap(sim, back), ...tap(sim, back)].filter(isHit);
+    expect(after.length).toBeGreaterThan(0);
+    for (const hit of after) expect(hit).toMatchObject({ damage: 0, armored: true, weak: false });
+    expect(boss.hp).toBe(halfway);
+  });
+
   it('commits the Quaderwurf before the final sidestep and keeps that impact point through flight', () => {
     const { sim, boss } = setup('steinbrecher', 9, 'quaderwurf');
     waitFor(sim, 'telegraph');
