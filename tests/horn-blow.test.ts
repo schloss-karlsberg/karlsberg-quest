@@ -176,6 +176,7 @@ function play(slice = createStorySlice()) {
       if (value === null) delete flags[key];
       else flags[key] = value;
     }
+    if (action.do === 'objective') slice.objective = action.text ? { text: action.text } : null;
     if (action.do === 'say') said.push(action.id ?? action.line ?? '');
     if (action.do === 'cue') cues.push({ id: action.id, resume });
   };
@@ -268,6 +269,7 @@ describe('Kapitel 4: Jost hands over the horn and the player blows it', () => {
     blowInto(game, blow, 0.7, false);
     blowInto(game, blow, 2.3, true);
     expect(blow.finished).toBe(true);
+    expect(game.slice.objective?.text).toBe('Jost zuhören.');
     expect(game.slice.beat).toBe('k4_13b');
     // Jost's last line is heard out, then the dawn
     blowInto(game, blow, 1.3, false);

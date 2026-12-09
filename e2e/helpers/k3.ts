@@ -806,6 +806,7 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
     (window as Any).k3h.walk([[1261.8, -1129.5], [1261.6, -1132], [1261.4, -1142], [1266.6, -1142], [1266.6, -1132.2], [1265.6, -1130.2], [1265.8, -1127.5]], { sprint: true, chunk: 4 }),
   );
   expect(up.stuck, JSON.stringify(up)).toBe(false);
+  expect(up.smokeMax).toBeGreaterThan(0);
   expect(up.smokeMax).toBeLessThan(0.95);
   await page.evaluate(() => {
     (window.kq as Any).step(4);
@@ -1051,6 +1052,8 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(await said()).toContain('laub.k3.heute.uhr');
   await page.evaluate(() => (window as Any).k3h.look(1058.5, -831, -10));
   await shot(page, '11-tisch-uhr');
+  await page.evaluate(() => window.kq!.screenshotReady(1));
+  await test.info().attach('k3-quelle-handoff', { body: await page.screenshot(), contentType: 'image/png' });
   // the chapter continues on its own: the table and the cold smoke end once their lines are heard
   // (fallback timers 16 s and 14 s), so the quarry comes well inside half a minute
   const onward = await page.evaluate(() => {

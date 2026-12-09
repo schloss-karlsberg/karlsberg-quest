@@ -2,6 +2,10 @@ import { expect, it } from 'vitest';
 import quests from '../content/quests/03-kapitel-3.quests.json';
 import story from '../content/story/03-kapitel-3.story.json';
 import { GARDEN_VIA, gardenApproach } from '../src/systems/court/zones';
+import { festsaalSpots } from '../src/systems/interiors/festsaal';
+import { createFireSchedule } from '../src/systems/fx/fire/schedule';
+import { FireSim } from '../src/systems/fx/fire/sim';
+import { createStorySlice } from '../src/systems/story/engine';
 import { QuestRoute, questNavigation } from '../src/systems/quests/routeLead';
 import type { StoryFile } from '../src/systems/story/types';
 import { follow, grounds } from './campaign-wayfinding-fixture';
@@ -53,4 +57,49 @@ it('leads from the July escape round the palace into the garden without entering
   // About 170 m round the palace: well within the half-minute sprint the escape promises.
   expect(result.seconds).toBeLessThan(35);
   console.log(`k3.garten walk: ${result.seconds.toFixed(2)} s sprinting, rooms ${[...rooms].join(',') || 'none'}`);
+});
+
+it('links the south service stair to a safe upstairs approach and the south wing', () => {
+  const w = grounds('1793-07', false);
+  const plan = w.walkingPlan!;
+  const stair = plan.rooms.find((room) => room.roomId === 'B01.1.eg-dienertreppe-sued')!;
+  const links = (index: number) => plan.doors.filter((door) => door.a === index || door.b === index)
+    .map((door) => plan.rooms[door.a === index ? door.b : door.a]?.roomId ?? 'outside');
+  expect(links(stair.index)).toContain('B01.2.og-garderobe-sued');
+  expect(links(stair.index)).toContain('B02.1.eg-durchgang-cdl');
+});
+
+it('walks the shipped escape from each Festsaal prop, the stair door, the Kabinett and the gallery', { timeout: 60_000 }, () => {
+  const w = grounds('1793-07', false);
+  const ctx = w.interiorContext;
+  const plan = w.walkingPlan!;
+  const hall = plan.rooms.find((room) => room.roomId === 'B01.2.og-festsaal')!;
+  const goal = { x: 1233, z: -1103, room: null };
+  const cabinet = w.roomAnchor!('B01.2.og-kabinett')!;
+  const gallery = w.roomAnchor!('B06.1.bildergalerie')!;
+  const starts = [...festsaalSpots(hall, plan.doors, plan.windows).map((spot) => ({ ...spot, y: hall.floor, room: hall.roomId })),
+    { ...cabinet, room: 'B01.2.og-kabinett', key: 'kabinett' },
+    { ...gallery, room: 'B06.1.bildergalerie', key: 'gallery' }];
+  ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
+  const fire = new FireSim(createFireSchedule(ctx.data.rooms, ctx.data.footprints.buildings), 300);
+  for (const change of fire.advance(45)) ctx.events.emit('fire:room', { roomId: change.unit.id, state: change.state });
+  const southWing = ['B01.1.eg-dienertreppe-sued', 'B02.1.eg-durchgang-cdl', 'B02.1.eg-garderobe',
+    'B02.1.eg-korridor', 'B02.1.eg-durchfahrt'];
+  const hallRoute = [hall.roomId, 'B01.2.og-audienzzimmer', 'B01.2.og-paradeschlafzimmer',
+    'B01.2.og-garderobe-sued', ...southWing];
+  const galleryRoute = ['B06.1.bildergalerie', 'B06.1.vorraum-west', 'B04.1.eg-treppe-nord',
+    'B04.2.og-bibliothek', 'B04.2.og-naturalienkabinett', 'B04.2.og-physik', 'B04.2.og-kupferstich',
+    'B04.1.eg-treppe-sued', 'B03.1.eg-registratur', 'B03.1.eg-korridor-west', 'B03.1.eg-durchfahrt'];
+  for (const start of starts) {
+    const rooms: string[] = [];
+    const result = follow(w, start, goal, undefined, () => {
+      const room = ctx.state.state.flags['interior.room'];
+      if (typeof room === 'string' && room && room !== rooms.at(-1)) rooms.push(room);
+    }, undefined, { crouch: true });
+    expect(result.reached, result.trace).toBe(true);
+    // The gallery is in another component and reaches the Ehrenhof through the Nordflügel.
+    const expected = start.key === 'gallery' ? galleryRoute :
+      start.key === 'kabinett' ? [start.room, ...southWing] : hallRoute;
+    expect(rooms, start.key).toEqual(expected);
+  }
 });

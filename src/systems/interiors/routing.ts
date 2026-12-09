@@ -103,7 +103,7 @@ export function nextRoomRoute(query: PlanQuery, x: number, z: number, fx: number
   // Find indoor paths in isolation, then use an exterior door only to join components.
   const { entrances: exteriorDoors, passages, adjacent } = graphOf(plan);
   const entrances = exteriorDoors.filter((d) => !query.blocked.has(d.index) && query.walkingLane(d) !== null);
-  const toGoal = goal >= 0 ? searchRooms(query, adjacent, goal) : null;
+  const toGoal = goal >= 0 ? searchRooms(query, adjacent, goal, avoid) : null;
   const targetBuilding = plan.rooms[goal]?.building;
   const connected = toGoal ? entrances.filter((d) => toGoal.hops.has(d.a)) : [];
   const local = connected.filter((d) => d.building === targetBuilding);

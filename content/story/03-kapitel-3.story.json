@@ -920,7 +920,10 @@
     {
       "id": "k3_10",
       "title_de": "Auf dem Tisch",
-      "enter": [{ "do": "flag", "set": { "k3.heute.heard": null }, "onResume": false }],
+      "enter": [
+        { "do": "objective", "id": "k3.tisch", "text": "Am Tisch an der Quelle bleiben.", "onResume": true },
+        { "do": "flag", "set": { "k3.heute.heard": null }, "onResume": false }
+      ],
       "on": [
         {
           "id": "tuergriff",
@@ -966,6 +969,7 @@
       "id": "k3_11",
       "title_de": "Kalter Rauch",
       "enter": [
+        { "do": "objective", "id": "k3.kalter_rauch", "text": "An der Quelle auf Laub warten.", "onResume": true },
         { "do": "look", "time": "night" },
         { "do": "cue", "id": "k3:wisp", "delay": 1.4 },
         { "do": "sound", "sound": "compass", "caption": "[Kalter Rauch]", "delay": 1.5 },

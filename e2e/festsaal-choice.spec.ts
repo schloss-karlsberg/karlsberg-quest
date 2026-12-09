@@ -148,6 +148,7 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     // and not „Untersuchen“ for the clue the story hands over after the choice
     expect.soft(now.offered).toBeNull();
     expect.soft(now.prompt).toBe('');
+    await expect.soft(page.getByTestId('gauge-k3.wahl')).toHaveText('Hanne wartet');
     await expect.soft(page.locator('.kqs-card.kqs-show')).toHaveCount(0);
     await expect.soft(page.locator('.kq-fx-gauge.smoke')).toBeVisible();
     await expect.soft(page.locator('.kq-subtitles .line').filter({ hasText: 'Rauch' })).toHaveCount(0);

@@ -879,9 +879,16 @@ function installWorldHooks(ctx: GameContext): void {
     if (!cur || !rt || rt.mode !== 'intact') return null;
     const story = ctx.state.state.systems.story;
     if (room === null && story?.active && story.beat === 'k3_5' && ctx.era.current === '1793-07') {
-      const vestibule = findRoomIndex(cur.plan, 'B01.1.eg-vestibuel');
-      const escape = nextRoomRoute(cur.query, x, z, fx, fz, fy, room, traversal, approach, new Set([vestibule]));
-      if (escape) return escape;
+      const from = traversal?.from ?? cur.query.roomAt(fx, fz, fy);
+      const passage = cur.plan.rooms.find((r) => r.roomId === 'B02.1.eg-durchfahrt');
+      if (passage && from >= 0 && from !== passage.index) {
+        const avoid = new Set([
+          'B01.1.eg-vestibuel', 'B01.1.eg-prunktreppe', 'B01.1.eg-kabinett', 'B01.2.og-kabinett',
+        ].map((id) => findRoomIndex(cur.plan, id)));
+        avoid.delete(from);
+        const escape = nextRoomRoute(cur.query, passage.cx, passage.cz, fx, fz, fy, passage.roomId, traversal, approach, avoid);
+        if (escape) return escape;
+      }
     }
     return nextRoomRoute(cur.query, x, z, fx, fz, fy, room, traversal, approach);
   };

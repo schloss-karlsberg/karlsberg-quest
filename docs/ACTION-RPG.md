@@ -2451,3 +2451,18 @@ Releasing early updates the prompt with „Länger halten.“ A short listen is 
 same way when the gesture did not also examine an object. The listen hold still takes
 0.9 seconds. Short landscape touch radio measures the available text width and pages
 whole rows, with the goal footer yielding to two rows of speech.
+
+### July escape and chapter handoffs (round 26b)
+
+The Festsaal lead uses the south servants’ stair and the south Durchfahrt. The
+route from the Festsaal goes via the Audienzzimmer, Paradeschlafzimmer and
+Garderobe. The Kabinett has its own door onto the upper landing. The gallery
+can reach the Ehrenhof via the Sammlungsflügel and the north passage.
+
+Smoke from the vestibule reaches the Prunktreppe before it ignites. An upright
+climb raises the gauge at a rate that gives at least twenty seconds from an
+empty gauge. The escape still uses the normal fire rates.
+
+The standing instructions at the Quelle carry the visitor from the completed
+chapter into the next. After the final horn note, the instruction asks the
+visitor to hear Jost out.

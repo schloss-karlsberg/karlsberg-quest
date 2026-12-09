@@ -600,7 +600,7 @@ test.describe('touch at the Chapter 4 kennel', () => {
     });
   }
 
-  test('the horn is blown by holding Aktion: three notes, then every pair of eyes is out', async ({ page }) => {
+  test('the horn is blown by holding Aktion: three notes, then every pair of eyes is out', async ({ page }, info) => {
     test.setTimeout(240_000);
     await logicPage(page);
     await page.goto('./?notitle&nosave&fresh&manual&q=low');
@@ -642,6 +642,8 @@ test.describe('touch at the Chapter 4 kennel', () => {
     await expect(page.locator('.kq-prompt.show')).not.toContainText('Horn blasen');
     // reduced motion: nobody moved, the eyes are out
     await page.evaluate(() => window.kq!.screenshotReady(1));
+    await expect(page.getByTestId('objective')).toContainText('Jost zuhören.');
+    await info.attach('touch-horn-finished', { body: await page.screenshot(), contentType: 'image/png' });
     const hounds = (await page.evaluate(() => window.kq!.hunt!.tableau()))!;
     expect(hounds.kind).toBe('rest');
     expect(Math.min(...hounds.lie)).toBe(1);

@@ -261,6 +261,12 @@ export class FireController {
     const fighting = ctx.combatTargets?.().some((e) =>
       Math.hypot(e.x - pl.x, e.z - pl.z) < SMOKE_FIGHT_RANGE && Math.abs(e.y - pl.y) < 3) === true;
     const story = ctx.state.state.systems.story;
+    const climbing = story?.active && story.chapter === 'k3' && story.beat === 'k3_3';
+    if (climbing && flags['interior.room'] === 'B01.1.eg-prunktreppe' && this.exposure.state === 'none') {
+      // The vestibule is already burning. Its smoke reaches the staircase before it ignites.
+      const inside = this.units.findIndex((unit) => unit.id === 'KB-B01/B01.1.eg-prunktreppe');
+      this.exposure = { ...this.exposure, inside, state: 'smoke', density: 0.1, building: 'KB-B01' };
+    }
     const choosing = story?.active && story.chapter === 'k3' && story.beat === 'k3_4';
     const sheltered = sim.hold && (!choosing || flags['interior.room'] === 'B01.2.og-festsaal');
     const exposed = !sheltered && (this.exposure.state !== 'none' || this.exposure.nearest < 6);
@@ -270,6 +276,7 @@ export class FireController {
     const escape = story?.active && story.chapter === 'k3' && story.beat === 'k3_5';
     if (escape && low) sim.smoke = Math.max(0, before - dt * SMOKE_RATES.recover);
     else sim.breathe(dt, this.exposure, low, ctx.settings.state.gentleMode, !!retry && flags[retry] === true, fighting, sheltered);
+    if (climbing) sim.smoke = Math.min(sim.smoke, before + dt / 20);
     // A collapse can accelerate the meter as the visitor enters. Give the first exposure
     // window eight seconds even in a collapsed room. Later catches use the existing rates.
     if (!this.caughtBySmoke) {
