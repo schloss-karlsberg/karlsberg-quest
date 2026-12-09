@@ -4,13 +4,13 @@
  * (src/systems/story/endings/stage.ts), its card, the epilogue, the arrival at the party, the
  * credits camera and the closing card.
  *
- * Each case attaches review frames (JPEG) at the key moments. Hosted runs keep them in the JSON
- * report of the shard (`e2e-timings-*` artifact, attachment bodies are base64); locally they are
- * in the HTML report. Nothing compares pixels: the assertions are about what is on screen (the
- * staged pieces exist and the camera looks at them, the HUD and the character are out of the
- * frame, whoever speaks at the party stands near and before the player, the credits camera holds
- * while a movement key is down, the group stands for the last picture, the closing card has its
- * text and its two buttons).
+ * One case per ending, one boot each. It attaches review frames (JPEG) at the key moments. Hosted
+ * runs keep them in the JSON report of the shard (`e2e-timings-*` artifact, attachment bodies are
+ * base64); locally they are in the HTML report. Nothing compares pixels: the assertions are about
+ * what is on screen (the staged pieces exist and the camera looks at them, the HUD and the
+ * character are out of the frame, whoever speaks at the party stands near and before the player,
+ * the credits camera holds while a movement key is down, the group stands for the last picture,
+ * the closing card has its text and its two buttons, reduced motion shows stills).
  */
 import { type Page, type TestInfo, expect, test } from '@playwright/test';
 import { logicParams } from './helpers/campaign';
@@ -142,6 +142,12 @@ const STAGE_FRAMES: Record<Ending, { t: number; name: string; big?: boolean; sho
   ],
 };
 
+/** The still of each scene with a camera move, as reduced motion shows it. */
+const REDUCED_STILL: Partial<Record<Ending, { t: number; name: string }>> = {
+  burn: { t: 1.4, name: 'match-still' },
+  keep: { t: 5.2, name: 'prints-still' },
+};
+
 /** The staged view and what stands in it. */
 function stageView(page: Page) {
   return page.evaluate(() => {
@@ -164,9 +170,14 @@ function stageView(page: Page) {
   });
 }
 
+// One boot per ending (a boot costs a third of a minute on a hosted runner): the staged scene, its
+// card and the epilogue, the party and the closing card; then, for the two scenes with a camera
+// move, the same scene again with reduced motion. Museum plays the credits to their end; the other
+// two skip them by holding Enter, the way a player does, and must land on the same last picture.
 for (const id of ['museum', 'burn', 'keep'] as const) {
-  test(`${id}: the staged scene, its card and the epilogue button`, async ({ page }, info) => {
+  test(`${id}: the staged scene, the party and the closing card`, async ({ page }, info) => {
     const errors = trackErrors(page);
+    const whole = id === 'museum';
     await toChoice(page);
     const fov0 = await page.evaluate(() => window.kq!.ctx.camera.fov);
     await choose(page, id);
@@ -224,20 +235,8 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
     const button = page.getByTestId('ending-credits');
     await expect(button).toHaveText('Zum Fest');
     await button.scrollIntoViewIfNeeded();
-    if (id === 'museum') await frame(page, info, `${id}-epilogue-button`);
-    expect(errors).toEqual([]);
-  });
-
-  // Museum plays the credits to their end; the other two skip them by holding Enter, the way a
-  // player does, and must land on the same last picture and card.
-  test(`${id}: the party from the arrival to the closing card`, async ({ page }, info) => {
-    const errors = trackErrors(page);
-    const whole = id === 'museum';
-    await toChoice(page);
-    await choose(page, id);
-    await page.evaluate(() => (window.kq as Any).story.stageSkip());
-    await page.getByTestId('ending-next').click();
-    await page.getByTestId('ending-credits').click();
+    if (whole) await frame(page, info, `${id}-epilogue-button`);
+    await button.click();
     const rec = (name: string) => page.evaluate((n) => ((window as Any).rec as { n: string; p: Any }[]).filter((e) => e.n === n).map((e) => e.p), name);
     const run = (seconds: number, until?: string, count = 1) =>
       page.evaluate(({ seconds, until, count }) => {
@@ -396,32 +395,34 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
     expect(after.walked).toBeGreaterThan(0.3);
     expect(after).toMatchObject({ finished: true, attr: false });
     if (whole) await frame(page, info, `${id}-credits-4-free-play`);
-    expect(errors).toEqual([]);
-  });
-}
-
-// Reduced motion: no flight and no flicker, and the pictures still show what the texts say.
-for (const [id, t, name] of [['burn', 1.4, 'match-still'], ['keep', 5.2, 'prints-still']] as const) {
-  test(`${id} with reduced motion: ${name}`, async ({ page }, info) => {
-    const errors = trackErrors(page);
-    await toChoice(page);
-    await reduceMotion(page);
-    await choose(page, id);
-    await stageTo(page, t);
-    const a = await stageView(page);
-    await frame(page, info, `${id}-reduced-${name}-${t}s`);
-    await stageTo(page, t + 0.6);
-    const b = await stageView(page);
-    // a still: the camera does not move between two moments of the same shot
-    expect({ pitch: b.pitch, turn: b.turn, up: b.up, fov: b.fov }).toEqual({ pitch: a.pitch, turn: a.turn, up: a.up, fov: a.fov });
-    if (id === 'burn') expect(a).toMatchObject({ match: true });
-    else {
-      expect(a.turn).toBeGreaterThan(3);
-      expect(a.pitch).toBeLessThan(-0.4);
-      expect(a.hounds).toBe(5);
+    const reducedStill = REDUCED_STILL[id];
+    if (reducedStill) {
+      // Reduced motion: no flight and no flicker, and the picture still shows what the text says.
+      // The scene is staged once more at the spring (the debug hook plays it without a new choice).
+      await reduceMotion(page);
+      await page.evaluate((id) => {
+        const k = window.kq as Any;
+        k.teleport(1059.3, -833.1, 204, 0);
+        k.step(4);
+        k.story.ending(id, true);
+      }, id);
+      await expect(page.getByTestId('ending-stage')).toBeVisible({ timeout: ciScale(20_000) });
+      await stageTo(page, reducedStill.t);
+      const a = await stageView(page);
+      await frame(page, info, `${id}-reduced-${reducedStill.name}-${reducedStill.t}s`);
+      await stageTo(page, reducedStill.t + 0.6);
+      const b = await stageView(page);
+      // a still: the camera does not move between two moments of the same shot
+      expect({ pitch: b.pitch, turn: b.turn, up: b.up, fov: b.fov }).toEqual({ pitch: a.pitch, turn: a.turn, up: a.up, fov: a.fov });
+      if (id === 'burn') expect(a).toMatchObject({ match: true });
+      else {
+        expect(a.turn).toBeGreaterThan(3);
+        expect(a.pitch).toBeLessThan(-0.4);
+        expect(a.hounds).toBe(5);
+      }
+      await page.evaluate(() => (window.kq as Any).story.stageSkip());
+      await expect(page.getByTestId('ending-stage')).toHaveCount(0);
     }
-    await page.evaluate(() => (window.kq as Any).story.stageSkip());
-    await expect(page.getByTestId('ending-next')).toBeVisible({ timeout: ciScale(30_000) });
     expect(errors).toEqual([]);
   });
 }
