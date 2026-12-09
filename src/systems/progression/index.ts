@@ -410,13 +410,13 @@ class Progression {
     let near: { p: PlacedPickup; d: number } | null = null;
     if (!ctx.player.flying) {
       for (const p of this.core.pickups()) {
-        if (!this.shown(p)) continue;
+        if (!this.shown(p) || this.core.room(p.item) <= 0) continue;
         const d = Math.hypot(pl.x - p.x, pl.z - p.z);
-        if (d < (p.drop ? WALK_R_DROP : WALK_R) && this.core.room(p.item) > 0) {
+        if (d < (p.drop ? WALK_R_DROP : WALK_R)) {
           this.take(p.id);
           continue;
         }
-        if (p.item === CHESTNUT && this.core.room(p.item) > 0 &&
+        if (p.item === CHESTNUT &&
             ctx.state.state.flags[CHESTNUT_PICKUP_HINT] && this.promptFor !== p.id) continue;
         if (d < PICKUP_REACH && (!near || d < near.d)) near = { p, d };
       }
@@ -433,14 +433,12 @@ class Progression {
     const want = near?.p.id ?? null;
     if (want !== this.promptFor) {
       if (want && (!shownText || ours)) {
-        // a full stack cannot take more: say so instead of offering E
-        const full = this.core.room(near!.p.item) <= 0;
         // the prompt names the action (playtest 2026-11-19): "E  Messstab nehmen"
-        const walking = !full && near!.p.item === CHESTNUT;
+        const walking = near!.p.item === CHESTNUT;
         if (walking) ctx.state.mutable.flags[CHESTNUT_PICKUP_HINT] = true;
         this.promptText = walking ? 'Kastanie: Lauf einfach drüber.'
-          : full ? `${this.name(near!.p.item)}: voll` : `${this.name(near!.p.item)} ${this.verb(near!.p.item)}`;
-        hud.prompt(full || walking ? null : this.key('listen'), this.promptText, 'progression');
+          : `${this.name(near!.p.item)} ${this.verb(near!.p.item)}`;
+        hud.prompt(walking ? null : this.key('listen'), this.promptText, 'progression');
         this.promptFor = want;
       } else if (!want) {
         hud.prompt(null, undefined, 'progression');

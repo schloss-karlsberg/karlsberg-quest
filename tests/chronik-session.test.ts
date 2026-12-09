@@ -850,3 +850,21 @@ it('opens the Bodenbrett candle page after an explicit examine even with earlier
   expect(state.state.inventory.clues).toContain(id);
   expect(ctx.ui.cards.modal).toHaveBeenCalledExactlyOnceWith(`clue:${id}`, expect.any(Function), expect.any(Function));
 });
+
+it('answers one blocked press at the Fuhrleute with the lantern instruction while facing away', () => {
+  const { ctx, state, pressed, prompt } = setup();
+  const clue = ctx.content.clues.get('clue.k4.karren')!;
+  const feedback = vi.fn();
+  ctx.ui.feedback = feedback;
+  ctx.era.set('1796');
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_2' };
+  ctx.player.position.set(clue.where.x, 0, clue.where.z - 1);
+  ctx.player.yaw = 0;
+  ctx.player.stats.lanternLit = true;
+  chronik.update(1 / 60, ctx);
+  expect(prompt).toHaveBeenLastCalledWith('L', 'chronik.prompt.light', 'chronik');
+  pressed.mockImplementationOnce((action) => action === 'listen');
+  for (let frame = 0; frame < 60; frame++) chronik.update(1 / 60, ctx);
+  expect(feedback).toHaveBeenCalledExactlyOnceWith('chronik.prompt.light');
+  expect(state.state.inventory.clues).not.toContain(clue.id);
+});

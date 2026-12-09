@@ -8,6 +8,7 @@ import { explorationSession } from './exploration-fixture';
 
 const setXp = vi.fn();
 const feed = vi.fn();
+const prompt = vi.fn();
 vi.mock('../src/systems/progression/hud', () => ({
   ProgressionHud: class {
     clearFloats() {}
@@ -49,7 +50,7 @@ function boot() {
     camera: new PerspectiveCamera(), renderer: { domElement: { clientHeight: 720 } },
     world: { heightAt: () => 0 }, player, cinematic, storySpeech: speech,
     settings: { state: {} }, input: { wasPressed: () => false }, pause,
-    ui: { modals, layer: element, hud: { promptOwner: () => null, prompt: vi.fn() }, cards: { release: vi.fn() } },
+    ui: { modals, layer: element, hud: { promptOwner: () => null, promptFree: () => true, prompt }, cards: { release: vi.fn() } },
     audio: {},
   } as unknown as GameContext;
   progression.init(ctx);
@@ -129,4 +130,14 @@ it('still uses a consumable explicitly from the gear page during Pause', () => {
   expect(hooks.use()).toBe(false);
   expect(gearUse(balm)).toBe(true);
   expect(hooks.state().inventory[balm]).toBe(1);
+});
+
+it('leaves room for an interaction prompt when palace oil and smelling salts are full', () => {
+  const { state, hooks } = boot();
+  for (const [index, [item, cap]] of Object.entries([['item.lampenoel', 5], ['item.riechsalz', 5]] as const)) {
+    state.mutable.systems.progression!.inventory[item] = cap;
+    hooks.place(`palace-${index}`, item, 0.1, 0, 'today');
+  }
+  progression.update(1 / 60);
+  expect(prompt).not.toHaveBeenCalled();
 });
