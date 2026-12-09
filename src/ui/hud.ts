@@ -33,6 +33,16 @@ export function trackerHeight(vitalsTop: number, headerTop: number, zoom: number
   return Math.max(0, Math.floor((vitalsTop - ZONE_GAP - headerTop) / zoom));
 }
 
+/** Fold secondary details before reserving the column for the active instruction. */
+export function fitTrackerColumn(column: Pick<HTMLElement, 'classList' | 'clientHeight' | 'scrollHeight'>): void {
+  column.classList.remove('kq-tl-tight', 'kq-tl-priority', 'kq-tl-lead-only', 'kq-tl-clipped');
+  const overflows = () => column.scrollHeight > column.clientHeight + 1;
+  if (overflows()) column.classList.add('kq-tl-tight');
+  if (overflows()) column.classList.add('kq-tl-priority');
+  if (overflows()) column.classList.add('kq-tl-lead-only');
+  column.classList.toggle('kq-tl-clipped', overflows());
+}
+
 /** Retire a status immediately for reduced motion, or give it a short opacity fade. */
 export function retireNotice(el: HTMLElement): void {
   if (el.hidden || document.documentElement.hasAttribute('data-kq-reduced-motion')) {
@@ -274,7 +284,7 @@ export class Hud {
       feed: h('div.kq-dock.kq-dock-feed', { 'data-testid': 'hud-feed' }),
     };
     // the top-left column (era, objective, quest tracker) must end above the vitals dock: its
-    // limit follows the dock's top edge, and a clipped column fades out at the bottom
+    // limit follows the dock's top edge, with the active instruction kept ahead of other details
     if (typeof ResizeObserver === 'function' && typeof window !== 'undefined') {
       let queued = false;
       const fit = () => {
@@ -289,7 +299,7 @@ export class Hud {
         // zones (round 6, docs/ACTION-RPG.md §10): the top-left column ends a gap above the
         // bottom-left zone (vitals, Bannlicht, abilities, level, quick slot — and the oil gauge
         // under them); too little room → the tracker goes compact (titles and the next goal),
-        // only then is the column cut, with a fade
+        // with the era label also yielding if the instruction needs its space
         const top = this.bottomLeftTop();
         // the phone dialogue card ends above this zone too (touch.css reads --kq-bl-top)
         document.documentElement.style.setProperty('--kq-bl-top', `${Math.round(top)}px`);
@@ -304,9 +314,7 @@ export class Hud {
         const tlTop = this.tl.getBoundingClientRect().top || 12;
         const zoom = parseFloat(getComputedStyle(this.el).zoom) || 1;
         this.tl.style.maxHeight = `${trackerHeight(top, tlTop, zoom)}px`;
-        this.tl.classList.remove('kq-tl-tight');
-        if (this.tl.scrollHeight > this.tl.clientHeight + 1) this.tl.classList.add('kq-tl-tight');
-        this.tl.classList.toggle('kq-tl-clipped', this.tl.scrollHeight > this.tl.clientHeight + 1);
+        fitTrackerColumn(this.tl);
         this.afterFit?.();
       };
       this.fit = fit;

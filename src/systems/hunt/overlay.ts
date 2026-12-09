@@ -79,27 +79,26 @@ const COMPACT_ARROW_BLOCKERS = [
   '.kq-dock-vitals', '.kqq-tracker', '.kq-subtitles .line', '.kq-toasts > .kq-notice',
   '.kq-hunt-meter', '.kq-prompt.show', '.kqs-dlg.kqs-show', '.kq-minimap', '.kq-compass', '.kqs-bussole.kqs-show',
   // touch: the action buttons (a sound marker over Bannlicht hid the button, round 22 review)
-  '.kq-touch .kq-t-btn',
+  '.kq-touch .kq-t-btn', '.kq-t-stick-ghost', '.kq-dock-feed > * > *', '.kqs-wait',
 ].join(', ');
 type ArrowBlocker = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
-const ARROW_SIDE = 35;
 const ARROW_ABOVE = 34;
 const ARROW_BELOW = 48;
 
-function compactArrowPosition(x: number, y: number, width: number, height: number, blockers: readonly ArrowBlocker[]): { x: number; y: number } {
+function compactArrowPosition(x: number, y: number, width: number, height: number, side: number, blockers: readonly ArrowBlocker[]): { x: number; y: number } {
   // Reserve the rotated icon, its label and a four-pixel gap around both.
-  const xs = [x, ARROW_SIDE, width - ARROW_SIDE, ...blockers.flatMap((box) => [box.left - ARROW_SIDE, box.right + ARROW_SIDE])];
+  const xs = [x, side, width - side, ...blockers.flatMap((box) => [box.left - side, box.right + side])];
   const ys = [y, ARROW_ABOVE, height - ARROW_BELOW, ...blockers.flatMap((box) => [box.top - ARROW_BELOW, box.bottom + ARROW_ABOVE])];
   let nearest = { x, y };
   let area = Infinity;
   let distance = Infinity;
   for (const px of xs) for (const py of ys) {
-    if (px < ARROW_SIDE || px > width - ARROW_SIDE || py < ARROW_ABOVE || py > height - ARROW_BELOW) continue;
+    if (px < side || px > width - side || py < ARROW_ABOVE || py > height - ARROW_BELOW) continue;
     // Prefer the original edge. If it is full, a cue can use the other edge and keep its bearing.
     const otherEdge = (px < width / 2) !== (x < width / 2);
     const cost = Math.hypot(1.3 * (px - x), py - y) + (otherEdge ? width : 0);
     const overlap = blockers.reduce((sum, box) => sum +
-      Math.max(0, Math.min(px + ARROW_SIDE, box.right) - Math.max(px - ARROW_SIDE, box.left)) *
+      Math.max(0, Math.min(px + side, box.right) - Math.max(px - side, box.left)) *
       Math.max(0, Math.min(py + ARROW_BELOW, box.bottom) - Math.max(py - ARROW_ABOVE, box.top)), 0);
     if (overlap > area || (overlap === area && cost >= distance)) continue;
     area = overlap;
@@ -117,7 +116,6 @@ export class HuntOverlay {
   private readonly caughtSub: HTMLElement;
   private readonly caughtRule: HTMLElement;
   private readonly arrows: Arrow[] = [];
-  private compact = false;
   private blockerPollAt = 0;
   private blockerWidth = 0;
   private blockerHeight = 0;
@@ -271,7 +269,7 @@ export class HuntOverlay {
     const now = performance.now();
     if (!resized && now < this.blockerPollAt) return false;
     this.blockerPollAt = now + 250;
-    const visible = [...document.querySelectorAll(COMPACT_ARROW_BLOCKERS)].filter((el) => el.checkVisibility());
+    const visible = [...(document.querySelectorAll?.(COMPACT_ARROW_BLOCKERS) ?? [])].filter((el) => el.checkVisibility?.());
     const changed = visible.length !== this.blockerNodes.length || visible.some((el, i) => el !== this.blockerNodes[i]);
     if (changed) {
       this.blockerResize?.disconnect();
@@ -312,16 +310,13 @@ export class HuntOverlay {
     }
     const w = window.innerWidth;
     const h = window.innerHeight;
-    // Touch places its markers around the buttons at every size; a keyboard only on short screens.
-    const compact = document.documentElement?.hasAttribute('data-kq-touch') || (w <= 700 && h <= 430);
-    const layoutChanged = compact !== this.compact;
-    this.compact = compact;
-    const active = compact && o.showArrows ? this.arrows.filter((a) => a.life > dt) : [];
+    const side = document.documentElement?.hasAttribute('data-kq-touch') || (w <= 700 && h <= 430) ? 36 : 64;
+    const active = o.showArrows ? this.arrows.filter((a) => a.life > dt) : [];
     const countChanged = active.length !== this.compactArrowCount;
     if (countChanged && !this.compactArrowCount) this.blockerPollAt = 0;
     this.compactArrowCount = active.length;
     const blockersChanged = active.length > 0 && this.updateBlockers(w, h);
-    const blockers = active.length && (blockersChanged || countChanged || layoutChanged ||
+    const blockers = active.length && (blockersChanged || countChanged ||
       active.some((a) => a.width !== w || a.height !== h)) ? [...this.blockerBoxes] : null;
     for (const a of this.arrows) {
       if (a.life <= dt || !o.showArrows) {
@@ -330,17 +325,17 @@ export class HuntOverlay {
         continue;
       }
       a.life -= dt;
-      if (a.width !== w || a.height !== h || layoutChanged || blockers) {
+      if (a.width !== w || a.height !== h || blockers) {
         a.width = w;
         a.height = h;
         const r = (a.angle * Math.PI) / 180;
         const x = w / 2 + Math.sin(r) * w * 0.4;
         const y = h / 2 - Math.cos(r) * h * 0.36;
-        const position = blockers ? compactArrowPosition(x, y, w, h, blockers) : { x, y };
+        const position = blockers ? compactArrowPosition(x, y, w, h, side, blockers) : { x, y };
         a.el.style.left = `${position.x.toFixed(1)}px`;
         a.el.style.top = `${position.y.toFixed(1)}px`;
         // Keep the next indication from sharing the slot already occupied by this icon and label.
-        blockers?.push({ left: position.x - 32, right: position.x + 32, top: position.y - 32, bottom: position.y + 48 });
+        blockers?.push({ left: position.x - side, right: position.x + side, top: position.y - ARROW_ABOVE, bottom: position.y + ARROW_BELOW });
         if (a.svg) a.svg.style.transform = `rotate(${a.angle.toFixed(1)}deg)`;
       }
       setArrowOpacity(a, Math.max(0, Math.min(1, (a.life / a.ttl) * 2)));

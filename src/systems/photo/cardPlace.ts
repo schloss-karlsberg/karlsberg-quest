@@ -24,7 +24,7 @@ export interface CardPlace {
 }
 
 /** Card sizes tried in turn. */
-export const CARD_SCALES = [1, 0.85, 0.72] as const;
+export const CARD_SCALES = [1, 0.85, 0.72, 0.64] as const;
 /** Gap to the screen edge and to anything else on screen, px. */
 export const CARD_GAP = 8;
 const STEP = 4;

@@ -9,6 +9,7 @@
  */
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { h, svg } from './dom';
+import { clearsHudPanel, placeWorldLabel, visibleHudRects, worldLabelPanels } from './worldLabelPanels';
 
 export interface WaymarkSpec {
   x: number;
@@ -36,6 +37,15 @@ const ICON: Record<WaymarkSpec['kind'], string> = {
 };
 
 const ARROW = '<svg viewBox="0 0 24 24"><path d="M5 12h12M12 6l6 6-6 6" /></svg>';
+
+const WAYMARK_PANELS = [
+  // The compact consumable row can make the vital panels wider than their dock.
+  '.kq-dock-vitals > *', '.kq-dock-feed > * > *', '.kq-minimap', '.kq-touch .kq-t-btn',
+  '.kqq-tq-title', '.kqq-to', '.kq-fx-gauge:not(.off)', '.kq-subtitles .line',
+  '.kq-prompt.show', '.kqs-bussole.kqs-show', '.kq-hunt-arrow > :is(svg, span)',
+].join(', ');
+/** Furthest a mark moves to clear a panel (CSS px); beyond it the mark hides until the way is clear. */
+const WAYMARK_MAX_SHIFT = 160;
 
 const _v = new Vector3();
 const _f = new Vector3();
@@ -68,6 +78,46 @@ export class Waymark {
 
   private rects: DOMRect[] = [];
   private rectsAt = 0;
+  private chipRects: DOMRect[] = [];
+  private panelRects: DOMRect[] = [];
+  private panelsAt = -Infinity;
+  private frameAt = -Infinity;
+  private panelsW = 0;
+  private panelsH = 0;
+  private box: { dx: number; dy: number; w: number; h: number; zoom: number } | null = null;
+  private boxKey = '';
+
+  private hudWatch: MutationObserver | null = null;
+  private panelsDirty = false;
+
+  /** A HUD element shown, hidden or restyled by class marks the cached panels stale (not per frame). */
+  private watchHud(): void {
+    if (this.hudWatch || typeof MutationObserver !== 'function' || typeof document === 'undefined' || !document.body) return;
+    this.hudWatch = new MutationObserver((records) => {
+      if (records.some((r) => !this.el.contains(r.target))) this.panelsDirty = true;
+    });
+    this.hudWatch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  }
+
+  /** Chips and HUD panels the mark keeps clear of, re-measured four times a second or on resize. */
+  private labelPanels(): { chips: DOMRect[]; panels: DOMRect[]; fresh: boolean } {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    // Frames on request (and a returning tab) arrive far apart: measure again after any long gap.
+    this.watchHud();
+    const fresh = this.panelsDirty || now - this.panelsAt >= 250 || now - this.frameAt > 100 ||
+      window.innerWidth !== this.panelsW || window.innerHeight !== this.panelsH;
+    this.frameAt = now;
+    if (fresh) {
+      this.panelsDirty = false;
+      this.panelsAt = now;
+      this.panelsW = window.innerWidth;
+      this.panelsH = window.innerHeight;
+      // The quest acceptance banner is a few seconds' stamp: the mark waits while it shows.
+      this.chipRects = worldLabelPanels('.kqq-banner');
+      this.panelRects = [...this.chipRects, ...visibleHudRects(WAYMARK_PANELS)];
+    }
+    return { chips: this.chipRects, panels: this.panelRects, fresh };
+  }
 
   /** HUD panels the mark keeps out of (re-measured twice a second). */
   private safeRects(width: number): DOMRect[] {
@@ -102,6 +152,7 @@ export class Waymark {
     const s = this.spec;
     this.el.classList.toggle('kq-wm-bar-priority', !!s?.combatEnemy && enemyBarVisible?.(s.combatEnemy) === true);
     let want = 0;
+    let obstructed = false;
     if (s && width > 0) {
       const d = Math.hypot(s.x - px, s.z - pz);
       // inside the zone it is gone; close by it fades in again as you leave
@@ -164,9 +215,47 @@ export class Waymark {
         this.lastText = text;
         this.distEl.textContent = text;
       }
+      if ((want > 0 || this.alpha > 0.01) && typeof this.el.getBoundingClientRect === 'function') {
+        const { chips, panels, fresh } = this.labelPanels();
+        // Measure the mark's own box only when its content or layout changes, or with the panels.
+        const key = `${onScreen}|${looking}|${text}|${s.label}|${s.main}|${s.kind}|${this.el.className}`;
+        if (fresh || key !== this.boxKey || !this.box) {
+          this.boxKey = key;
+          const parts = [this.icon, this.arrow, this.distEl, this.labelEl]
+            .map((part) => part.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+          const zoom = Number(getComputedStyle(this.el.closest('.kq-hud') ?? this.el).zoom) || 1;
+          this.box = parts.length ? {
+            dx: Math.min(...parts.map((r) => r.left)) - sx * zoom,
+            dy: Math.min(...parts.map((r) => r.top)) - sy * zoom,
+            w: Math.max(...parts.map((r) => r.right)) - Math.min(...parts.map((r) => r.left)),
+            h: Math.max(...parts.map((r) => r.bottom)) - Math.min(...parts.map((r) => r.top)),
+            zoom,
+          } : null;
+        }
+        const box = this.box;
+        if (box) {
+          const left = sx * box.zoom + box.dx;
+          const top = sy * box.zoom + box.dy;
+          const { w, h } = box;
+          obstructed = chips.some((panel) => !clearsHudPanel(left, top, w, h, panel));
+          // During a resize the canvas can still have its previous dimensions.
+          const viewportWidth = Math.min(width, window.innerWidth);
+          const viewportHeight = Math.min(height, window.innerHeight);
+          if (!obstructed && (left < 0 || top < 0 || left + w > viewportWidth || top + h > viewportHeight ||
+              panels.some((p) => !clearsHudPanel(left, top, w, h, p)))) {
+            const place = placeWorldLabel(left, top, w, h, viewportWidth, viewportHeight, panels);
+            // Stay near the target: a mark that would have to jump across the screen waits instead.
+            const near = place && Math.hypot(place.x - left, place.y - top) <= WAYMARK_MAX_SHIFT;
+            if (place && near) {
+              this.el.style.transform = `translate(${(sx + (place.x - left) / box.zoom).toFixed(1)}px, ${(sy + (place.y - top) / box.zoom).toFixed(1)}px)`;
+            }
+            obstructed = !near;
+          }
+        }
+      }
     }
     this.alpha += (want - this.alpha) * Math.min(1, dt * 6);
     this.el.style.opacity = this.alpha.toFixed(3);
-    this.el.style.visibility = this.alpha < 0.01 ? 'hidden' : '';
+    this.el.style.visibility = !s || obstructed || this.alpha < 0.01 ? 'hidden' : '';
   }
 }

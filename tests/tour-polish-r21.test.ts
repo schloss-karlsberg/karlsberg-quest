@@ -439,6 +439,14 @@ describe('the photo result card moves out of the way at 842 × 596 (R21-7)', () 
     left: at.left, top: at.top, right: at.left + (from.right - from.left) * at.scale, bottom: at.top + (from.bottom - from.top) * at.scale,
   });
 
+  it('moves a result away from a caption crossing its left edge', () => {
+    const card = { left: 426, top: 174, right: 666, bottom: 414 };
+    const caption = { left: 344, top: 295, right: 498, bottom: 334 };
+    const at = placePhotoCard(card, [caption], { left: 0, top: 0, right: 842, bottom: 596 })!;
+    expect(at).toBeTruthy();
+    expect(at.left >= caption.right + CARD_GAP || at.top + 240 * at.scale <= caption.top - CARD_GAP).toBe(true);
+  });
+
   it('stays where CSS put it while nothing covers it', () => {
     expect(placePhotoCard(card, [minimapDesk, vitals], view)).toBeNull();
   });
