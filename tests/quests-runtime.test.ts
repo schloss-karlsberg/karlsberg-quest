@@ -450,6 +450,33 @@ describe('actionable quest markers', () => {
     expect(hud.waymark.set.mock.lastCall?.[0]).toBeNull();
   });
 
+  it('names a side quest’s last step in another era instead of leaving a blank row', () => {
+    const { state, era, events } = setup();
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('document', { querySelector: () => null });
+    const tracker = vi.spyOn(Tracker.prototype, 'render');
+    const story = createStorySlice();
+    story.chapter = 'k4';
+    story.beat = 'k4_8';
+    state.mutable.systems.story = story;
+    const slice = state.slice('quests', createQuestSlice);
+    const id = 'q.k4.zeichen';
+    const row = () => tracker.mock.lastCall?.[0].find((quest) => quest.id === id);
+    const open = () => row()?.objectives.filter((o) => !o.done).map((o) => o.text) ?? [];
+    era.current = '1796';
+    slice.tracked = [id];
+    slice.quests[id] = { state: 'active', counts: { eins: 1, zwei: 1, krumen: 9 }, t: 0 };
+    events.emit('objective:set', { text: null });
+    quests.frame(0.11);
+    // stone 3 is still open in 1796: the present-day stone waits out of sight
+    expect(open()).toEqual([expect.stringContaining('Stein 3')]);
+    slice.quests[id]!.counts.drei = 1;
+    events.emit('objective:set', { text: null });
+    quests.frame(0.11);
+    // only the present-day stone is left: the row says so in 1796 too
+    expect(open()).toEqual(['Den Karlsberger Hof heute von der Straße aus betrachten']);
+  });
+
   it('keeps already read objectives out of the July leads', () => {
     const { state, era, events, hud } = setup();
     vi.stubGlobal('window', {});

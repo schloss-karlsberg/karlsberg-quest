@@ -967,6 +967,10 @@ class QuestRuntime {
       const ready = st === 'ready';
       const ti = turninOf(q);
       const who = typeof ti === 'object' ? this.ctx.content.speakers.get('npc' in ti ? ti.npc : ti.voice)?.name_de ?? t('common.unknownPerson') : null;
+      // A side quest's step in another era stays hidden while something here is still open. When it
+      // is the only step left, it is shown (round 26: Gräben sat on a blank tracker row in 1796).
+      const thisEra = (o: QuestDefIn['objectives'][number]) => q.kind === 'main' || !o.where?.era || o.where.era === this.ctx.era.current;
+      const openHere = q.objectives.some((o) => thisEra(o) && this.book.objectiveActive(q, o) && !this.book.objectiveDone(q, o) && !(o.optional && o.noMarker));
       list.push({
         id,
         title: q.title_de,
@@ -977,14 +981,14 @@ class QuestRuntime {
         // (open required steps before open bonus rows: `requiredFirst`)
         objectives: requiredFirst(q.objectives
           .filter((o) => this.book.objectiveActive(q, o) && !(o.hidden && this.book.objectiveDone(q, o)))
-          .filter((o) => !(o.optional && o.noMarker) && !this.clueAlreadyKnown(o) &&
-            (q.kind === 'main' || !o.where?.era || o.where.era === this.ctx.era.current))
+          .filter((o) => !(o.optional && o.noMarker) && !this.clueAlreadyKnown(o) && (thisEra(o) || !openHere))
           .filter((o) => q.id !== 'q.k1.kleider' || this.lead?.quest !== q || this.lead.obj?.id !== 'zettel' || o.id === 'zettel')
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
             const scripted = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '');
             let text = scripted ? this.rawLead!.label : o.text_de;
+            if (!thisEra(o) && o.where?.era === 'today' && !/heute/i.test(text)) text = `Heute: ${text}`;
             let bannFirst: string | undefined;
             let bannCompact: string | undefined;
             if (!scripted && o.type === 'kill' && !this.book.objectiveDone(q, o)) {
