@@ -233,6 +233,10 @@ export function isAttached(id: string): boolean {
 
 // ---- the system ------------------------------------------------------------------------------
 
+export function openingPhotoZoom(chapter: string | null, beat: string | null): 1 | 2 {
+  return chapter === 'tour' && beat === 't10' ? 2 : 1;
+}
+
 /** Actions the phone takes over while it is up (their keys are the shutter / put-away). */
 const MUTED: Action[] = ['attack', 'interact', 'bannlicht', 'lockOn', 'dodge', 'skill1', 'skill2', 'skill3', 'quickUse', 'throw', 'measure', 'listen', 'shift', 'xray', 'plans', 'pause'];
 const THUMB_W = 480;
@@ -603,7 +607,8 @@ class Photo {
     this.lensUp = true;
     this.raise.open(cut);
     if (instant) this.raise.snapOpen(true);
-    this.setZoom(reversing ? this.zoomK : 1);
+    const story = this.ctx.state.state.systems.story;
+    this.setZoom(reversing ? this.zoomK : openingPhotoZoom(story?.chapter ?? null, story?.beat ?? null));
     const key = actionLabel({ touchMode: false, bindings: this.ctx.input.bindings }, 'listen', 0, 'KeyE');
     this.keyboardHint.textContent = t('photo.hint', { key });
     for (const a of MUTED) this.ctx.input.muted.add(a);
@@ -872,7 +877,7 @@ class Photo {
     const tip = shotTip(r, (id) => {
       const d = core.targets.get(id);
       return d && Math.max(d.maxDist, d.fallbackDist ?? 0);
-    });
+    }, this.zoomK);
     if (!tip) return;
     this.card.append(h('div.kq-photo-tip', { 'data-testid': 'photo-card-tip' }, tip));
     window.clearTimeout(this.cardTimer);

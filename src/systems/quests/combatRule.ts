@@ -11,13 +11,16 @@ import { enemyDef } from '../../rpg/enemies';
  * row may shorten to its target („Irrlichter bannen“); rows that differ only by place („Das
  * erste/zweite Licht am Hang …“) keep their words.
  */
-export function combatRow(text: string, enemy: string | undefined, control: string, alone = false, authored = true): { text: string; bannFirst?: string } {
-  const needsBann = enemy === 'schuldbuch' || (!!enemy && !!enemyDef(enemy)?.needsBann);
+export function combatRow(text: string, enemy: string | undefined, control: string, alone = false, authored = true): { text: string; bannFirst?: string; bannCompact?: string } {
+  const needsBann = !!enemy && !!enemyDef(enemy)?.needsBann;
   const namesBann = /Bannlicht/i.test(text);
+  if (enemy === 'schuldbuch') {
+    const goal = alone && authored ? t('quest.combat.schuldbuchGoal') : text;
+    return namesBann ? { text } : { text: goal, bannFirst: t('quest.combat.schuldbuch', { control }), bannCompact: t('quest.combat.schuldbuchCompact') };
+  }
   if (needsBann) {
     if (namesBann) return { text };
-    const short = alone && authored && (enemy === 'schuldbuch' || enemy === 'irrlicht')
-      ? t(enemy === 'schuldbuch' ? 'quest.combat.schuldbuchGoal' : 'quest.combat.irrlichtGoal') : text;
+    const short = alone && authored && enemy === 'irrlicht' ? t('quest.combat.irrlichtGoal') : text;
     return { text: short, bannFirst: t('quest.combat.bannFirst', { control }) };
   }
   const rule = enemy === 'pikeur' && !namesBann ? t('quest.combat.pikeur', { control })

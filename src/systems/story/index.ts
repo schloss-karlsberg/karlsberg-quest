@@ -477,6 +477,7 @@ class StoryRuntime {
         const line = story.presenter.current;
         return !!line && line.priority !== 'low';
       },
+      get payoutReady() { return story.presenter.payoutReady; },
       get currentId() { return story.presenter.current?.id; },
       get reading() { return this.active && story.presenter.reading; },
       get holdsBarks() { return story.holdsBarks(); },
@@ -1032,7 +1033,7 @@ class StoryRuntime {
   }
 
   private persistAfterReading(beat: string | null | undefined): boolean {
-    return beat === 't18' || beat === 'k2_12' || beat === 'k2_13';
+    return beat === 't18' || beat === 'k1_0c' || beat === 'k1_17' || beat === 'k2_12' || beat === 'k2_13';
   }
 
   /** The text a say action would speak now, or null if it stays silent (said once, variants used up). */
@@ -1194,7 +1195,7 @@ class StoryRuntime {
           // a running joke: count how often it was told
           s.sayCount = { ...(s.sayCount ?? {}), [a.id]: (s.sayCount?.[a.id] ?? 0) + 1 };
         } else if (id && !(this.persistAfterReading(this.scope?.beat) && a.wait) && !s.said.includes(id)) s.said.push(id);
-        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat, turninQuest: a.turninQuest, awaited: a.wait === true && id !== undefined ? true : undefined });
+        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, priority: a.routine ? 'low' : undefined, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat, turninQuest: a.turninQuest, awaited: a.wait === true && id !== undefined ? true : undefined });
         return;
       }
       case 'objective': {
@@ -1814,7 +1815,8 @@ class StoryRuntime {
       aside: line?.aside,
       optional,
       // Plot dialogue without a place or an explicit expiry can be heard while walking on.
-      required: !optional && !where && !expired,
+      required: !optional && !where && !expired && !p.windup,
+      windup: p.windup,
       awaited: p.awaited,
       deferStart: p.afterClueCard !== undefined || line?.trigger.event === 'clue:found',
       afterClueCard: p.afterClueCard,
@@ -1825,8 +1827,8 @@ class StoryRuntime {
       beat: stones || p.keep ? null : sc ? sc.beat : this.slice.beat,
       completesBeat: stones || undefined,
       where,
-      priority: p.interrupt ? 'now' : p.priority ?? (low ? 'low' : 'normal'),
-      interrupt: p.interrupt,
+      priority: bark ? 'low' : p.interrupt ? 'now' : p.priority ?? (low ? 'low' : 'normal'),
+      interrupt: p.interrupt && !optional,
       repeatable: p.repeatable,
       authored: !!sc && !bark,
       group: sc?.dialogueGroup ?? ++this.lineGroup,

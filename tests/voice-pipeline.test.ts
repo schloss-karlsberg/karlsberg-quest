@@ -172,7 +172,10 @@ describe('real content', () => {
   it('ids are unique; inline story lines and quest lines are included; test chapters are excluded', () => {
     expect(byId.size).toBe(lines.length);
     expect(byId.get('marlene.t.cameo')?.source).toBe('story');
-    expect(byId.get('quest.q.k1.ankunft.offer.0')?.speaker).toBe('laub');
+    expect(byId.get('quest.q.k1.brief.offer.0')?.speaker).toBe('laub');
+    for (const id of ['laub.k1.brief', 'laub.k1.erlaubnis', 'laub.k1.musterung']) {
+      expect(byId.get(id)?.speaker).toBe('laub');
+    }
     expect([...byId.keys()].some((id) => id.startsWith('test.'))).toBe(false);
   });
   it('the committed priority starts with Laub’s tour lines at the Quelle', () => {

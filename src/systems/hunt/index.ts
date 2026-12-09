@@ -989,6 +989,7 @@ class Hunt {
       visibility: pl.stats.visibility,
       lanternLit: pl.stats.lanternLit,
       speed: pl.stats.speed,
+      knockedBack: pl.knockedBack,
       flying: pl.flying,
       dodging: this.ctx.combatDodgeInvulnerable?.() ?? false,
     };

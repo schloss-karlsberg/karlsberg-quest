@@ -84,12 +84,14 @@ export function subtitlesCoverToast(touch: boolean, viewportH: number, subtitleL
   return touch && viewportH <= SHORT_LAYOUT_MAX_H && subtitleLines > 0;
 }
 
-export type NoticeKind = 'routine' | 'instruction' | 'award' | 'pickup' | 'receipt';
+export type NoticeKind = 'routine' | 'instruction' | 'award' | 'pickup' | 'receipt' | 'acknowledgement';
 const routineNotice = (kind: NoticeKind) => kind === 'routine' || kind === 'instruction';
 
 const RECEIPT_DIALOGUE_WAIT = 3;
 const RECEIPT_MAX_AGE = 20;
-const priorityToast = (toast: Toast | undefined | null) => toast?.kind === 'pickup' || toast?.kind === 'receipt';
+const acknowledgement = (toast: Toast | undefined | null) => toast?.kind === 'acknowledgement';
+const receipt = (toast: Toast | undefined | null) => toast?.kind === 'receipt' || acknowledgement(toast);
+const priorityToast = (toast: Toast | undefined | null) => toast?.kind === 'pickup' || receipt(toast);
 
 interface Toast {
   text: string;
@@ -352,10 +354,13 @@ export class CardDirector {
     // whichever asked first after a fight's hold used to win (round twenty, R20-3).
     const levelFirst = token === 'skill' && this.levelAskedAt >= 0 && this.clock - this.levelAskedAt <= PRIORITY_ASK_S;
     const reward = token === 'reward';
+    // Give a pickup or inspection its immediate receipt before starting a new payout.
+    const acknowledgementFirst = reward && (this.toastVisible && acknowledgement(this.toast) ||
+      !this.toast && acknowledgement(this.toasts[0]) && !this.rewardScreenHeld && !this.toastHold?.());
     // A queued page that cannot open during ordinary combat leaves the payout lane free.
     const pageFirst = (!reward || !this.busy) && this.nextModal();
     const rewardFirst = token === 'level' && !!this.rewardWaiting?.();
-    if (this.gap > 0 || (reward ? this.rewardScreenHeld : this.keptBack) || pageFirst || levelFirst || rewardFirst) {
+    if (this.gap > 0 || (reward ? this.rewardScreenHeld : this.keptBack) || pageFirst || levelFirst || rewardFirst || acknowledgementFirst) {
       if (priority) this.askedAt = this.clock;
       return false;
     }
@@ -406,7 +411,7 @@ export class CardDirector {
         this.holdToastView(true);
         this.closeToast();
       }
-      const firstNonPickup = this.toasts.findIndex((toast) => !priorityToast(toast));
+      const firstNonPickup = this.toasts.findIndex((toast) => acknowledgement(notice) ? !acknowledgement(toast) : !priorityToast(toast));
       this.toasts.splice(firstNonPickup < 0 ? this.toasts.length : firstNonPickup, 0, notice);
     } else this.toasts.push(notice);
     if (this.toasts.length > 6) {
@@ -432,7 +437,7 @@ export class CardDirector {
   private pruneToasts(): void {
     for (let i = this.toasts.length - 1; i >= 0; i--) {
       const toast = this.toasts[i]!;
-      if (toast.valid?.() === false || (toast.kind === 'receipt' && this.clock - toast.queuedAt >= RECEIPT_MAX_AGE)) {
+      if (toast.valid?.() === false || (receipt(toast) && this.clock - toast.queuedAt >= RECEIPT_MAX_AGE)) {
         this.toasts.splice(i, 1);
       }
     }
@@ -468,12 +473,12 @@ export class CardDirector {
     // On a short touch layout the right column below the skills holds crouch, prone and the Aktion
     // pill, so a receipt keeps the notice dock and waits there while subtitles fill the band. The
     // wait does not age it: it shows in the next gap instead of being dropped (review of TASK-240).
-    if (next?.kind === 'receipt' && subtitlesCover && !this.toast) {
-      for (const toast of this.toasts) if (toast.kind === 'receipt') toast.queuedAt += dt;
+    if (receipt(next) && subtitlesCover && !this.toast) {
+      for (const toast of this.toasts) if (receipt(toast)) toast.queuedAt += dt;
     }
-    const priorityHeld = this.owner === 'reward' || (next?.kind === 'receipt'
+    const priorityHeld = this.owner === 'reward' || (receipt(next)
       ? this.screenCovered || this.holds.size > 0 || (this.hud.receiptBlocked ?? this.hud.inAction) || (subtitlesCover && !this.toast) ||
-        (!this.toast && this.dialogueHeld && this.clock - next.queuedAt < RECEIPT_DIALOGUE_WAIT)
+        (!this.toast && !acknowledgement(next) && this.dialogueHeld && this.clock - next!.queuedAt < RECEIPT_DIALOGUE_WAIT)
       : this.hardHeld);
     if (!this.toast) {
       if (suspended) return;
@@ -486,7 +491,7 @@ export class CardDirector {
         else {
           // An interrupted notice has already validated and resolved its text once.
           this.toast.onShow = () => text;
-          if (this.toast.kind === 'receipt') this.hud.showToast(text, 'receipt');
+          if (receipt(this.toast)) this.hud.showToast(text, 'receipt');
           else this.hud.showToast(text);
           this.toastVisible = true;
         }

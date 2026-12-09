@@ -16,6 +16,18 @@ export async function drawOnce(page: Page): Promise<void> {
   await page.evaluate(() => window.kq!.screenshotReady(1));
 }
 
+/** Dismiss outgoing radio before a layout fixture supplies its own caption. */
+export async function dismissRadio(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const story = window.kq!.story!;
+    const skip = document.querySelector<HTMLButtonElement>('.kqs-skip')!;
+    for (let i = 0; i < 20 && story.state().dialogue; i++) {
+      story.finishTyping();
+      skip.click();
+    }
+  });
+}
+
 /** A fresh context per test, with the same presentation-only setup on reload. */
 export const logicTest = base.extend({
   page: async ({ page }, use) => {

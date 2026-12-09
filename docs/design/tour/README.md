@@ -137,7 +137,13 @@ fail state) stands.
   („[Die Ricke horcht auf]“): a photo in that time is the one Gerold praises with „Sie hat dich
   angesehen.“ One that hits a deer sends both running („Und weg.“). A toast says so once, when the
   player stalks the deer with a chestnut in the pack.
-- At 1× the pair is still small in a wide picture.
+- At the deer stop the phone opens at 2×, so the pair can earn two stars from the marked spot
+  just outside the doe's 20 m flee distance. The approach cue stays visible if the visitor pauses and stands again. The arrow clears as the visitor moves past the spot
+  towards the deer. The objective stays in the tracker, and a distant successful shot can suggest
+  moving closer while crouched for a third star.
+
+The first nearby chestnut prompt says to walk over it. At the spring, the trough instruction
+gets its own turn before the proximity pickup hands over the Bussole.
 
 ## The first fifteen minutes, round twenty (2026-12-08)
 
@@ -452,3 +458,5 @@ The tour keeps moving while the visitor looks.
 The crouch cue belongs to the deer objective and appears when the visitor looks towards the
 animals in range. The photo cue follows the approach. After an unsuccessful photo, putting
 the phone away can reveal the optional chestnut hint. The marker stays on the approach.
+
+The photo card only suggests 2× zoom when the shot used 1×. At the deer stop the phone opens at 2×.

@@ -1,7 +1,7 @@
 import { applyCampaignHud } from './helpers/campaign-hud';
 import { expectHudLayout } from './helpers/hud-layout';
 import { expect } from '@playwright/test';
-import { drawOnce, logicTest as test } from './helpers/logic-page';
+import { dismissRadio, drawOnce, logicTest as test } from './helpers/logic-page';
 import { COAT_REACH, LIESE } from '../src/systems/bleiche/layout';
 import { ciScale, reviewShots } from './helpers/ci';
 import { trackErrors } from './helpers/common';
@@ -252,18 +252,17 @@ test('640×360 keyboard: long dialogue clears the vitals at both court meter anc
   await page.setViewportSize({ width: 640, height: 360 });
   await startInSummer(page);
   await applyCampaignHud(page, 'k1/k1_0b');
+  await dismissRadio(page);
   await page.evaluate(() => {
     const k = window.kq!;
     k.ctx.settings.update((s) => (s.touchControls = 'off'), 'touchControls');
     // The patrolling guards can reach talk range of this spot, and their prompt then shares the
     // bottom band with the line. This case checks the line against the vitals only.
     for (const id of ['gardist', 'gardist-tor']) k.npc!.despawn(id);
-    // The line comes first: the court puts an unadmitted visitor back outside the gate unless
-    // someone is speaking. Laub's gate offer used to be that speech by chance; since round twenty
-    // it is offered at the Musterung (R20-3).
+    // Clear the scene's speech, then place the layout sample before entering the court.
+    // The court redirects an unadmitted visitor unless someone is speaking.
     k.ctx.events.emit('dialogue:say', {
-      // This case needs its synthetic line immediately to check both anchors.
-      speaker: 'laub', interrupt: true, ms: 9000,
+      speaker: 'laub', ms: 9000,
       text: 'Schau dir die Bleiche genau an. Zwischen den Tüchern kannst du ungesehen den Weg zum Wasser finden. '.repeat(5).trim(),
     });
     k.step(1);
@@ -271,6 +270,7 @@ test('640×360 keyboard: long dialogue clears the vitals at both court meter anc
     k.step(6);
     k.story!.finishTyping();
   });
+  await drawOnce(page);
   await expect(page.locator('html[data-kq-touch]')).toHaveCount(0);
   const meter = page.getByTestId('court-meter');
   const dialogue = page.getByTestId('dialogue');

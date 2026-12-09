@@ -541,6 +541,7 @@ export interface SimInput {
 }
 
 export interface SimOptions {
+  holdIntro?: (enemy: Enemy) => boolean;
   gentle: boolean;
   reducedMotion: boolean;
   stats: DerivedStats;
@@ -1682,7 +1683,7 @@ export class CombatSim {
     }
     e.hitX = dirX;
     e.hitZ = dirZ;
-    this.wake(e);
+    if (this.wake(e) === 'intro') return false;
     // a blow into a call (or a veil being woven) breaks it off
     if (!e.boss && e.state === 'windup' && e.attack?.kind === 'summon') {
       this.out.push({ type: 'callBroken', e });
@@ -2520,7 +2521,7 @@ export class CombatSim {
         // the reveal: it turns to you and rises; nothing hurts it, it hurts nothing. The Pikeur
         // shows himself broadside first (horse and rider read from the side, not head-on)
         this.turnTo(e, e.kind === 'pikeur' && e.t < BOSS_INTRO * 0.7 ? toP + Math.PI / 2 : toP, 2.2, dt);
-        if (e.t >= BOSS_INTRO) this.setState(e, 'approach');
+        if (e.t >= BOSS_INTRO && !this.opt.holdIntro?.(e)) this.setState(e, 'approach');
         break;
       case 'retreat': {
         // hit and run: fall back a few metres, then come again

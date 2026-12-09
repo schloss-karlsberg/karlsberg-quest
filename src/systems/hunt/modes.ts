@@ -977,6 +977,8 @@ export class StandMode implements ModeController {
   private lastPd = -1;
   private warned = false;
   private warningLeft = 0;
+  private displaced = false;
+  private recoveryLeft = 0;
 
 
   constructor(
@@ -1085,11 +1087,17 @@ export class StandMode implements ModeController {
       const along = (p.x - c.x) * this.out.x + (p.z - c.z) * this.out.z;
       const lat = Math.abs((p.x - c.x) * r.x + (p.z - c.z) * r.z);
       const outside = along > STAND.ahead || along < -STAND.behind || lat > STAND.side;
-      // only a player moving OUT draws a lunge: one who arrives from behind, stands at the edge
-      // of the ring or is pushed by a blow while fighting the strays is not slipping away
       const leaving = this.lastPd >= 0 && pd > this.lastPd + 0.004;
-      const breaking = outside && leaving;
-      this.warningLeft = Math.max(0, this.warningLeft - dt);
+      if (p.knockedBack) {
+        this.recoveryLeft = 1;
+        this.displaced = true;
+      } else {
+        this.recoveryLeft = Math.max(0, this.recoveryLeft - dt);
+        if (!outside || (this.recoveryLeft === 0 && leaving && p.speed > 0.15)) this.displaced = false;
+      }
+      const canBreak = !this.displaced && this.recoveryLeft === 0;
+      const breaking = outside && leaving && canBreak;
+      if (canBreak) this.warningLeft = Math.max(0, this.warningLeft - dt);
       if (breaking && !p.flying && !this.warned && nearest) {
         this.warned = true;
         this.warningLeft = STAND.warningSeconds;
@@ -1109,7 +1117,7 @@ export class StandMode implements ModeController {
         }
         if (best && bd < 9) sim.beginLunge(best, p);
       }
-      if (pd > STAND.leash && this.warningLeft === 0 && nearest && !p.flying) sim.catchBy(nearest);
+      if (pd > STAND.leash && canBreak && this.warningLeft === 0 && nearest && !p.flying) sim.catchBy(nearest);
       this.hornT -= dt;
       if (this.hornT <= 0) {
         this.hornT = sim.rng.range(13, 18);

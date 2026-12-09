@@ -71,7 +71,7 @@ export const BOSS_OPENING_LABEL: Record<string, string> = {
 
 export function bossOpeningLesson(kind: string, bulletTime: boolean): string {
   const line = kind === 'schuldbuch'
-    ? 'Erst Bannlicht. Das öffnet das Siegel. Dann schlagen Sie zu.'
+    ? 'Bannlicht öffnet das Siegel. Oder schlagen Sie nach seinem Hieb zu.'
     : 'Weichen Sie dem Angriff aus. Schlagen Sie zu, sobald die Raute erscheint.';
   return bulletTime ? `${line} Mit Bullet-Time erkennen Sie den richtigen Moment leichter.` : line;
 }
@@ -120,6 +120,8 @@ addStrings('de', {
   'combat.safe': 'Hier wird nicht gekämpft.',
   'combat.lowered': 'Du hebst den Stab nicht.',
   'combat.tut.dodge.ranged.touch': 'Das Geschoss kommt. Ausweichen antippen!',
+  'combat.bannBook': 'Bannlicht ({key}) öffnet das Siegel. Du kannst auch nach seinem Hieb zuschlagen.',
+  'combat.bannBook.touch': 'Bannlicht antippen fürs Siegel. Du kannst auch nach seinem Hieb zuschlagen.',
   'combat.bannFirst': 'Erst Bannlicht ({key}), dann zuschlagen.',
   'combat.bannFirst.touch': 'Erst Bannlicht antippen, dann zuschlagen.',
   'combat.immuneRefill': 'Die Laterne gibt noch einen Funken her.',

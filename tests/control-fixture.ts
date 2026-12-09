@@ -9,6 +9,8 @@ export function recordControls() {
       value: '', checked: false, textContent: '',
       attributes: new Map<string, string>(),
       setAttribute(key: string, value: string) { this.attributes.set(key, value); },
+      removeAttribute(key: string) { this.attributes.delete(key); },
+      focus: vi.fn(),
       getAttribute(key: string) { return this.attributes.get(key) ?? null; },
       scrollIntoView: vi.fn(),
       append() {}, replaceChildren() {}, setPointerCapture() {},

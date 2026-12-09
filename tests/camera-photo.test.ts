@@ -1,3 +1,9 @@
+import tour from '../content/story/00-tour.story.json';
+import targets from '../content/photo/targets.json';
+import type { StoryFile } from '../src/systems/story/types';
+import { openingPhotoZoom } from '../src/systems/photo';
+import { judgeShot } from '../src/systems/photo/core';
+import { targetFromData, type PhotoTargetData } from '../src/systems/photo/data';
 import { PerspectiveCamera } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { FixedStepLoop } from '../src/core/loop';
@@ -461,4 +467,28 @@ describe('camera rig: the phone coming out (TASK-005)', () => {
     rig.setPhotoBlend(-2);
     expect(rig.photoGlide).toBe(0);
   });
+});
+
+it('scores the shipped deer pair at the tour marker with the phone’s opening zoom', () => {
+  const shotBeat = (tour as StoryFile).beats.find(({ id }) => id === 't10')!;
+  const marker = shotBeat.enter!.find((a) => a.do === 'objective')!;
+  const approach = (tour as StoryFile).beats.find(({ id }) => id === 't9')!;
+  const doe = approach.enter!.find((a) => a.do === 'animal' && a.id === 'ricke')!;
+  if (marker.do !== 'objective' || doe.do !== 'animal') throw new Error('Deer stop missing its marker or doe');
+  const dx = doe.x! - marker.x!;
+  const dz = doe.z! - marker.z!;
+  const dist = Math.hypot(dx, dz);
+  expect(dist).toBeGreaterThan(doe.shy!.flee!);
+  const rig = new CameraRig();
+  const camera = new PerspectiveCamera(95, 16 / 9);
+  rig.setPhoto(true);
+  rig.setFovScale(openingPhotoZoom(tour.chapter, shotBeat.id));
+  rig.update(camera, input({ reducedMotion: true }), flat, noHints());
+  const deer = (targets.targets as PhotoTargetData[]).filter(({ animal }) => animal === 'ricke' || animal === 'kitz')
+    .map((data, i) => ({ ...targetFromData(data, () => 0), at: () => ({ x: i * 1.5, y: 1.2, z: -dist }) }));
+  expect(judgeShot(deer, 'today', { x: 0, y: 1.2, z: 0, fovV: camera.fov, aspect: camera.aspect,
+    pitch: 0, yaw: 0, angularSpeed: 0 }, { heightAt: () => 0 })).toMatchObject({
+    stars: 2, good: ['reh.ricke', 'reh.kitz'],
+  });
+  expect(openingPhotoZoom('tour', 't2b')).toBe(1);
 });

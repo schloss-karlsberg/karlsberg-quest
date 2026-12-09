@@ -180,6 +180,7 @@ const touchKeyActions: Record<string, InputAction | null> = {
   'combat.tut.quaderwurf': 'dodge',
   'story.finale.stand.touch': 'prone',
   'combat.bannFirst': 'bannlicht',
+  'combat.bannBook': 'bannlicht',
   'combat.foliant.lesson': 'attack',
   'combat.ward': 'bannlicht',
   'combat.skill.unlock': 'skill1',

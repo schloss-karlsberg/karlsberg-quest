@@ -87,18 +87,20 @@ const TIP_ORDER: Verdict[] = ['aufgeschreckt', 'verdeckt', 'zu-weit', 'zu-nah', 
  * The tip under a shot's card, or null. `range(id)` is the farthest distance at which that target
  * can be good (so a board 150 m away in the background never earns „Geh näher heran“).
  */
-export function shotTip(r: ShotResult, range: (id: string) => number | undefined): string | null {
+export function shotTip(r: ShotResult, range: (id: string) => number | undefined, zoom: 1 | 2 = 1): string | null {
   if (!r.signal) return null;
   if (r.good.length) {
     if (r.stars >= 3) return null;
     const short = r.details.filter((d) => d.good && d.short).map((d) => d.short);
     if (short.includes('back') || short.includes('crowd')) return TIP_GROUP_DE;
-    return short.includes('cover') ? TIP_PARTLY_DE : short.length ? TIP_BIGGER_DE : null;
+    if (short.includes('cover')) return TIP_PARTLY_DE;
+    if (short.includes('far') && r.good.includes('reh.ricke')) return 'Für drei Sterne: geduckt näher heran.';
+    return short.length ? (zoom === 2 ? 'Für drei Sterne: näher heran.' : TIP_BIGGER_DE) : null;
   }
   const meant = r.details.filter((d) => d.inFrame && !d.good && d.dist <= (range(d.id) ?? Infinity) * MEANT_WITHIN);
   if (!meant.length) return null;
-  for (const v of TIP_ORDER) if (meant.some((d) => d.verdict === v)) return TIP_DE[v] ?? null;
-  return TIP_DE[r.verdict] ?? null;
+  const verdict = TIP_ORDER.find((v) => meant.some((d) => d.verdict === v)) ?? r.verdict;
+  return verdict === 'zu-klein' && zoom === 2 ? TIP_DE['zu-weit']! : TIP_DE[verdict] ?? null;
 }
 
 // ---- subjects --------------------------------------------------------------------------------

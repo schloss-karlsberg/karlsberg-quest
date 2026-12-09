@@ -668,7 +668,8 @@ it('delays the court task banner through combat and radio, and pauses it when co
   setCombat(true);
   events.emit('quest:command', { op: 'start', id: 'q.k1.ankunft' });
   quests.update(0.1);
-  expect(line).toHaveBeenCalledWith(expect.objectContaining({ speaker: 'laub', lore: true }));
+  // The letter briefing already handed the player over to this quest.
+  expect(line).not.toHaveBeenCalled();
   expect(cards.showing).toBeNull();
   expect(bannerVisible).not.toHaveBeenCalled();
 
