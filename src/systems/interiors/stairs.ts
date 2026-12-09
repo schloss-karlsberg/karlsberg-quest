@@ -39,6 +39,29 @@ export function stairHeight(p: StairPlan, u: number, v: number): number | null {
   return null;
 }
 
+/** Three flights with landings at opposite ends for the compact south service stair. */
+export function serviceStair(L: number, W: number, low: number, high: number): StairPlan | null {
+  const turn = 1.25;
+  const run = L - 2 * turn;
+  const lane = W / 3;
+  const rise = (high - low) / 3;
+  if (lane < 1.5 || run <= 0 || rise / run > MAX_GRADIENT_TIGHT) return null;
+  const first = low + rise, second = first + rise;
+  const zones: StairZone[] = [
+    { u0: 0, u1: turn, v0: 0, v1: lane, h0: low, k: 0, kind: 'landing' },
+    { u0: turn, u1: L - turn, v0: 0, v1: lane, h0: low, k: rise / run, kind: 'flight' },
+    { u0: L - turn, u1: L, v0: 0, v1: 2 * lane, h0: first, k: 0, kind: 'landing' },
+    { u0: turn, u1: L - turn, v0: lane, v1: 2 * lane, h0: second, k: -rise / run, kind: 'flight' },
+    { u0: 0, u1: turn, v0: lane, v1: W, h0: second, k: 0, kind: 'landing' },
+    { u0: turn, u1: L - turn, v0: 2 * lane, v1: W, h0: second, k: rise / run, kind: 'flight' },
+    { u0: L - turn, u1: L, v0: 2 * lane, v1: W, h0: high, k: 0, kind: 'landing' },
+  ];
+  return { type: 'dogleg', low, mid: (low + high) / 2, high, zones, dividers: [
+    { u0: 0, v0: lane, u1: L - turn, v1: lane },
+    { u0: turn, v0: 2 * lane, u1: L, v1: 2 * lane },
+  ] };
+}
+
 /** Candidate stair layouts for a hall of length L (along u) and width W. */
 export function stairConfigs(L: number, W: number, low: number, high: number): StairPlan[] {
   const rise = high - low;

@@ -220,7 +220,7 @@ class Progression {
       this.cards.push(level, this.levelLabel);
       this.pages.refresh();
     });
-    on('item:grant', ({ item, count, reason, quiet, receipt }) => {
+    on('item:grant', ({ item, count, reason, quiet, receipt, announce }) => {
       const want = Math.max(1, count ?? 1);
       const got = this.core.grantItem(item, want, { reason, quiet });
       const noSpace = got < want && this.core.room(item) === 0;
@@ -230,7 +230,11 @@ class Progression {
         if (noSpace || stowed) receipt.bag = noSpace ? 'full' : 'stowed';
       } else if (!quiet) {
         if (noSpace) this.refuse(`Kein Platz mehr: ${this.name(item)} (${this.core.count(item)})`);
-        if (stowed) this.showStowedCharm(item);
+        if (announce && got > 0 && this.item(item)?.kind === 'charm') {
+          // Where the charm went; a stowed one keeps the way to the equipment page.
+          const key = this.ctx.input.touchMode ? '' : ` (${this.key('inventory')})`;
+          ctx.ui.toast(`${this.name(item)} · ${stowed ? `im Beutel · Ausrüstung${key}` : 'angelegt'}`, 4200, undefined, 'receipt');
+        } else if (stowed) this.showStowedCharm(item);
       }
       this.changed('item');
     });
@@ -493,6 +497,7 @@ class Progression {
     const points = this.core.slice().points;
     if (this.ctx.input.wasPressed('inventory')) this.openGear(points > 0);
     this.hud.setTalentPoints(points, this.ctx.input.touchMode ? '' : this.key('inventory'));
+    this.hud.tickTalentReminder(this.ctx.pause.paused ? 0 : dt, points, this.ctx.input.touchMode);
     this.pickupTick();
     this.tickCard(this.ctx.pause.paused ? 0 : dt);
   }

@@ -14,6 +14,7 @@ vi.mock('../src/systems/progression/hud', () => ({
     setXp() {}
     setQuick() {}
     setTalentPoints() {}
+    tickTalentReminder() {}
     line() {}
     gain() {}
     frame() {}

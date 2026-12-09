@@ -207,6 +207,21 @@ describe('smoke teaching and retries', () => {
     expect(fire.sim!.clock).toBe(137);
   });
 
+  it('shows rising smoke on a fresh Prunktreppe climb and gives an upright visitor twenty seconds', () => {
+    const { state, fire, caught, prompt } = attempt(createInitialState(), false, false, 'KB-B01', 'eg-prunktreppe');
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_3' };
+    state.mutable.flags['interior.room'] = 'B01.1.eg-prunktreppe';
+    fire.setClock(0);
+    for (let tick = 0; tick < 60 * 11; tick++) fire.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith('V', 'Ducken', 'smoke-crouch', { low: true });
+    expect(fire.sim!.smoke).toBeGreaterThan(0.1);
+    expect(caught).not.toHaveBeenCalled();
+    for (let tick = 11 * 60; tick < 20 * 60 - 1; tick++) fire.update(1 / 60);
+    expect(caught).not.toHaveBeenCalled();
+    for (let tick = 0; tick < 60 * 30 && !caught.mock.calls.length; tick++) fire.update(1 / 60);
+    expect(caught).toHaveBeenCalledExactlyOnceWith({ by: 'fire' });
+  });
+
   it('shelters the choice in the Festsaal but exposes a player who steps back onto the stair', () => {
     const { state, fire, ctx } = attempt(createInitialState(), false, false, 'KB-B01', 'eg-prunktreppe');
     state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_4' };

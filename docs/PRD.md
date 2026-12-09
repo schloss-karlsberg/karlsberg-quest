@@ -1031,3 +1031,11 @@ The carriage choice stays quiet of idle remarks. Quest turn-in cards name the re
 and travelling to an announced point counts as a quiet first visit. The Hohenburg clue
 asks for an examination. The February debug jump starts at level V without an award card
 and includes two balms and three chestnuts.
+
+### Round 26b
+
+The marked Festsaal escape descends the south servants’ stair into the south
+wing and through its Durchfahrt. On the way up the Prunktreppe, the Rauch
+gauge teaches Ducken and gives an upright visitor at least twenty seconds
+from an empty gauge. Chapter returns and the last horn note retain a written
+instruction until the next beat takes over.

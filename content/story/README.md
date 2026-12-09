@@ -353,8 +353,9 @@ can play. Urgent lines (`now`, such as a fight's dodge lesson) keep their exempt
 neither wait behind a held line of the same speaker nor lose their interruption.
 
 An interrupt or payout lets a newly visible line have at least 1.5 seconds, or a third of its
-reading time if longer. A required line put aside before two thirds restarts from the beginning
-with its recording. After two thirds it returns as whole, silent text. Optional interrupted lines
+reading time if longer. An authored situational line gives a queued payout a short window to claim the screen. A required
+line put aside before two thirds restarts from the beginning with its recording.
+Once either the text or recording has reached two thirds, it returns as whole, silent text. Optional interrupted lines
 drop. An attack wind-up call has only the current frame to start. It can replace routine speech,
 and the wind-up caption covers cases where the radio is busy. The same speaker's same words are
 shown once per 30 game seconds (three minutes for low-priority remarks), unless marked `repeat`.

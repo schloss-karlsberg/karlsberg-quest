@@ -34,7 +34,7 @@ vi.mock('../src/systems/combat/visuals', async () => {
   };
 });
 vi.mock('../src/systems/progression/hud', () => ({
-  ProgressionHud: class { clearFloats() {} setXp() {} setQuick() {} float() {} gain() {} },
+  ProgressionHud: class { clearFloats() {} setXp() {} setQuick() {} setTalentPoints() {} tickTalentReminder() {} float() {} gain() {} },
 }));
 vi.mock('../src/systems/progression/levelup-card', () => ({
   LevelCards: class { clear() {} push() {} },

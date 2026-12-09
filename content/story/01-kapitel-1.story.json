@@ -4050,6 +4050,7 @@
       "id": "k1_17",
       "title_de": "Raureif",
       "enter": [
+        { "do": "objective", "id": "k1.raureif", "text": "An der Quelle auf Laub warten.", "onResume": true },
         {
           "do": "npc",
           "op": "despawn",

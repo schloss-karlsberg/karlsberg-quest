@@ -942,7 +942,7 @@
           "id": "abgeblasen",
           "when": { "event": "hunt:blow", "match": { "phase": "done" } },
           "do": [
-            { "do": "objective", "text": null },
+            { "do": "objective", "id": "k4.abgeblasen", "text": "Jost zuhören." },
             { "do": "say", "line": "jost.k4.08", "delay": 1.2, "wait": true },
             { "do": "flag", "set": { "k4.abgeblasen": true }, "delay": 0.6 }
           ]
@@ -970,7 +970,7 @@
         { "do": "card", "title": "Morgengrauen", "sub": "An der Quelle · heute", "seconds": 3.5, "delay": 4.5 },
         { "do": "teleport", "x": 1059.3, "z": -833.1, "yaw": 204, "delay": 0.6, "onResume": true, "onceFlag": "k4.dawn.arrived" },
         { "do": "npc", "op": "despawn", "npc": "*" },
-        { "do": "objective", "text": null },
+        { "do": "objective", "id": "k4.morgen", "text": "An der Quelle bleiben.", "onResume": true },
         { "do": "say", "line": "marlene.end.morgen", "delay": 3 },
         { "do": "say", "line": "laub.end.morgen" },
         { "do": "grant", "clue": "clue.k4.foto", "delay": 0.5, "onResume": true },

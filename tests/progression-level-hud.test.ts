@@ -1,7 +1,9 @@
 import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
+import chapter from '../content/story/03-kapitel-3.story.json';
 import { LEVEL_XP } from '../src/rpg/stats';
+import type { StoryFile } from '../src/systems/story/types';
 import progression from '../src/systems/progression';
 import { installProgressionPages } from '../src/systems/progression/pages';
 import { explorationSession } from './exploration-fixture';
@@ -15,6 +17,7 @@ vi.mock('../src/systems/progression/hud', () => ({
     clearFloats() {}
     setXp(...args: unknown[]) { setXp(...args); }
     setQuick() {}
+    tickTalentReminder() {}
     setTalentPoints(...args: unknown[]) { talentPoints(...args); }
     quickPulse() {}
     line(...args: unknown[]) { feed(...args); }
@@ -57,7 +60,7 @@ function boot() {
   } as unknown as GameContext;
   progression.init(ctx);
   progression.attachDebug(window.kq!);
-  return { state, events, player, pause, speech, cinematic, modals, hooks: window.kq!.progression! };
+  return { state, events, player, pause, speech, cinematic, modals, toast: ctx.ui.toast, hooks: window.kq!.progression! };
 }
 
 it('shows only the running total for a single chestnut picked up on the tour', () => {
@@ -66,6 +69,22 @@ it('shows only the running total for a single chestnut picked up on the tour', (
   hooks.grant('item.kastanie', 1);
   expect(feed).toHaveBeenLastCalledWith('item', '+ Kastanie', expect.anything(), '(2)');
 });
+
+it.each(['tuergriff', 'dukat', 'uhr'].flatMap((thing) => [false, true].map((full) => ({ thing, full }))))(
+  'reports where the real Festsaal $thing goes (full slot $full)', ({ thing, full }) => {
+    const { events, hooks, toast } = boot();
+    if (full) hooks.grant('item.charm.rechenpfennig');
+    const reaction = (chapter as StoryFile).beats.find((beat) => beat.id === 'k3_4')?.on?.find((r) => r.id === `took_${thing}`);
+    const kinds = reaction?.do.map((act) => act.do) ?? [];
+    // The ducat and the watch keep their own words first; the handle's receipt stands alone
+    // (its long line covered Hanne's last words at 640×360).
+    if (thing !== 'tuergriff') expect(kinds.indexOf('toast')).toBeLessThan(kinds.indexOf('item'));
+    const action = reaction?.do.find((act) => act.do === 'item');
+    expect(action?.receipt).toBe(true);
+    events.emit('item:grant', { item: action!.item, reason: 'story:k3', announce: true });
+    const name = { tuergriff: 'Der Türgriff', dukat: 'Der Dukat', uhr: 'Die Uhr' }[thing];
+    expect(toast).toHaveBeenLastCalledWith(expect.stringMatching(full ? new RegExp(`^${name} · im Beutel · Ausrüstung`) : new RegExp(`^${name} · angelegt$`)), 4200, undefined, 'receipt');
+  });
 
 it('a debug level jump shows the new level and XP in the XP widget at once', () => {
   const { hooks } = boot();

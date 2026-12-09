@@ -37,7 +37,7 @@ import {
   seedOf,
   signedArea,
 } from './geom';
-import { stairConfigs, stairHeightAt } from './stairs';
+import { serviceStair, stairConfigs, stairHeightAt } from './stairs';
 import type { BuildingPlan, Door, InteriorMode, IRoom, Plan, RoomFrame, RoomKind, ShellOpening, StairPlan, Win } from './types';
 
 export interface LayoutInput {
@@ -316,7 +316,11 @@ export function buildPlan(inp: LayoutInput): FullPlan {
             }),
           );
         }
-        const solved = solveStair(s, conns, s.floor, high);
+        const escapeStair = s.roomId === 'B01.1.eg-dienertreppe-sued';
+        const required = escapeStair ? ['B01.2.og-garderobe-sued', 'B02.1.eg-durchgang-cdl']
+          .map((id) => rooms.findIndex((r) => r.roomId === id)) : [];
+        const solved = solveStair(s, conns, s.floor, high, required) ??
+          (escapeStair ? solveStair(s, conns, s.floor, high) : null);
         if (solved) {
           s.stair = solved.plan;
           s.frame = solved.frame;
@@ -777,12 +781,17 @@ interface PlacedDoor {
   top: number;
 }
 
-function solveStair(s: PlanRoom, conns: Conn[], low: number, high: number): { plan: StairPlan; frame: RoomFrame; doors: PlacedDoor[] } | null {
+function solveStair(s: PlanRoom, conns: Conn[], low: number, high: number, required: number[] = []): { plan: StairPlan; frame: RoomFrame; doors: PlacedDoor[] } | null {
   let best: { plan: StairPlan; frame: RoomFrame; doors: PlacedDoor[]; score: number } | null = null;
   const grand = Math.min(s.frame.L, s.frame.W) >= 9;
   for (let fi = 0; fi < s.poly.length; fi++) {
     const frame = roomFrame(s.poly, fi);
-    for (const cfg of stairConfigs(frame.L, frame.W, low, high)) {
+    const candidates = stairConfigs(frame.L, frame.W, low, high);
+    if (required.length) {
+      const service = serviceStair(frame.L, frame.W, low, high);
+      if (service) candidates.push(service);
+    }
+    for (const cfg of candidates) {
       const doors: PlacedDoor[] = [];
       const done = new Set<number>();
       // closer rooms first; one door per neighbour
@@ -825,7 +834,7 @@ function solveStair(s: PlanRoom, conns: Conn[], low: number, high: number): { pl
       }
       const hasLow = doors.some((d) => Math.abs(d.conn.h - low) < EPS_H);
       const hasHigh = doors.some((d) => Math.abs(d.conn.h - high) < EPS_H);
-      if (!hasLow || !hasHigh) continue;
+      if (!hasLow || !hasHigh || !required.every((room) => done.has(room))) continue;
       let score = doors.reduce((a, d) => a + d.conn.weight, 0);
       if (cfg.type === 'imperial' && grand) score += 6;
       if (cfg.type === 'dogleg') score += 0.3;

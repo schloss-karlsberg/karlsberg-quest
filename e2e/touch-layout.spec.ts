@@ -885,7 +885,31 @@ test.describe('production phone layout', () => {
     await drawOnce(page);
     await expect(talentChip).toBeHidden();
     await expectHudLayout(page, 'objective prompt with unspent talent points');
-    await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'round25-review'));
+    const checkTalentRadio = async (width: number, height: number, reminder: boolean) => {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((reminder) => {
+        const k = window.kq!;
+        if (reminder) for (let i = 0; i < 31; i++) k.step(60, { draw: false });
+        k.ctx.ui.hud.prompt(null, undefined, 'round25-review');
+        const line = k.ctx.content.dialogue.get('laub.k3.jaguar')!;
+        k.ctx.events.emit('dialogue:say', { speaker: line.speaker, text: line.text_de, ms: 10_000, keep: true, repeatable: true });
+        k.step(24, { draw: false });
+      }, reminder);
+      await drawOnce(page);
+      await info.attach(`talents-and-radio-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
+      const radio = page.locator('.kqs-dlg.kqs-show .kqs-dlg-body');
+      await expect(radio).toBeVisible();
+      await expect(talentChip).toBeVisible();
+      if (reminder) await expect(talentChip).toHaveAttribute('data-reminder', '');
+      const [a, b] = await Promise.all([talentChip.boundingBox(), radio.boundingBox()]);
+      expect(a && b && (a.x + a.width <= b.x || b.x + b.width <= a.x ||
+        a.y + a.height <= b.y || b.y + b.height <= a.y), 'talent shortcut clears the radio card').toBe(true);
+      await finishDialogue();
+    };
+    await checkTalentRadio(667, 375, false);
+    await page.evaluate(() => window.kq!.ctx.ui.hud.prompt('Aktion', 'Untersuchen', 'round25-review', { objective: true }));
+    await checkTalentRadio(568, 320, true);
+    await page.setViewportSize({ width: 640, height: 360 });
 
 
     await page.evaluate(() => {

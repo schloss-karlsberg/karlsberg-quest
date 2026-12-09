@@ -148,6 +148,7 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     // and not „Untersuchen“ for the clue the story hands over after the choice
     expect.soft(now.offered).toBeNull();
     expect.soft(now.prompt).toBe('');
+    await expect.soft(page.getByTestId('gauge-k3.wahl')).toHaveText('Hanne wartet');
     await expect.soft(page.locator('.kqs-card.kqs-show')).toHaveCount(0);
     await expect.soft(page.locator('.kq-fx-gauge.smoke')).toBeVisible();
     await expect.soft(page.locator('.kq-subtitles .line').filter({ hasText: 'Rauch' })).toHaveCount(0);
@@ -293,22 +294,34 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     await chipIsClear(page, 'door');
   });
 
-  // ---- 5. the choice: E on the ducat -----------------------------------------------------------
-  const coin = r.spots.dukat!;
-  await stand(page, coin.x + coin.toRoom![0] * 1.1, coin.z + coin.toRoom![1] * 1.1, -coin.toRoom![0], -coin.toRoom![1], -12);
-  expect((await room(page)).offered).toBe('dukat');
-  await page.evaluate(() => {
+  // ---- 5. the choice: take Hanne's door handle and read where it went --------------------------
+  const handle = r.spots.tuergriff!;
+  const intoRoom = handle.toRoom ?? [handle.x - r.hanne.x, handle.z - r.hanne.z];
+  const length = Math.hypot(...intoRoom);
+  const tx = intoRoom[0]! / length, tz = intoRoom[1]! / length;
+  await stand(page, handle.x + tx * 1.1, handle.z + tz * 1.1, -tx, -tz, -12);
+  expect((await room(page)).offered).toBe('tuergriff');
+  const after = await page.evaluate(() => {
     const k = window.kq as Any;
     k.press('KeyE', 1);
     k.step(6);
+    const id = 'item.charm.tuergriff';
+    const progress = k.progression.state();
+    return { flags: k.state().flags, beat: k.story.state().beat, gauge: !!k.story.meters()['k3.wahl'],
+      active: k.interiors.festsaal().active, charm: progress.inventory[id] ?? 0, equipped: progress.equipped.charms.includes(id) };
   });
-  const after = await page.evaluate(() => {
-    const k = window.kq as Any;
-    return { flags: k.state().flags, beat: k.story.state().beat, gauge: !!k.story.meters()['k3.wahl'], active: k.interiors.festsaal().active, charm: k.progression.state().inventory['item.charm.dukat'] ?? 0 };
-  });
-  expect(after.flags).toMatchObject({ 'festsaal.took': 'dukat', 'flag.k3_objekt': 'dukat', 'choice.k3.objekt': 'dukat' });
+  expect(after.flags).toMatchObject({ 'festsaal.took': 'tuergriff', 'flag.k3_objekt': 'tuergriff', 'choice.k3.objekt': 'tuergriff' });
   expect(after).toMatchObject({ beat: 'k3_5', gauge: false, active: false, charm: 1 });
   await expect(page.getByTestId('gauge-k3.wahl')).toHaveCount(0);
+  // Step until the handle's receipt is up (a toast can wait behind Hanne's last words).
+  for (let i = 0; i < 30; i++) {
+    if ((await page.locator('.kq-toast').allTextContents()).join(' | ').includes('Der Türgriff ·')) break;
+    await page.evaluate(() => (window.kq as Any).step(0.5));
+    await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => ready())));
+  }
+  await view(page, info, '4-handle-receipt', async () => {
+    await expect.soft(page.locator('.kq-toast')).toContainText(`Der Türgriff · ${after.equipped ? 'angelegt' : 'im Beutel'}`);
+  });
   // Still in the hall at 640×360, crouched: the whole escape line fits above the vitals (the room
   // tag's row pushed its second line below the column's clip, train 36 playtest).
   await page.setViewportSize(SIZES[0]!);
@@ -317,6 +330,8 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     k.press('KeyC', 1);
     k.step(10);
   });
+  await page.evaluate(() => window.kq!.screenshotReady(1));
+  await info.attach('festsaal-escape-lead-in-the-hall', { body: await page.screenshot(), contentType: 'image/png' });
   const hallEscape = page.locator('[data-quest="q.k3.festsaal"] [data-obj="hinaus"].kqq-lead .kqq-tt');
   await expect(hallEscape).toContainText(/südliche Dienertreppe/i, { timeout: ciScale(2_000) });
   expect(await hallEscape.evaluate((el) => {
@@ -369,6 +384,18 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   await info.attach('festsaal-smoke-and-payout-640x360', { body: await page.screenshot(), contentType: 'image/png' });
   await expectHudLayout(page, 'Prunktreppe smoke gauge and whole payout at 640×360');
 
+
+  // The retry lands here. Draw the new stair and the door to the south wing.
+  const stair = await page.evaluate(() => {
+    const k = window.kq!;
+    k.interiors!.enter('B01.1.eg-dienertreppe-sued', { x: 1258.8, z: -1106.55, yaw: 170, pitch: -6 });
+    k.step(10);
+    return k.ctx.state.state.flags['interior.room'];
+  });
+  expect(stair).toBe('B01.1.eg-dienertreppe-sued');
+  await view(page, info, '6-south-service-stair', async () => {
+    await expect(escape).toContainText('Südliche Dienertreppe, dann Durchfahrt');
+  });
 
   expect(errors).toEqual([]);
 });

@@ -557,8 +557,7 @@
           "when": { "all": [{ "flag": "festsaal.took", "eq": "tuergriff" }, { "not": { "chosen": "k3.objekt" } }] },
           "do": [
             { "do": "flag", "set": { "flag.k3_objekt": "tuergriff", "choice.k3.objekt": "tuergriff" } },
-            { "do": "toast", "receipt": true, "text": "Du nimmst ihr den Türgriff ab. Messing, noch warm von ihrer Hand.", "ms": 4200 },
-            { "do": "item", "item": "item.charm.tuergriff" }
+            { "do": "item", "item": "item.charm.tuergriff", "receipt": true }
           ]
         },
         {
@@ -567,7 +566,7 @@
           "do": [
             { "do": "flag", "set": { "flag.k3_objekt": "dukat", "choice.k3.objekt": "dukat" } },
             { "do": "toast", "receipt": true, "text": "Der Dukat. Auf einer Seite das Schloss, das gerade brennt.", "ms": 4200 },
-            { "do": "item", "item": "item.charm.dukat" }
+            { "do": "item", "item": "item.charm.dukat", "receipt": true }
           ]
         },
         {
@@ -576,7 +575,7 @@
           "do": [
             { "do": "flag", "set": { "flag.k3_objekt": "uhr", "choice.k3.objekt": "uhr" } },
             { "do": "toast", "receipt": true, "text": "Die Uhr ist schwerer, als sie aussieht. Sie tickt weiter.", "ms": 4200 },
-            { "do": "item", "item": "item.charm.uhr" }
+            { "do": "item", "item": "item.charm.uhr", "receipt": true }
           ]
         },
         {
@@ -617,11 +616,11 @@
           "legacyRecovery": true,
           "when": { "all": [{ "era": "1793-07" }, { "flag": "k3.hinaus_retry" }] },
           "repeat": true,
-          "do": [{ "do": "teleport", "x": 1262.52, "z": -1107.75, "y": 346.2, "yaw": 260 }]
+          "do": [{ "do": "teleport", "x": 1258.80, "z": -1106.55, "y": 346.2, "yaw": 190 }]
         },
         {
           "id": "flucht-ab-dienertreppe",
-          "when": { "all": [{ "flag": "k3.hinaus_retry" }, { "enter": { "x": 1262.52, "z": -1107.75, "r": 3, "era": "1793-07" } }] },
+          "when": { "all": [{ "flag": "k3.hinaus_retry" }, { "enter": { "x": 1258.80, "z": -1106.55, "r": 3, "era": "1793-07" } }] },
           "repeat": true,
           "do": [{ "do": "flag", "set": { "k3.hinaus_retry": null } }]
         },
@@ -633,7 +632,7 @@
         },
         {
           "id": "hinaus",
-          "when": { "all": [{ "era": "1793-07" }, { "not": { "have": { "clue": "clue.k3.papier" } } }] },
+          "when": { "all": [{ "era": "1793-07" }, { "not": { "have": { "clue": "clue.k3.papier" } } }, { "not": { "any": [{ "flag": "interior.building", "eq": "KB-B03" }, { "flag": "interior.building", "eq": "KB-B04" }, { "flag": "interior.building", "eq": "KB-B06" }] } }] },
           "repeat": true,
           "do": [
             {
@@ -647,13 +646,27 @@
         },
         {
           "id": "tempel",
-          "when": { "all": [{ "era": "1793-07" }, { "have": { "clue": "clue.k3.papier" } }] },
+          "when": { "all": [{ "era": "1793-07" }, { "have": { "clue": "clue.k3.papier" } }, { "not": { "any": [{ "flag": "interior.building", "eq": "KB-B03" }, { "flag": "interior.building", "eq": "KB-B04" }, { "flag": "interior.building", "eq": "KB-B06" }] } }] },
           "repeat": true,
           "do": [
             {
               "do": "objective",
               "id": "k3.hinaus",
               "text": "Südliche Dienertreppe, dann Durchfahrt. Tempelzimmer ist offen.",
+              "x": 1233,
+              "z": -1103
+            }
+          ]
+        },
+        {
+          "id": "hinaus-nord",
+          "when": { "all": [{ "era": "1793-07" }, { "any": [{ "flag": "interior.building", "eq": "KB-B03" }, { "flag": "interior.building", "eq": "KB-B04" }, { "flag": "interior.building", "eq": "KB-B06" }] }] },
+          "repeat": true,
+          "do": [
+            {
+              "do": "objective",
+              "id": "k3.hinaus",
+              "text": "Geduckt zur nördlichen Durchfahrt",
               "x": 1233,
               "z": -1103
             }
@@ -920,7 +933,10 @@
     {
       "id": "k3_10",
       "title_de": "Auf dem Tisch",
-      "enter": [{ "do": "flag", "set": { "k3.heute.heard": null }, "onResume": false }],
+      "enter": [
+        { "do": "objective", "id": "k3.tisch", "text": "Am Tisch an der Quelle bleiben.", "onResume": true },
+        { "do": "flag", "set": { "k3.heute.heard": null }, "onResume": false }
+      ],
       "on": [
         {
           "id": "tuergriff",
@@ -966,6 +982,7 @@
       "id": "k3_11",
       "title_de": "Kalter Rauch",
       "enter": [
+        { "do": "objective", "id": "k3.kalter_rauch", "text": "An der Quelle auf Laub warten.", "onResume": true },
         { "do": "look", "time": "night" },
         { "do": "cue", "id": "k3:wisp", "delay": 1.4 },
         { "do": "sound", "sound": "compass", "caption": "[Kalter Rauch]", "delay": 1.5 },

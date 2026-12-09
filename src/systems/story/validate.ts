@@ -588,6 +588,7 @@ function checkActions(list: Action[] | undefined, file: string, where: string, e
       case 'item':
         if (!isStr(a.item) || !(ITEM_IDS.has(a.item) || refs.items?.has(a.item))) err(file, where, `item: unknown item '${String(a.item)}'`);
         if (a.count !== undefined && (!isNum(a.count) || a.count < 1)) err(file, where, 'item: count must be ≥ 1');
+        if (a.receipt !== undefined && typeof a.receipt !== 'boolean') err(file, where, 'item: receipt must be a boolean');
         break;
       default:
         break;

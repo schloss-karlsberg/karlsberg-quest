@@ -708,6 +708,8 @@ export interface ItemAction extends ActionBase {
   item: string;
   count?: number;
   quiet?: boolean;
+  /** Announce where an awarded charm was placed. */
+  receipt?: boolean;
 }
 
 export type Action =

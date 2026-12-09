@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { glyphClearsPanel, touchGlyphPosition } from '../src/systems/npc/glyphs';
+import { expect, it, vi } from 'vitest';
+import { GiverGlyphs, glyphClearsPanel, touchGlyphPosition } from '../src/systems/npc/glyphs';
 import { clearsHudPanel, placeWorldLabel } from '../src/ui/worldLabelPanels';
 import { touchEyePosition } from '../src/ui/touch-eye';
 
@@ -43,4 +43,18 @@ it('keeps a world label inside a resized viewport and clear of the sound cue', (
   expect(placeWorldLabel(619, 179, 42, 19, 640, 360, [
     { left: 0, top: 0, right: 640, bottom: 360 },
   ])).toBeNull();
+});
+
+it('keeps projected question marks clear of the main HUD tracker on short keyboard screens', () => {
+  const panel = { left: 28, right: 198, top: 39, bottom: 73 };
+  const rect = { checkVisibility: () => true, getBoundingClientRect: () => panel };
+  vi.stubGlobal('document', { querySelectorAll: (selector: string) => selector.includes('.kqq-main .kqq-lead') ? [rect] : [] });
+  try {
+    const layer = { classList: { add() {}, remove() {} }, style: {} } as unknown as HTMLElement;
+    const glyphs = new GiverGlyphs(layer) as unknown as { hudPanels(w: number, h: number, touch: boolean): DOMRect[] };
+    const nearby = glyphs.hudPanels(640, 360, false);
+    expect(nearby.every((box) => glyphClearsPanel(173, 21, 41, 55, box))).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

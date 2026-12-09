@@ -41,7 +41,7 @@ import { type FullPlan, buildPlan } from './layout';
 import { bakeLight, lightTexture } from './lightmap';
 import { MAX_LIGHTS, MAX_ROOMS, makeInteriorMaterial } from './material';
 import { type CutBox, MAX_OPEN, ShellCut, extractOpenings, palaceMesh } from './shell';
-import type { BuildingPlan, InteriorMode, IRoom, ShellOpening } from './types';
+import type { BuildingPlan, Door, InteriorMode, IRoom, ShellOpening } from './types';
 import { findRoomIndex, nextRoomRoute } from './routing';
 import { t } from '../../i18n';
 import './strings';
@@ -450,6 +450,15 @@ function roomsMatching(plan: FullPlan, id: string): number[] {
   return out;
 }
 
+/** Is (x, z) in a door's passage through the wall, give or take the player's radius? */
+function inDoorway(d: Door, x: number, z: number): boolean {
+  const dx = x - d.cx;
+  const dz = z - d.cz;
+  const along = dx * d.tx + dz * d.tz;
+  const across = dx * d.nx + dz * d.nz;
+  return Math.abs(along) <= d.width / 2 + PLAYER_RADIUS && across >= -PLAYER_RADIUS && across <= d.depth + PLAYER_RADIUS;
+}
+
 function setFire(ctx: GameContext, id: string, state: FireState | 'none'): void {
   if (!rt) return;
   const cur = current();
@@ -467,13 +476,16 @@ function setFire(ctx: GameContext, id: string, state: FireState | 'none'): void 
       beams.drop(r, state === 'collapsed');
     }
     if (state === 'collapsed' && prev !== 'collapsed') {
-      if (rt.room === ri) rt.pendingBlock.add(ri);
+      // Never wall the player in: in the room or one of its door passages, it closes behind them.
+      const p = ctx.player.position;
+      if (rt.room === ri || cur.plan.doors.some((d) => (d.a === ri || d.b === ri) && inDoorway(d, p.x, p.z))) rt.pendingBlock.add(ri);
       else cur.query.setRoomBlocked(ri, true);
       if (b) addDebris(ctx, b, ri);
       // caption for the sound of the collapse (accessibility: every threat sound is captioned)
       if (b?.built && distTo(b.bp, ctx.player.position.x, ctx.player.position.z) < 25) ctx.ui.hud.subtitle(null, t('interiors.collapse'), 3000);
     }
     if (state === 'none' && prev === 'collapsed') {
+      rt.pendingBlock.delete(ri);
       cur.query.setRoomBlocked(ri, false);
       if (b) {
         const m = b.debris.get(ri);
@@ -569,7 +581,18 @@ function updateRoom(ctx: GameContext, force = false, previousRoom?: IRoom): void
   // (a door passage, or the wall's thickness round it inside the outline of the intact building)
   const inPassage = () => !!cur && rt!.mode !== 'today' && (cur.query.doorCeilingAt(p.x, p.z, p.y) !== null ||
     (rt!.mode === 'intact' && cur.query.spaceAt(p.x, p.z, p.y) === -2));
+  // A room that collapsed around the player closes once they are clear of it: in another room or
+  // outside, never while they stand in one of its own door passages (its block walls sit there).
+  const closeBehind = () => {
+    if (!cur || !rt!.pendingBlock.size || (ri < 0 && inPassage())) return;
+    for (const pending of [...rt!.pendingBlock]) {
+      if (pending === ri) continue;
+      rt!.pendingBlock.delete(pending);
+      cur.query.setRoomBlocked(pending, true);
+    }
+  };
   if (ri === rt.room && !force) {
+    closeBehind();
     if (rt.heldExit && ri < 0 && !inPassage()) clearRoomFlags(ctx);
     return;
   }
@@ -580,13 +603,8 @@ function updateRoom(ctx: GameContext, force = false, previousRoom?: IRoom): void
   const room = cur?.plan.rooms[ri];
   const changed = r?.id !== room?.id;
   if (changed) rt.roomVisit++;
-  if (r && cur && changed) {
-    ctx.events.emit('room:leave', { roomId: r.roomId, building: r.building, id: r.id });
-    if (rt.pendingBlock.has(prev)) {
-      rt.pendingBlock.delete(prev);
-      cur.query.setRoomBlocked(prev, true);
-    }
-  }
+  if (r && cur && changed) ctx.events.emit('room:leave', { roomId: r.roomId, building: r.building, id: r.id });
+  closeBehind();
   if (room) {
     rt.heldExit = false;
     if (changed) ctx.events.emit('room:enter', { roomId: room.roomId, building: room.building, id: room.id, name: room.name });
@@ -879,9 +897,16 @@ function installWorldHooks(ctx: GameContext): void {
     if (!cur || !rt || rt.mode !== 'intact') return null;
     const story = ctx.state.state.systems.story;
     if (room === null && story?.active && story.beat === 'k3_5' && ctx.era.current === '1793-07') {
-      const vestibule = findRoomIndex(cur.plan, 'B01.1.eg-vestibuel');
-      const escape = nextRoomRoute(cur.query, x, z, fx, fz, fy, room, traversal, approach, new Set([vestibule]));
-      if (escape) return escape;
+      const from = traversal?.from ?? cur.query.roomAt(fx, fz, fy);
+      const passage = cur.plan.rooms.find((r) => r.roomId === 'B02.1.eg-durchfahrt');
+      if (passage && from >= 0 && from !== passage.index) {
+        const avoid = new Set([
+          'B01.1.eg-vestibuel', 'B01.1.eg-prunktreppe', 'B01.1.eg-kabinett', 'B01.2.og-kabinett',
+        ].map((id) => findRoomIndex(cur.plan, id)));
+        avoid.delete(from);
+        const escape = nextRoomRoute(cur.query, passage.cx, passage.cz, fx, fz, fy, passage.roomId, traversal, approach, avoid);
+        if (escape) return escape;
+      }
     }
     return nextRoomRoute(cur.query, x, z, fx, fz, fy, room, traversal, approach);
   };

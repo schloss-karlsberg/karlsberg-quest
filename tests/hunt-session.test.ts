@@ -499,14 +499,14 @@ it('continues the earned kennel calm scene through to Jost without a second awar
 });
 
 /** The real hunt and story systems at Jost's hand-over (k4_13, the quest handed in): the horn beat. */
-async function atHandover() {
+async function atHandover(touchMode = false) {
   const game = setup();
   const { ctx, element, events, player, state, step } = game;
   let down = false;
   const prompt = vi.fn();
   Object.assign(ctx.ui.hud, { prompt, promptProgress: vi.fn(), subtitle: vi.fn() });
   Object.assign(ctx.ui.cards, { hold: vi.fn() });
-  Object.assign(ctx.input, { isDown: (action: string) => action === 'listen' && down, consumePress: () => false });
+  Object.assign(ctx.input, { touchMode, isDown: (action: string) => action === 'listen' && down, consumePress: () => false });
   await initStory(ctx, element);
   player.position.set(1216, 0, -1571);
   Object.assign(state.mutable.player, { x: 1216, z: -1571 });
@@ -527,13 +527,13 @@ async function atHandover() {
   return { ...game, beat, blown, prompt, run };
 }
 
-it('hands the horn to the player: three held notes blow the hunt off, then the dawn', async () => {
-  const { beat, blown, ctx, pack, prompt, run, state } = await atHandover();
+it.each([false, true])('hands the horn to the player: three fresh holds, then the dawn (touch %s)', async (touchMode) => {
+  const { beat, blown, ctx, pack, prompt, run, state } = await atHandover(touchMode);
   run(0.5);
   expect(beat()).toBe('k4_13b');
   expect(pack.tableau()).toMatchObject({ kind: 'rest' });
   expect(pack.blow()).toMatchObject({ done: 0, sounding: false, finished: false });
-  expect(prompt).toHaveBeenLastCalledWith('E', 'hunt.blow.prompt', 'hunt-horn', { objective: true });
+  expect(prompt).toHaveBeenLastCalledWith(touchMode ? 'Aktion' : 'E', 'hunt.blow.prompt', 'hunt-horn', { objective: true });
   expect(state.state.flags['e.owner']).toBe('hunt-horn');
 
   // a note let go early does not count
@@ -556,6 +556,7 @@ it('hands the horn to the player: three held notes blow the hunt off, then the d
   expect(pack.blow()).toBeNull();
   expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'hunt-horn');
   expect(state.state.flags['e.owner']).toBeUndefined();
+  expect(state.state.systems.story?.objective?.text).toBe('Jost zuhören.');
   // the hounds stay down until the story clears the picture, then the dawn
   expect(pack.tableau()).toMatchObject({ kind: 'rest' });
   run(4);

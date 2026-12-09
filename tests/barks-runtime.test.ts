@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import voices from '../content/packs/voices.pack.json';
 import { ContentDB } from '../src/content/db';
+import { matchTrigger } from '../src/content/triggers';
 import type { DialogueLine } from '../src/content/types';
 import type { GameContext } from '../src/core/context';
 import type { Era } from '../src/core/era';
@@ -349,4 +350,15 @@ it.each(['climax', 'choice', 'combat', 'hunt', 'fire', 'smoke'] as const)('holds
   }
   step(61);
   expect(said).not.toHaveBeenCalled();
+});
+
+it('keeps the shipped wrong-way fire bark off the marked south escape', () => {
+  const warning = voices.dialogue.find((entry) => entry.id === 'laub.bark.enter_fire.02')!;
+  const context = { era: '1793-07', chapter: 'k3', beat: 'k3_5', flags: {}, clues: [] } as const;
+  const heard = (roomId: string, beat = 'k3_5') =>
+    matchTrigger(warning as DialogueLine, 'bark:enter-fire', { roomId }, { ...context, beat });
+  expect(heard('B01.2.og-kabinett')).toBe(true);
+  expect(heard('B01.1.eg-dienertreppe-sued')).toBe(false);
+  expect(heard('B02.1.eg-durchfahrt')).toBe(false);
+  expect(heard('B01.1.eg-prunktreppe', 'k3_3')).toBe(false);
 });
