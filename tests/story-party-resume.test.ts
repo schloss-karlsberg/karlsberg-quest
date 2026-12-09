@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import type { PlayerState } from '../src/core/state';
-import { PARTY_CHECKPOINT } from '../src/systems/party/placements';
+import { PARTY_ARRIVAL } from '../src/systems/party/placements';
 import { PartyRuntime, type PartyBus } from '../src/systems/party/runtime';
 import story from '../src/systems/story';
 import { createStorySlice } from '../src/systems/story/engine';
@@ -17,7 +17,7 @@ vi.mock('../src/systems/story/objectives', async (importOriginal) => ({
 }));
 
 const quelle = { x: HOME.spawn.x, z: HOME.spawn.z, yaw: -HOME.spawn.yaw * Math.PI / 180 };
-const arrival = { ...PARTY_CHECKPOINT, yaw: -40 * Math.PI / 180 };
+const arrival = { x: PARTY_ARRIVAL.museum.x, z: PARTY_ARRIVAL.museum.z, yaw: -PARTY_ARRIVAL.museum.yaw * Math.PI / 180 };
 
 function session() {
   const { events, state, save, era, element } = explorationSession();

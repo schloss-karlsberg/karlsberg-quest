@@ -40,6 +40,8 @@ it('keeps proximity steps within reach of their NPC talk prompts across the camp
       checked.add(person.npc);
     }
   }
-  // `soll`: the Balsam at his table in the Baumagazin yard (k4, 14 m round him)
-  expect(checked).toEqual(new Set(['imhoff', 'liese', 'gardist-tor', 'gaertner', 'hanne', 'solld', 'soll']));
+  // `soll`: the Balsam at his table in the Baumagazin yard (k4, 14 m round him). The party's
+  // welcome (beat e3) no longer waits for the player to walk into a circle round the group (it
+  // had Herr Soll's double inside it): the player arrives next to the host.
+  expect(checked).toEqual(new Set(['imhoff', 'liese', 'gardist-tor', 'gaertner', 'hanne', 'soll']));
 });

@@ -8,6 +8,10 @@ import type { StoryHooks } from '../src/systems/story';
 import storySystem from '../src/systems/story';
 import { createStorySlice } from '../src/systems/story/engine';
 import type { EndingId } from '../src/systems/story/types';
+import { PARTY_ARRIVAL } from '../src/systems/party/placements';
+
+/** Where each ending's party arrival puts the player (x / z). */
+const ARRIVAL = { museum: { x: PARTY_ARRIVAL.museum.x, z: PARTY_ARRIVAL.museum.z }, keep: { x: PARTY_ARRIVAL.keep.x, z: PARTY_ARRIVAL.keep.z } };
 
 const showEnding = vi.fn();
 const showEpilogue = vi.fn();
@@ -116,8 +120,8 @@ describe('ending save round-trips', () => {
     expect(game.save.peek()?.flags['story.party.arrived']).toBeUndefined();
     expect(game.save.load()).toBe(true);
     game.step(40);
-    expect(game.player.position).toMatchObject({ x: 1200, z: -1095 });
-    expect(game.save.peek()?.player).toMatchObject({ x: 1200, z: -1095 });
+    expect(game.player.position).toMatchObject(ARRIVAL.keep);
+    expect(game.save.peek()?.player).toMatchObject(ARRIVAL.keep);
     game.player.teleport(1170, -1099);
     game.step();
     expect(game.save.save()).toBe(true);
@@ -126,7 +130,7 @@ describe('ending save round-trips', () => {
     expect(game.player.position).toMatchObject({ x: 1170, z: -1099 });
   });
 
-  it.each([true, false])('opens the party card on the plateau and waits to welcome the player (walk: %s)', async (walk) => {
+  it('opens the party card at the arrival by the host and welcomes the player once the card has gone', async () => {
     const initial = endingSave('e3', { ending: 'museum' });
     initial.flags = { 'flag.end': 'museum', 'story.party': 'museum' };
     const game = await setup(initial);
@@ -137,11 +141,13 @@ describe('ending save round-trips', () => {
     });
     game.events.on('dialogue:say', ({ id }) => { if (id === 'imhoff.end.ankunft') welcome(); });
     game.resume();
-    game.step(60 * 4);
-    expect(cardPositions).toEqual([1200]);
+    // the card (2.6 s from the arrival at 0.4 s) has the picture to itself
+    game.step(60 * 3);
+    expect(cardPositions).toEqual([ARRIVAL.museum.x]);
     expect(welcome).not.toHaveBeenCalled();
-    if (walk) game.player.teleport(1216, -1114);
-    game.step(walk ? 60 : 60 * 12);
+    // then the host speaks: the player stands where they arrived, nobody has to walk in first
+    game.step(60 * 2);
+    expect(game.player.position).toMatchObject(ARRIVAL.museum);
     expect(welcome).toHaveBeenCalledOnce();
     showCard.mockReset();
   });
@@ -246,7 +252,7 @@ describe('ending save round-trips', () => {
     if (arrived) {
       expect(game.player.position).toMatchObject({ x, z, yaw: 2, pitch: 0.3 });
     } else {
-      expect(game.player.position).toMatchObject({ x: 1200, z: -1095 });
+      expect(game.player.position).toMatchObject(ARRIVAL.museum);
       expect(game.save.peek()?.flags['story.party.arrived']).toBe(true);
     }
   });

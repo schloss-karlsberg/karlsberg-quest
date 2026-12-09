@@ -110,9 +110,23 @@ for (const e of ENDINGS) {
     await expect(explore).toBeFocused();
     await expect(page.getByRole('button', { name: 'Zum Titel', exact: true })).toBeVisible();
     await expect(page.locator('body')).toHaveAttribute('data-ending-barks', '0');
+    // the closing card over the last picture: the words of the credits
+    await expect(page.getByTestId('party-end')).toContainText('Danke fürs Spielen');
     await page.keyboard.press('Enter');
     await expect(explore).toHaveCount(0);
     await page.evaluate(() => window.kq!.step(4));
+    // „Frei erkunden“ gives the game back: the camera, the character, movement
+    await drawOnce(page);
+    const free = await page.evaluate(() => {
+      const k = window.kq!;
+      const avatar = (k as unknown as { avatar?: { state(): { ready: boolean; visible: boolean } } }).avatar?.state();
+      const p = k.ctx.player.position;
+      const p0 = { x: p.x, z: p.z };
+      const before = { owner: k.ctx.cinematic.cameraOwner, frozen: k.ctx.player.frozen, avatar: avatar && avatar.ready ? avatar.visible : true, stage: document.documentElement.hasAttribute('data-kq-stage') };
+      k.press('KeyW', 60);
+      return { ...before, walked: Math.hypot(p.x - p0.x, p.z - p0.z) > 0.3 };
+    });
+    expect(free, `${e.id}: free play after „Frei erkunden“`).toEqual({ owner: null, frozen: false, avatar: true, stage: false, walked: true });
     const st = await page.evaluate(() => ({ story: window.kq!.story!.state(), flags: window.kq!.state().flags }));
     expect(st.story.ending).toBe(e.id);
     expect(st.story.finished).toBe(true);

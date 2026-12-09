@@ -36,6 +36,8 @@ sich nach Norden. Die Museumsfassung des Epilogs betont Namen, Belege und Quelle
 
 ## 4. Ende B: Verbrennen
 
+Das Bild beginnt mit der letzten Seite im halbdunklen Morgen: Ein Streichholz flammt auf, kommt an
+die untere Ecke, das Papier fängt Feuer. Die Flamme ist das einzige Licht im Bild.
 In den einrollenden Seiten blitzen letzte Erinnerungen auf, bis die Schrift zu Asche wird.
 Laubs Stimme wird leiser. Der Festentwurf greift das Bild mit einer Feuerschale auf.
 
@@ -47,8 +49,11 @@ Laubs Stimme wird leiser. Der Festentwurf greift das Bild mit einer Feuerschale 
 ## 5. Ende C: Behalten
 
 Laub bleibt im Dienst. Die Jagd bleibt offen und die Hunde folgen dem Spieler. Im Festmotiv liegen
-Diane und Bijou zu seinen Füßen. Der Entwurf verlegt die fünf Abdrücke aus dem Raureif ins Laub
-am Rand der Lichtung.
+Diane und Bijou zu seinen Füßen. Im Bild des Endes an der Quelle dreht sich der Blick um und senkt
+sich: Hinter dem Spieler liegen fünf Abdrücke im Raureif, sie kommen bis zu seinem Standpunkt und
+führen nicht weg. Dann hebt sich der Blick an ihnen entlang, und im Dunkeln, aus dem sie kommen,
+gehen die Augen auf. Der Entwurf verlegt die fünf Abdrücke aus dem Raureif ins Laub am Rand der
+Lichtung.
 
 - `laub.end.behalten_1`: „Sie behalten uns. Das ist unvernünftig. Ich bin sehr gerührt.“
 - `laub.end.behalten_2`: „Dann bleibt die Jagd offen. Die Hunde laufen weiter, aber jetzt hinter Ihnen her, nicht vor Ihnen weg. Das ist ein Unterschied, den man spürt, wenn es dunkel wird.“
@@ -182,12 +187,12 @@ Als optionale Errungenschaften waren „Abgeblasen“, „Ruhe“, „Fortgesetz
 
 ### 8.2 Ablauf (gleich für alle Enden, ≈ 3–4 min, Abspann ab Schritt 4)
 
-1. **Ankunft.** Du trittst in den Lichtkreis. Gerold: „Da ist ja unser Nachzügler! Fünfzehn. Jetzt stimmt's wieder.“ Herr Soll hakt etwas ab.
+1. **Ankunft.** Du trittst in den Lichtkreis, viereinhalb bis sieben Meter vor Gerold, der dir zugewandt steht (Museum und Behalten: vor dem Tisch; Verbrennen: an der offenen Seite des Kreises um die Feuerschale, Gerold gegenüber). Gerold: „Da ist ja unser Nachzügler! Fünfzehn. Jetzt stimmt's wieder.“ Herr Soll hakt etwas ab. Wer vor dem Abspann spricht, steht in der Gruppe und im Bild (Hanne an Gerolds Schulter, Jost Fendel neben ihm).
 2. **Der Stab.** Marlene kommt dir entgegen, du gibst ihr den Messstab zurück (das Item verlässt das Inventar nur für die Szene; im freien Spiel danach ist er wieder da, Marlene: „Ach, behalt ihn. Ich hab ja noch einen.“).
    - `marlene.end.fest`: „Danke. Und? Hast du was gefunden da unten an der Quelle?“ — Antwort wählt der Spieler nicht; Laub antwortet leise für dich nur hörbar: „Sagen Sie: Wasser.“
 3. **Gerolds Abschlussrede** (Variante je Ende, §8.3).
-4. **Der Abspann beginnt** als Laufschrift am Bildrand; die Kamera geht in langsamen Kreisen über das Fest (Kameraweg aus `stage.ts`, spielerrelativ), bleibt bei jedem Doppelgänger zwei, drei Sekunden. Jeder sagt **eine** Zeile (§8.4). Der Spieler kann umhergehen; der Abspann läuft weiter, E spricht Leute an.
-5. **Letztes Bild** (Variante je Ende), dann „Ende“ und der Hinweis „Frei weiterspielen“.
+4. **Der Abspann beginnt** als Laufschrift am Bildrand; die Kamera geht in langsamen Kreisen über das Fest, bleibt bei jedem Doppelgänger einige Sekunden. Jeder sagt **eine** Zeile (§8.4). Die Kamerafahrt übernimmt das Spiel wie jede Filmszene: Der Spieler steht, Bewegen und Umsehen warten bis zu ihrem Ende; Enter halten, Esc oder „Überspringen“ beenden den Abspann. (Der Entwurf ließ den Spieler umhergehen; im Spiel brach eine vom Hereinlaufen gehaltene Taste die Kamerafahrt ab.)
+5. **Letztes Bild** (im Spiel für alle Enden gleich): Die Gruppe stellt sich in zwei Reihen vor Tisch und Lichterkette, der Kamera zugewandt, der Spieler in der Mitte der vorderen Reihe, Diane und Bijou davor. Darüber die Schlusskarte: „Ende“, der Titel, „Karlsberg bei Homburg · 1777–1793 · heute“, die Widmung und der Dank aus dem Abspann, dann „Frei erkunden“ und „Zum Titel“. Die Bilder je Ende in §8.3 bleiben Entwürfe.
 
 ### 8.3 Varianten je Ende
 

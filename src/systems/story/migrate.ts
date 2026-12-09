@@ -4,7 +4,7 @@ import { createStorySlice, DEFAULT_VISITOR_NAME, type StorySlice } from './engin
 import type { GameState, PlayerState } from '../../core/state';
 import { createQuestSlice } from '../quests/logic';
 import { HOME } from './hub/home';
-import { PARTY_CHECKPOINT } from '../party/placements';
+import { PARTY_ARRIVAL } from '../party/placements';
 import type { PartySlice } from '../party/types';
 import type { EndingId, FlagValue, LookTime } from './types';
 import type { WalkSlice } from '../walk/types';
@@ -316,9 +316,10 @@ export function migrateEndingProgress(story: StorySlice, flags: Record<string, F
   }
   // Credits playing at save time mean the arrival ran in that session; a save still at the spring
   // lost its teleport (TASK-067). The party skips saved credits on load, which ends e3 before the
-  // arrival could run again, so restore the arrival pose (e3 `fest-ankunft`: 1200/-1095, yaw 40°).
+  // arrival could run again, so restore the arrival pose (e3 `fest-ankunft*`, placements.ts PARTY_ARRIVAL).
   if (beat === 'e3' && flags['story.party.arrived'] === undefined && party?.credits === 'playing' && atSpring) {
-    Object.assign(player, { x: PARTY_CHECKPOINT.x, z: PARTY_CHECKPOINT.z, yaw: -40 * Math.PI / 180 });
+    const arrival = PARTY_ARRIVAL[story.ending ?? 'museum'];
+    Object.assign(player, { x: arrival.x, z: arrival.z, yaw: -arrival.yaw * Math.PI / 180 });
     flags['story.party.arrived'] = true;
   }
 }

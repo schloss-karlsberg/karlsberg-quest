@@ -1509,7 +1509,7 @@ first-person story, credits, "Ende noch einmal wählen" (title and, after the cr
 menu). The last K4 beat (`k4_15` "Das Feldbuch") has Laub say that what you did and what you left
 both count. After the credits the HUD points to Sammlungen, Codex and the ending replay action in
 Pause. The ending card presents the ending's own lines, and the presenter is cleared at the credits.
-Weiter restores the chosen epilogue when the save is waiting for Abspann and keeps the mouse free
+Weiter restores the chosen epilogue when the save is waiting for Zum Fest (the epilogue's button) and keeps the mouse free
 while the epilogue is open. Ende noch einmal wählen loads the separate save from before the choice.
 `flags['combat.disabled']` is set from the finale on (`k4_11` … `e2`; cleared after the credits).
 The fallback epilogue keys accept the pack's value spellings (`herzog_selbst` ≡ `herzog` …).

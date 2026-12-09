@@ -1692,7 +1692,7 @@ class Hunt {
   // ---- tableau (the endings) ----------------------------------------------------------------
 
   /**
-   * Story cue 'hunt:tableau' {kind, n?, x?, z?, r?, face?}: a staged picture of the pack without a
+   * Story cue 'hunt:tableau' {kind, n?, x?, z?, r?, face?, spread?}: a staged picture of the pack without a
    * simulation (it runs on rendered frames, also behind a paused game):
    *  'lie'   n hounds in an arc around x/z (r m) facing it; the horn sounds "Sammeln", then they
    *          lie down one by one and their eyes go out (museum ending, the W8 echo);
@@ -1726,7 +1726,8 @@ class Hunt {
     const fx = Math.sin(fwd);
     const fz = -Math.cos(fwd);
     const base = Math.atan2(fz, fx);
-    const spread = kind === 'eyes' ? 2.9 : 2.2;
+    // how wide the arc opens (rad): a narrow one keeps every hound inside one picture
+    const spread = num('spread', kind === 'eyes' ? 2.9 : 2.2);
     const agents: Agent[] = [];
     const spots: { x: number; z: number; heading: number }[] = keep ?? [];
     if (!keep)

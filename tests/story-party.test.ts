@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { SPOT_LAST, SPOT_ROUND } from '../src/systems/party/placements';
+import { PARTY_ARRIVAL, SPOT_LAST, SPOT_ROUND, partyLayout } from '../src/systems/party/placements';
 import { type RunOptions, type StoryEnv, type StorySlice, StoryEngine, createStorySlice } from '../src/systems/story/engine';
 import type { Action, FlagValue, NpcAction, StoryFile } from '../src/systems/story/types';
 import type { ContentPack } from '../src/content/types';
@@ -84,10 +84,17 @@ describe('beat e3: the party for each ending', () => {
       const r = run('e3', { 'flag.end': v.flag });
       const enter = r.all();
       expect(enter.some((a) => a.do === 'look' && a.time === 'dusk')).toBe(true);
-      expect(enter.some((a) => a.do === 'teleport' && Math.hypot(a.x - 1200, a.z + 1095) < 1)).toBe(true);
+      // the arrival: at the edge of the light, a few steps from the host (placements.ts PARTY_ARRIVAL)
+      const arrival = PARTY_ARRIVAL[v.variant];
+      expect(enter.filter((a) => a.do === 'teleport')).toEqual([expect.objectContaining({ x: arrival.x, z: arrival.z, yaw: arrival.yaw })]);
+      const host = partyLayout(v.variant).people.find((p) => p.who === 'guide')!;
+      expect(Math.hypot(host.x - arrival.x, host.z - arrival.z)).toBeLessThan(8.5);
       expect(r.cues().filter((c) => c.id === 'party:set').map((c) => c.data?.variant)).toEqual([v.variant]);
+      // the welcome waits for the arrival card (0.4 + 2.6 s), not for the player to walk in
       expect(r.says()).toEqual([]);
-      r.tick(14);
+      r.tick(2.5);
+      expect(r.says()).toEqual([]);
+      r.tick(0.6);
       const credits = r.cues().filter((c) => c.id === 'party:credits');
       expect(credits).toHaveLength(1);
       expect(credits[0]?.data?.lines).toBeUndefined();

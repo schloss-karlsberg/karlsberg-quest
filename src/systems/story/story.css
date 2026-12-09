@@ -1410,6 +1410,13 @@ html[data-kq-reduced-motion] .kqs-curtain.kqs-down {
   cursor: pointer;
   pointer-events: auto;
 }
+/* nothing of the HUD over the staged picture (its own caption and skip button live in .kqs-stage) */
+html[data-kq-stage] .kq-hud > :not(.kq-caption-stack),
+html[data-kq-stage] .kqs-bussole,
+html[data-kq-stage] .kqs-objective,
+html[data-kq-stage] .kq-touch {
+  visibility: hidden !important;
+}
 .kqs-stage-bar {
   position: absolute;
   left: 0;

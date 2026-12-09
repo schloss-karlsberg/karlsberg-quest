@@ -2,11 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryStorage, SaveManager } from '../src/core/save';
 import { createInitialState, GameStateStore } from '../src/core/state';
+import partyCredits from '../content/party/credits.json';
 import endingStory from '../content/story/05-enden.story.json';
 import voiceManifest from '../public/voice/manifest.json';
 import { creditLines, creditSections } from '../src/systems/party/creditContent';
 import { CAM_MAX, ORBIT, creditsPlan } from '../src/systems/party/credits';
-import { DOUBLES, PROPS, SPOT_LAST, SPOT_ROUND, TF01, partyLayout, propsFor } from '../src/systems/party/placements';
+import { DOUBLES, type GroupPicture, PARTY_ARRIVAL, PROPS, SPOT_LAST, SPOT_ROUND, TF01, groupPicture, partyLayout, propsFor } from '../src/systems/party/placements';
 import { CREDITS_CINEMATIC, PartyRuntime, type PartyBus, type PersonLike } from '../src/systems/party/runtime';
 import type { StoryFile } from '../src/systems/story/types';
 import type { PartySetHandle } from '../src/systems/party/set';
@@ -45,12 +46,13 @@ interface FakeSet extends PartySetHandle {
   visible: boolean;
 }
 
-function setup(o: { lines?: readonly string[]; cinematic?: 'auto' | 'none' | 'reject'; reduced?: boolean; slice?: PartySlice; sliceOf?: () => PartySlice; specs?: string[]; titleActive?: () => boolean } = {}) {
+function setup(o: { lines?: readonly string[]; cinematic?: 'auto' | 'none' | 'reject'; reduced?: boolean; slice?: PartySlice; sliceOf?: () => PartySlice; specs?: string[]; titleActive?: () => boolean; lastPicture?: boolean } = {}) {
   const bus = new FakeBus();
   const people: FakePerson[] = [];
   const sets: FakeSet[] = [];
-  const strip = { shown: [] as string[][], reduced: false, hidden: 0, renders: 0, camera: [] as boolean[], skipProgress: [] as number[] };
-  const world = { era: 'today', player: { x: 1200, z: -1095, yaw: 0.5, pitch: 0 } };
+  const strip = { shown: [] as string[][], reduced: false, hidden: 0, renders: 0, skipProgress: [] as number[] };
+  const picture = { taken: [] as GroupPicture['camera'][], released: 0, free: true, player: [] as { x: number; z: number; yaw: number }[] };
+  const world = { era: 'today', player: { x: PARTY_ARRIVAL.museum.x, z: PARTY_ARRIVAL.museum.z, yaw: 0.5, pitch: 0 } };
   const slice: PartySlice = o.slice ?? { variant: null, credits: 'none' };
   // a fake cinematic system: answers cinematic:play with start (or a rejection), stop = end skipped
   const cine = { playing: null as string | null, plays: [] as any[] };
@@ -127,7 +129,6 @@ function setup(o: { lines?: readonly string[]; cinematic?: 'auto' | 'none' | 're
         strip.shown.push([...lines]);
         strip.reduced = reduced;
       },
-      camera: (on) => strip.camera.push(on),
       skipProgress: (progress: number) => strip.skipProgress.push(progress),
       render: () => strip.renders++,
       hide: () => strip.hidden++,
@@ -135,6 +136,20 @@ function setup(o: { lines?: readonly string[]; cinematic?: 'auto' | 'none' | 're
     cinematic: {
       available: () => mode !== 'none',
     },
+    ...(o.lastPicture === false ? {} : {
+      lastPicture: {
+        placePlayer: (x: number, z: number, yaw: number) => {
+          Object.assign(world.player, { x, z, yaw });
+          picture.player.push({ x, z, yaw });
+        },
+        takeCamera: (shot: GroupPicture['camera']) => {
+          if (!picture.free) return false;
+          picture.taken.push(shot);
+          return true;
+        },
+        releaseCamera: () => void picture.released++,
+      },
+    }),
   });
   const step = (seconds: number) => {
     const k = Math.round(seconds / DT);
@@ -143,7 +158,7 @@ function setup(o: { lines?: readonly string[]; cinematic?: 'auto' | 'none' | 're
       rt.frame(DT);
     }
   };
-  return { bus, rt, people, sets, strip, world, slice, cine, endCine, step };
+  return { bus, rt, people, sets, strip, picture, world, slice, cine, endCine, step };
 }
 
 const live = (people: FakePerson[]) => people.filter((p) => !p.disposed);
@@ -218,6 +233,12 @@ describe('party runtime', () => {
       const p = byName(b.people, who);
       expect(Math.hypot(p.opts.x - PROPS.fireBowl.x, p.opts.z - PROPS.fireBowl.z)).toBeLessThan(3);
     }
+    // the ring is open towards the arrival and the host stands across the fire from it
+    const arrive = PARTY_ARRIVAL.burn;
+    const bearing = (p: { x: number; z: number }) => Math.atan2(p.x - PROPS.fireBowl.x, p.z - PROPS.fireBowl.z);
+    const off = (p: { x: number; z: number }) => Math.abs(Math.atan2(Math.sin(bearing(p) - bearing(arrive)), Math.cos(bearing(p) - bearing(arrive))));
+    for (const p of live(b.people).filter((q) => Math.hypot(q.opts.x - PROPS.fireBowl.x, q.opts.z - PROPS.fireBowl.z) < 3)) expect(off(p.opts)).toBeGreaterThan(0.9);
+    expect(off(byName(b.people, 'guide').opts)).toBeGreaterThan(2.6);
     // interact people repeat their one-shot
     const k = setup();
     k.bus.emit('party:set', { variant: 'keep' });
@@ -280,12 +301,12 @@ describe('party runtime', () => {
     expect(c.bus.of('party:ready')).toHaveLength(1);
   });
 
-  it('credits: a keys cinematic round the party (lockInput false), spotlights in order once each, credits:done once at the natural end', () => {
+  it('credits: a keys cinematic round the party that takes the game (lockInput), spotlights in order once each, credits:done once at the natural end', () => {
     const c = setup();
     c.bus.emit('party:set', { variant: 'keep' });
     c.bus.emit('party:credits', {});
     const play = c.cine.plays[0];
-    expect(play).toMatchObject({ id: CREDITS_CINEMATIC, skippable: false, lockInput: false });
+    expect(play).toMatchObject({ id: CREDITS_CINEMATIC, skippable: false, lockInput: true });
     expect(play.keys.at(-1).t).toBeLessThanOrEqual(60);
     const [start] = c.bus.of('credits:start');
     expect(start.seconds).toBeGreaterThanOrEqual(play.keys.at(-1).t);
@@ -310,41 +331,95 @@ describe('party runtime', () => {
     expect(c.cine.playing).toBeNull();
   });
 
-  it('movement or look during the orbit hands the camera back: cinematic:stop, the strip runs on, credits:done {skipped: false} at its end', () => {
+  it('the camera way holds while the player moves or looks: no cinematic:stop, every spotlight, credits:done {skipped: false} at its end', () => {
     for (const move of ['walk', 'look'] as const) {
       const c = setup();
       c.bus.emit('party:set', { variant: 'burn' });
-      c.bus.emit('party:credits', {});
-      expect(c.strip.camera.at(-1)).toBe(true);
-      c.step(4);
+      // a key held from the walk in: the player is still moving when the credits start
       if (move === 'walk') c.world.player.x += 0.5;
-      else c.world.player.yaw += 0.1;
-      c.step(0.1);
-      expect(c.bus.of('cinematic:stop')).toEqual([{ id: CREDITS_CINEMATIC }]);
-      expect(c.cine.playing).toBeNull();
-      expect(c.rt.credits!.cam).toBe('off');
-      expect(c.rt.credits!.handedBack).toBe(true);
-      expect(c.strip.camera.at(-1)).toBe(false);
-      expect(c.strip.hidden).toBe(0);
-      expect(c.bus.of('credits:done')).toHaveLength(0);
-      // more movement: nothing more to hand back
-      c.world.player.x += 3;
-      const rendered = c.strip.renders;
+      c.bus.emit('party:credits', {});
+      expect(c.cine.plays[0]).toMatchObject({ lockInput: true, skippable: false });
+      c.step(4);
+      if (move === 'walk') c.world.player.x += 3;
+      else c.world.player.yaw += 0.4;
       c.step(1);
-      expect(c.bus.of('cinematic:stop')).toHaveLength(1);
-      expect(c.strip.renders).toBeGreaterThan(rendered);
+      expect(c.bus.of('cinematic:stop')).toEqual([]);
+      expect(c.cine.playing).toBe(CREDITS_CINEMATIC);
+      expect(c.rt.credits!.cam).toBe('on');
       expect(c.strip.hidden).toBe(0);
       c.step(c.rt.credits!.plan.seconds);
       expect(c.bus.of('credits:done')).toEqual([{ skipped: false }]);
       expect(c.bus.of('party:spotlight')).toHaveLength(9);
     }
-    // standing still (tiny drift) keeps the orbit
-    const d = setup();
-    d.bus.emit('party:credits', {});
-    d.world.player.x += 0.01;
-    d.step(3);
-    expect(d.bus.of('cinematic:stop')).toHaveLength(0);
-    expect(d.cine.playing).toBe(CREDITS_CINEMATIC);
+  });
+
+  it('the closing card says what the credits say: its lines are lines of the strip', () => {
+    expect(partyCredits.end.years).toContain('1777–1793');
+    expect(partyCredits.end.lines.length).toBeGreaterThanOrEqual(2);
+    for (const line of partyCredits.end.lines) expect(partyCredits.closing).toContain(line);
+    expect(partyCredits.end.lines.at(-1)).toBe('Danke fürs Spielen');
+  });
+
+  it('the last picture: two rows facing the camera, the player in the middle of the front row, nobody hides anybody; undone, everybody is back', () => {
+    for (const variant of ['museum', 'burn', 'keep'] as const) {
+      const c = setup();
+      c.bus.emit('party:set', { variant });
+      const before = live(c.people).map((p) => ({ ...p.root.position }));
+      const g = groupPicture(c.rt.party!.layout);
+      expect(c.rt.lastPicture(true)).toBe(true);
+      expect(c.rt.pictured).toBe(true);
+      expect(c.rt.lastPicture(true)).toBe(false);
+      expect(c.picture.taken).toEqual([g.camera]);
+      expect(c.picture.player).toEqual([{ ...g.player, yaw: g.yaw }]);
+      // everybody stands in the picture, a body's width apart, the player among them
+      const spots = [...live(c.people).map((p) => p.root.position), g.player];
+      expect(Object.keys(g.people)).toHaveLength(16);
+      for (const [i, a] of spots.entries()) for (const b of spots.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.85);
+      // seen from the camera: the player in the middle, everyone inside the lens, all turned to it
+      const cam = g.camera.eye;
+      const fwd = { x: Math.sin(-g.yaw + Math.PI), z: -Math.cos(-g.yaw + Math.PI) };
+      const right = { x: -fwd.z, z: fwd.x };
+      const view = (p: { x: number; z: number }) => ({ side: (p.x - cam.x) * right.x + (p.z - cam.z) * right.z, depth: (p.x - cam.x) * fwd.x + (p.z - cam.z) * fwd.z });
+      expect(Math.abs(view(g.player).side)).toBeLessThan(0.05);
+      const half = Math.tan((g.camera.fov * Math.PI) / 360) * (16 / 9);
+      for (const p of spots) {
+        const v = view(p);
+        expect(v.depth).toBeGreaterThan(5);
+        expect(Math.abs(v.side) / v.depth).toBeLessThan(half * 0.85);
+      }
+      // through the lens the back row looks out of the gaps of the front row: no face behind another
+      const bearings = spots.map((p) => view(p)).map((v) => v.side / v.depth).sort((a, b) => a - b);
+      for (let i = 1; i < bearings.length; i++) expect(bearings[i]! - bearings[i - 1]!).toBeGreaterThan(0.045);
+      expect(c.bus.of('animal:request').filter((r: any) => r.op === 'lie' && typeof r.x === 'number').length).toBeGreaterThanOrEqual(2);
+      expect(byName(c.people, 'mats').clips.at(-1)).toBe('wave');
+      // the card closes: the camera goes back, the guests return to their places
+      const dogsBefore = c.bus.of('animal:request').length;
+      expect(c.rt.lastPicture(false)).toBe(true);
+      expect(c.picture.released).toBe(1);
+      expect(c.rt.pictured).toBe(false);
+      expect(live(c.people).map((p) => ({ ...p.root.position }))).toEqual(before);
+      // the player stays there and turns round to the party; the dogs go back to this ending's place
+      expect(c.picture.player.at(-1)).toEqual({ ...g.player, yaw: g.yaw + Math.PI });
+      const dogs = c.bus.of('animal:request').slice(dogsBefore);
+      expect(dogs).toHaveLength(2);
+      for (const d of dogs) expect(d).toMatchObject(variant === 'burn' ? { op: 'lie', x: expect.any(Number) } : { op: 'lie', follow: variant === 'keep' ? 'player' : 'npc:double.jost' });
+      expect(c.rt.lastPicture(false)).toBe(false);
+    }
+    // the camera is not free, or no party stands: no picture, nobody moves
+    const held = setup();
+    held.bus.emit('party:set', { variant: 'keep' });
+    held.picture.free = false;
+    const at = live(held.people).map((p) => ({ ...p.root.position }));
+    expect(held.rt.lastPicture(true)).toBe(false);
+    expect(live(held.people).map((p) => ({ ...p.root.position }))).toEqual(at);
+    expect(setup().rt.lastPicture(true)).toBe(false);
+    // the party goes while the picture stands: the camera is given back
+    const gone = setup();
+    gone.bus.emit('party:set', { variant: 'burn' });
+    gone.rt.lastPicture(true);
+    gone.bus.emit('party:clear', {});
+    expect(gone.picture.released).toBe(1);
+    expect(gone.rt.pictured).toBe(false);
   });
 
   it('emits credits:done once on dismissal or when the orbit is interrupted', () => {
@@ -360,13 +435,11 @@ describe('party runtime', () => {
     a.step(80);
     expect(a.bus.of('credits:done')).toHaveLength(1);
     expect(a.bus.of('party:spotlight').length).toBeLessThan(9);
-    // The keyboard also dismisses the credits after a camera hand-back.
+    // Later in the camera way the keyboard dismisses the credits the same way.
     const b = setup();
     b.bus.emit('party:set', { variant: 'keep' });
     b.bus.emit('party:credits', {});
-    b.step(2);
-    b.rt.handBack();
-    b.step(2);
+    b.step(4);
     b.bus.emit('party:skip', {});
     expect(b.bus.of('credits:done')).toEqual([{ skipped: true }]);
     expect(b.bus.of('cinematic:stop')).toHaveLength(1);
