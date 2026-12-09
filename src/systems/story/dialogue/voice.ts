@@ -307,6 +307,13 @@ export class VoiceClip {
     return this.playbackState;
   }
 
+  get progress(): number {
+    const state = this.state;
+    const seconds = state === 'ended' ? this.buffer.duration
+      : state === 'playing' ? this.ctx.currentTime - this.startedAt : this.offset;
+    return Math.max(0, Math.min(1, seconds / this.buffer.duration));
+  }
+
   get playing(): boolean {
     return this.state === 'playing';
   }

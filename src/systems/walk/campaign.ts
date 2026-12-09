@@ -110,7 +110,6 @@ const SOURCE: readonly Leg[] = [
     points: [[1478, -584], [1465, -676], [1434, -800], [1380, -900], [1275, -960]],
     lines: [
       'Sehen Sie zurück zur Hecke. Dort brach unsere Spur ab. Das ist der Abstand, den Sie gebraucht haben.',
-      'laub.bark.hound_lost.01',
       'Der Raureif zeigt den Weg nur, solange keiner darüberläuft. Sehen Sie auch neben die Spur.',
       'Die Orangerie liegt vor uns. Nehmen Sie lieber den festen Weg als die offene Wiese.',
       'Der Wind wechselt am Hang. Wenn Sie wieder Hunde hören, bleiben Sie erst einmal stehen.',

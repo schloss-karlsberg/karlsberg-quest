@@ -114,7 +114,8 @@
       "text_de": "Sie haben Sie verloren. Fürs Erste. Hunde sind geduldiger als Herzöge.",
       "trigger": {
         "event": "hunt:horn",
-        "signal": "lost"
+        "signal": "lost",
+        "pursued": true
       },
       "once": false
     },
@@ -124,7 +125,8 @@
       "text_de": "Ein fallender Ton. Das heißt: Sie suchen da, wo Sie eben waren. Seien Sie nicht mehr da.",
       "trigger": {
         "event": "hunt:horn",
-        "signal": "lost"
+        "signal": "lost",
+        "pursued": true
       },
       "once": false
     },
@@ -134,7 +136,8 @@
       "text_de": "Gut gemacht. Ich hätte es nicht gekonnt. Das ist belegt.",
       "trigger": {
         "event": "hunt:horn",
-        "signal": "lost"
+        "signal": "lost",
+        "pursued": true
       },
       "once": false
     },
@@ -425,7 +428,8 @@
       "text_de": "Ein fallender Ton. Sie wissen nicht mehr, wo wir sind. Ich auch nicht, aber ich gebe es nicht zu.",
       "trigger": {
         "event": "hunt:horn",
-        "signal": "lost"
+        "signal": "lost",
+        "pursued": true
       },
       "once": true,
       "priority": 5

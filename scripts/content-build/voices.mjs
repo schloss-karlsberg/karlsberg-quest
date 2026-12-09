@@ -27,7 +27,7 @@ const dialogue = [
     'Hinlegen ist keine Schande. Ich sage das aus Erfahrung.',
     'Wasser. Stein. Hohlweg. Irgendetwas davon ist in der Nähe.',
   ]),
-  ...group('laub.bark.hound_lost', 'laub', { event: 'hunt:horn', signal: 'lost' }, [
+  ...group('laub.bark.hound_lost', 'laub', { event: 'hunt:horn', signal: 'lost', pursued: true }, [
     'Sie haben Sie verloren. Fürs Erste. Hunde sind geduldiger als Herzöge.',
     'Ein fallender Ton. Das heißt: Sie suchen da, wo Sie eben waren. Seien Sie nicht mehr da.',
     'Gut gemacht. Ich hätte es nicht gekonnt. Das ist belegt.',
@@ -75,7 +75,7 @@ const dialogue = [
   // not for the driving pack of chapter 4 (its 'search' is the beaters' horn from behind)
   say('laub.horn.search', 'laub', 'Ein langer Ton. Die Jagd beginnt.', { event: 'hunt:horn', signal: 'search', mode: ['patrol', 'parforce'] }, { once: true, priority: 5 }),
   say('laub.horn.found', 'laub', 'Zwei kurze. Die haben etwas gefunden. Vermutlich uns.', { event: 'hunt:horn', signal: 'found' }, { once: true, priority: 5 }),
-  say('laub.horn.lost', 'laub', 'Ein fallender Ton. Sie wissen nicht mehr, wo wir sind. Ich auch nicht, aber ich gebe es nicht zu.', { event: 'hunt:horn', signal: 'lost' }, { once: true, priority: 5 }),
+  say('laub.horn.lost', 'laub', 'Ein fallender Ton. Sie wissen nicht mehr, wo wir sind. Ich auch nicht, aber ich gebe es nicht zu.', { event: 'hunt:horn', signal: 'lost', pursued: true }, { once: true, priority: 5 }),
   say('laub.horn.call_off', 'laub', 'Drei lange. Sie gehen zurück. Diesmal.', { event: 'hunt:horn', signal: 'call-off' }, { once: true, priority: 5 }),
   // Marlene, general lines at the field station (random, max one per return)
   ...group('marlene.gen', 'marlene', { event: 'hub:enter' }, [

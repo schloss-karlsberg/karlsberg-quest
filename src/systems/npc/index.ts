@@ -637,8 +637,13 @@ class NpcRuntime {
         this.view.setTopics(opts, (id) => {
           this.inQuest = false;
           this.view.setCard(null);
-          if (id.startsWith('qa:')) ev.emit('quest:accept', { id: questId, npc: c.npc });
-          else ev.emit('quest:decline', { id: questId, npc: c.npc });
+          if (id.startsWith('qa:')) {
+            ev.emit('quest:accept', { id: questId, npc: c.npc });
+            if (c.npc === 'jost') {
+              this.view.close();
+              return;
+            }
+          } else ev.emit('quest:decline', { id: questId, npc: c.npc });
           this.menu();
         });
       });
@@ -678,6 +683,9 @@ class NpcRuntime {
     }
     this.view.say(thanks, () => {
       this.inQuest = false;
+      if (tp.quest === 'q.k3.festsaal' && (this.questTopics.get(c.npc) ?? []).some(
+        (topic) => topic.kind === 'offer' && topic.quest === 'q.k3.jaguar',
+      ) && this.askQuest('q.k3.jaguar')) return;
       this.menu();
     });
   }

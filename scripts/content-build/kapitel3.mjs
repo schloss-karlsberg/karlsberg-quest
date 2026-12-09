@@ -315,7 +315,7 @@ const dialogue = [
   say('laub.k3.kommissaer', 'laub', 'Der Kommissär ist da. Wenn Sie ihn lassen, sagt er, in wessen Namen. Danach brennt es. Gehen Sie hin, wenn Sie bereit sind, nicht vorher.', beat('3.7'), { once: true }),
   say('laub.k3.draussen', 'laub', 'Taghell. Und die Meute ist da, angelockt vom Lärm. Lassen Sie die Laterne aus. Das Licht verrät Sie, und Ihre Schritte tun es auch.', beat('3.11'), { once: true }),
   say('laub.k3.pforte', 'laub', 'Die Mauer hält sie ab. Hunde gehen nicht, wo Gärtner schimpfen. Atmen Sie. Dann nach Norden, zum Zwinger.', beat('3.11-pforte'), { once: true }),
-  say('laub.k3.jaguar', 'laub', 'Augen. Gelb, auf Kniehöhe. Das ist kein Hund, das ist der Jaguar aus der Menagerie. Der Herzog hat ihn kommen lassen, damit man ihn ansieht. Jetzt sieht er uns an. Laterne an. Licht mag er nicht.', beat('3.11-jaguar'), { once: true }),
+  say('laub.k3.jaguar', 'laub', 'Augen. Gelb, auf Kniehöhe. Das ist kein Hund, das ist der Jaguar aus der Menagerie. Der Herzog hat ihn kommen lassen, damit man ihn ansieht. Jetzt sieht er uns an. Zielen Sie auf ihn. Zweimal Bannlicht, dann zieht er ab.', beat('3.11-jaguar'), { once: true }),
   say('laub.k3.jaguar_down', 'laub', 'Er wollte nur wissen, ob Sie echt sind. Sie sind es. Aufstehen. Leise.', beat('3.11-jaguar-down'), { once: true }),
   say('beat.k3.hunde', 'laub', 'Echte Hunde. Nicht aus Rauch. Keiner sieht sich um.', beat('3.12-hunde'), { once: true }),
   // 3.13: the rescued object, found again in the present (06-enden §6.3: it lies on the table next to the Bussole)

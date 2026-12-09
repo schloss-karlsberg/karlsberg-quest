@@ -180,5 +180,5 @@ it('keeps the shipped subtitle and speech hashes matched to each recording', () 
     expect(spokenWords(prepareTtsText(line.text) ?? ''), id).toBe(spokenWords(speech.text ?? ''));
   }
   // The runtime declines stale recordings for these changed directions until the voice pass.
-  expect(stale).toEqual(['laub.k1.enge', 'laub.k2.augen', 'laub.k2.gitter', 'laub.k2.sichern', 'laub.k3.draussen', 'laub.k4.x.kuppe', 'laub.k4.x.relief']);
+  expect(stale).toEqual(['laub.k1.enge', 'laub.k2.augen', 'laub.k2.gitter', 'laub.k2.sichern', 'laub.k3.draussen', 'laub.k3.jaguar', 'laub.k4.x.kuppe', 'laub.k4.x.relief']);
 });

@@ -1834,7 +1834,7 @@
     {
       "id": "laub.k3.jaguar",
       "speaker": "laub",
-      "text_de": "Augen. Gelb, auf Kniehöhe. Das ist kein Hund, das ist der Jaguar aus der Menagerie. Der Herzog hat ihn kommen lassen, damit man ihn ansieht. Jetzt sieht er uns an. Laterne an. Licht mag er nicht.",
+      "text_de": "Augen. Gelb, auf Kniehöhe. Das ist kein Hund, das ist der Jaguar aus der Menagerie. Der Herzog hat ihn kommen lassen, damit man ihn ansieht. Jetzt sieht er uns an. Zielen Sie auf ihn. Zweimal Bannlicht, dann zieht er ab.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k3",

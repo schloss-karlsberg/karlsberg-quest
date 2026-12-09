@@ -44,7 +44,7 @@ const sides = (f: QuestFile) => f.quests.filter((q) => q.kind === 'side');
 it('tells a stalled jaguar quest player to aim the Bannlicht, not to dodge', () => {
   const objective = Q3.quests.find(({ id }) => id === 'q.k3.jaguar')!.objectives[0]!;
   const context = { target: null, player: { x: 1276, z: -1418 } };
-  expect(hintFor(objective, context)).toMatch(/Bannlicht.*dreimal/);
+  expect(hintFor(objective, context)).toMatch(/anvisieren.*zweimal Bannlicht/);
   expect(hintFor(objective, context)).not.toContain('Ausweichen');
   expect(hintFor(objective, { ...context, currentEra: 'today', otherEra: '1793-07' })).toMatch(/Q drücken/);
 });
@@ -238,7 +238,7 @@ function play(files: QuestFile[], ids: string[]) {
   });
   for (const id of ids) {
     const q = quests.get(id)! as QuestDef;
-    expect(book.offer(id) || book.state(id) === 'active', id).toBe(true);
+    expect(book.offer(id) || ['active', 'offered'].includes(book.state(id)), id).toBe(true);
     if (book.state(id) === 'offered') expect(book.accept(id)).toBe(true);
     // satisfy the objectives in order (after-chains open as we go)
     for (let pass = 0; pass < q.objectives.length + 1; pass++)

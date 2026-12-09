@@ -17,15 +17,11 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # Round 22 follow-ups
 
-- [ ] R22-15. Rework the long passive waits in the Galerie echo (45 s), Strohkarren echo
-  (45 s) and Wache echo (34 s). The Wachbuch examine prompt advertised an action that could
-  not run until the Wache echo had ended. Preserve the spoken evidence and make the
-  interaction available when the prompt says it is.
 - [ ] Review stealth tension. The current design feels all or nothing: crouched and dark avoids
   detection even while fighting beside a patrol. Seven hounds at the kennel pose little suspense. Repeat the five patrol
   approaches in TASK-242 when testing a change.
@@ -86,3 +82,23 @@ Streuner encounter keeps its required fight clear of the new noise warning.
   timer during the joystick tutorial on a short touch screen.
 - [ ] Blow the Zwinger horn using the real Aktion button at 667 × 375, including releasing
   a note early and pausing. Check the Morgengrauen cards after an uninterrupted ending.
+
+
+## Round 24 follow-up
+
+Round 24 released the Strohkarren and Wache holds at about 11 seconds, read the
+Wachbuch after credit and kept the Galerie captions readable while walking. The
+older passive-wait report is resolved by those checks. Physical touch input and
+recorded-audio timing remain in the checklist above.
+
+- [ ] Hand-play a February catch and return to the same patrol and chase objective.
+  Round 24 was bitten twice and reached the Damm without a catch.
+- [ ] Knock out the player at the Baumagazin and return to the same pack in the
+  same session. Round 24 never lost a fight, so it could not verify retained wounds.
+- [ ] Draw out the Wachhäuser fight past 6.5 seconds of active contact after the
+  first strike. The stones need a tier-positive pack of at least three, with a
+  live nearby enemy still aggroed. The timer resets during breaks in that contact
+  and bosses suppress the hazard. The two hand-fought kills were inside the first
+  six seconds and the bot cleaned up the third. Finishing before the first stone
+  is intended. The runtime tests separately prove a sustained fight can start the
+  hazard and that damage requires a visible landing warning.

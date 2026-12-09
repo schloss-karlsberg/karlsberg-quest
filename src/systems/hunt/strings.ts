@@ -90,6 +90,7 @@ addStrings('de', {
   'hunt.kennel.gone': '[Das Bellen verliert sich in der Nacht]',
   // patrol alert meter (alertMeter.ts): the chip's word per state, the first growl's answer
   'hunt.meter.title': 'Die Meute',
+  'hunt.meter.growl.crouch': 'Knurren · ducken · {s}',
   'hunt.meter.growl': 'Knurren · {s}',
   'hunt.meter.watch': 'Wittert',
   'hunt.meter.settle': 'Warten',

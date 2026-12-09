@@ -39,7 +39,7 @@ export type Action =
   | 'attack'
   /** Bannlicht: the lantern flares in a cone. */
   | 'bannlicht'
-  /** Ausweichrolle. Shares Space with `up` (up only matters while flying / to stand up). */
+  /** Ausweichrolle. Shares Space with `up` (which takes precedence while flying or prone). */
   | 'dodge'
   /** Quick-use item (Kräuterbalsam …). */
   | 'quickUse'
@@ -105,7 +105,7 @@ export const DEFAULT_BINDINGS: Record<Action, string[]> = {
 
 /**
  * Actions that may share a key: C (crouch on foot, down while flying), LMB (measure click while
- * measuring, else attack), Space (dodge on foot, up while flying / to stand up from crouch, prone).
+ * measuring, else attack), Space (dodge standing or crouched, up while flying or prone).
  */
 export const SHARED_KEYS: [Action, Action][] = [
   ['crouch', 'down'],
