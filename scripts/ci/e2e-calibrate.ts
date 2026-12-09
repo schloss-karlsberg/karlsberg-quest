@@ -9,7 +9,7 @@
  * Inputs are the per-shard Playwright reports (`e2e-timings-*`) or the merged case maps
  * (`e2e-case-timings-*`). A case keeps the slowest successful attempt across all inputs: hosted
  * runners differ by a third in speed, and a shard planned on the fast samples runs over its
- * budget on a slow runner. Cases without a new sample keep their old time. `--list` drops cases
+ * budget on a slow runner. Lower weights require three samples at least 30% below the old time. Cases without a new sample keep their old time. `--list` drops cases
  * that no longer exist.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -29,9 +29,15 @@ export function slowestSamples(samples: readonly CaseMap[]): CaseMap {
   return out;
 }
 
-/** New samples replace old times; `known` (when given) drops cases that no longer exist. */
-export function calibrate(old: CaseMap, measured: CaseMap, known?: ReadonlySet<string>): CaseMap {
-  const merged = { ...old, ...measured };
+/** Keep the slowest sample, with three substantially faster runs required to lower a weight. */
+export function calibrate(old: CaseMap, samples: readonly CaseMap[], known?: ReadonlySet<string>): CaseMap {
+  const merged = { ...old };
+  for (const [name, minutes] of Object.entries(slowestSamples(samples))) {
+    const previous = old[name];
+    const confirmedFaster = previous !== undefined && minutes <= previous * 0.7 &&
+      samples.filter((sample) => name in sample).length >= 3;
+    merged[name] = previous === undefined || confirmedFaster ? minutes : Math.max(previous, minutes);
+  }
   const names = Object.keys(merged).filter((name) => !known || known.has(name)).sort((a, b) => a.localeCompare(b, 'en'));
   return Object.fromEntries(names.map((name) => [name, merged[name]!]));
 }
@@ -51,8 +57,9 @@ if (import.meta.main) {
         .flatMap(listCases).filter(({ runnable }) => runnable).map(({ filter }) => filter))
     : undefined;
   const old = JSON.parse(readFileSync(CASES_FILE, 'utf8')) as CaseMap;
-  const measured = slowestSamples(args.map(readSample));
-  const next = calibrate(old, measured, known);
+  const samples = args.map(readSample);
+  const measured = slowestSamples(samples);
+  const next = calibrate(old, samples, known);
   writeFileSync(CASES_FILE, JSON.stringify(next, null, 2) + '\n');
   const sum = (map: CaseMap) => Object.values(map).reduce((total, minutes) => total + minutes, 0);
   const added = Object.keys(next).filter((name) => !(name in old)).length;

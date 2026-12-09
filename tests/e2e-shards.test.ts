@@ -61,7 +61,14 @@ describe('hosted e2e shard plan', () => {
   it('recalibrates case times from the slowest sample and drops removed cases', () => {
     const measured = slowestSamples([{ a: 1, b: 2 }, { a: 1.5 }]);
     expect(measured).toEqual({ a: 1.5, b: 2 });
-    expect(calibrate({ a: 0.5, c: 3, gone: 1 }, measured, new Set(['a', 'b', 'c']))).toEqual({ a: 1.5, b: 2, c: 3 });
+    expect(calibrate({ a: 0.5, c: 3, gone: 1 }, [measured], new Set(['a', 'b', 'c']))).toEqual({ a: 1.5, b: 2, c: 3 });
+  });
+
+  it('reduces an old case estimate only when all three runs are at least 30 percent faster', () => {
+    const samples: Record<string, number>[] = [{ faster: 6, mixed: 7, missing: 4, slower: 9 }, { faster: 7, mixed: 7.1, missing: 5, slower: 11 },
+      { faster: 6, mixed: 6, slower: 8, added: 2 }];
+    expect(calibrate({ faster: 10, mixed: 10, missing: 10, slower: 10 }, samples))
+      .toEqual({ faster: 7, mixed: 10, missing: 10, slower: 11, added: 2 });
   });
 
   it('sizes small runs to their work within the cap', () => {

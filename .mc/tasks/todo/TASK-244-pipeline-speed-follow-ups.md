@@ -32,6 +32,15 @@ updated: 2026-12-08
   In the first complete run with the new weights, shard 7 took 10m03s and shard 6 took
   9m15s. Check shard 7’s cases against the next full run before changing their estimates.
 
+## Train 36 recalibration
+
+- Recalibrated from full runs 48253003044, 48277578961 and 48290377844. New samples
+  can lower an existing estimate only when all three are at least 30% faster.
+- The planner schedules individual cases. The 17 regular shards carry about 147.7 minutes
+  total, so the 8.5-minute limit is below the 8.69-minute average even before packing.
+  Splitting a spec file cannot reduce this total. Profile and shorten the slowest cases
+  while retaining their assertions, then measure another full run.
+
 ## Progress
 
 - Branch `test/split-hunt-walks` splits the 45 hunt cases into four files. The sorted full-name
