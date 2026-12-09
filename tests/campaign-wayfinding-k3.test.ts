@@ -69,20 +69,20 @@ it('links the south service stair to a safe upstairs approach and the south wing
   expect(links(stair.index)).toContain('B02.1.eg-durchgang-cdl');
 });
 
-it('walks the shipped escape from each Festsaal prop, the stair door, the Kabinett and the gallery', { timeout: 60_000 }, () => {
-  const w = grounds('1793-07', false);
-  const ctx = w.interiorContext;
-  const plan = w.walkingPlan!;
+// The fire keeps burning during the walk. At 110 s the south stair (collapse at 128.4 s) comes
+// down while a crouched player from the Festsaal is on it: it closes behind them, not in their way.
+it.each([45, 110])('walks the shipped escape from each Festsaal prop, the stair door, the Kabinett, the retry landing and the gallery under the fire from %i s', { timeout: 90_000 }, (clock) => {
+  const first = grounds('1793-07', false);
+  const plan = first.walkingPlan!;
   const hall = plan.rooms.find((room) => room.roomId === 'B01.2.og-festsaal')!;
   const goal = { x: 1233, z: -1103, room: null };
-  const cabinet = w.roomAnchor!('B01.2.og-kabinett')!;
-  const gallery = w.roomAnchor!('B06.1.bildergalerie')!;
+  const cabinet = first.roomAnchor!('B01.2.og-kabinett')!;
+  const gallery = first.roomAnchor!('B06.1.bildergalerie')!;
   const starts = [...festsaalSpots(hall, plan.doors, plan.windows).map((spot) => ({ ...spot, y: hall.floor, room: hall.roomId })),
     { ...cabinet, room: 'B01.2.og-kabinett', key: 'kabinett' },
+    // flucht-wiederholen in 03-kapitel-3.story.json
+    { x: 1258.8, z: -1106.55, y: 346.2, room: 'B01.1.eg-dienertreppe-sued', key: 'retry' },
     { ...gallery, room: 'B06.1.bildergalerie', key: 'gallery' }];
-  ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
-  const fire = new FireSim(createFireSchedule(ctx.data.rooms, ctx.data.footprints.buildings), 300);
-  for (const change of fire.advance(45)) ctx.events.emit('fire:room', { roomId: change.unit.id, state: change.state });
   const southWing = ['B01.1.eg-dienertreppe-sued', 'B02.1.eg-durchgang-cdl', 'B02.1.eg-garderobe',
     'B02.1.eg-korridor', 'B02.1.eg-durchfahrt'];
   const hallRoute = [hall.roomId, 'B01.2.og-audienzzimmer', 'B01.2.og-paradeschlafzimmer',
@@ -90,16 +90,28 @@ it('walks the shipped escape from each Festsaal prop, the stair door, the Kabine
   const galleryRoute = ['B06.1.bildergalerie', 'B06.1.vorraum-west', 'B04.1.eg-treppe-nord',
     'B04.2.og-bibliothek', 'B04.2.og-naturalienkabinett', 'B04.2.og-physik', 'B04.2.og-kupferstich',
     'B04.1.eg-treppe-sued', 'B03.1.eg-registratur', 'B03.1.eg-korridor-west', 'B03.1.eg-durchfahrt'];
+  let collapsedOnStair = 0;
   for (const start of starts) {
+    // A fresh world for each walk: a collapse blocks its room for the rest of the fire.
+    const w = start === starts[0] ? first : grounds('1793-07', false);
+    const ctx = w.interiorContext;
+    ctx.state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
+    const fire = new FireSim(createFireSchedule(ctx.data.rooms, ctx.data.footprints.buildings), 300);
+    for (const change of fire.advance(clock)) ctx.events.emit('fire:room', { roomId: change.unit.id, state: change.state });
     const rooms: string[] = [];
     const result = follow(w, start, goal, undefined, () => {
+      for (const change of fire.advance(1 / 60)) {
+        ctx.events.emit('fire:room', { roomId: change.unit.id, state: change.state });
+        if (change.state === 'collapsed' && ctx.state.state.flags['interior.room'] === 'B01.1.eg-dienertreppe-sued') collapsedOnStair++;
+      }
       const room = ctx.state.state.flags['interior.room'];
       if (typeof room === 'string' && room && room !== rooms.at(-1)) rooms.push(room);
     }, undefined, { crouch: true });
     expect(result.reached, result.trace).toBe(true);
     // The gallery is in another component and reaches the Ehrenhof through the Nordflügel.
     const expected = start.key === 'gallery' ? galleryRoute :
-      start.key === 'kabinett' ? [start.room, ...southWing] : hallRoute;
+      start.key === 'kabinett' ? [start.room, ...southWing] : start.key === 'retry' ? southWing : hallRoute;
     expect(rooms, start.key).toEqual(expected);
   }
+  if (clock === 110) expect(collapsedOnStair).toBeGreaterThan(0);
 });
