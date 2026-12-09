@@ -910,9 +910,11 @@ test.describe('production phone layout', () => {
       for (const objective of ['terrasse', 'rund']) {
         events.emit('quest:command', { op: 'progress', id: 'q.k1.karlslust', objective, n: 1 });
       }
-      k.teleport(1900, 87);
+      // On the west bank at the count marker, looking west along the dry approach: a spawn in front
+      // of an east-facing visitor landed among the Rund's houses and the moat, and no fight began.
+      k.teleport(1900, 87, 90);
       k.combat!.god(true);
-      k.combat!.spawn('streuner', { dist: 9, group: 'layout-rund' });
+      k.combat!.spawn('streuner', { x: 1891, z: 87, group: 'layout-rund' });
       k.combat!.freeze(true);
       k.step(30);
       k.ctx.ui.toast('Gezählt: 19 Häuschen im Rund', 600_000, undefined, 'receipt');
