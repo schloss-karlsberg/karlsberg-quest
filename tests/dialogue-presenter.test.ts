@@ -642,7 +642,7 @@ it('brings back a situational instruction put aside for a payout while its step 
 it('does not start the authored Hinauf line while its entering payout is pending', () => {
   let pending = true;
   const { presenter, shown } = setup(false, undefined, { payoutPending: () => pending });
-  presenter.enqueue({ ...authored('laub.k3.hinauf'), authored: true, required: false });
+  presenter.enqueue({ ...authored('laub.k3.hinauf'), authored: true, required: false, expired: () => false });
   presenter.update(1.4);
   expect(shown).toEqual([]);
   pending = false;

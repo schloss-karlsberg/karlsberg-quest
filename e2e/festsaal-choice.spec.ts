@@ -296,7 +296,9 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
 
   // ---- 5. the choice: take Hanne's door handle and read where it went --------------------------
   const handle = r.spots.tuergriff!;
-  const [tx, tz] = handle.toRoom ?? [0, -1];
+  const intoRoom = handle.toRoom ?? [handle.x - r.hanne.x, handle.z - r.hanne.z];
+  const length = Math.hypot(...intoRoom);
+  const tx = intoRoom[0]! / length, tz = intoRoom[1]! / length;
   await stand(page, handle.x + tx * 1.1, handle.z + tz * 1.1, -tx, -tz, -12);
   expect((await room(page)).offered).toBe('tuergriff');
   const after = await page.evaluate(() => {

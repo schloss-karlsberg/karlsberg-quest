@@ -36,8 +36,8 @@ updated: 2026-12-08
 
 - Recalibrated from full runs 48253003044, 48277578961 and 48290377844. New samples
   can lower an existing estimate only when all three are at least 30% faster.
-- The planner schedules individual cases. The 17 regular shards carry about 147.7 minutes
-  total, so the 8.5-minute limit is below the 8.69-minute average even before packing.
+- The planner schedules individual cases. The 17 regular shards carry 147.9 minutes
+  total, so the 8.5-minute limit is below the 8.70-minute average even before packing.
   Splitting a spec file cannot reduce this total. Profile and shorten the slowest cases
   while retaining their assertions, then measure another full run.
 

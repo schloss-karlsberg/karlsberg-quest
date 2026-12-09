@@ -896,6 +896,7 @@ test.describe('production phone layout', () => {
         k.step(24, { draw: false });
       }, reminder);
       await drawOnce(page);
+      await info.attach(`talents-and-radio-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
       const radio = page.locator('.kqs-dlg.kqs-show .kqs-dlg-body');
       await expect(radio).toBeVisible();
       await expect(talentChip).toBeVisible();
@@ -903,7 +904,6 @@ test.describe('production phone layout', () => {
       const [a, b] = await Promise.all([talentChip.boundingBox(), radio.boundingBox()]);
       expect(a && b && (a.x + a.width <= b.x || b.x + b.width <= a.x ||
         a.y + a.height <= b.y || b.y + b.height <= a.y), 'talent shortcut clears the radio card').toBe(true);
-      await info.attach(`talents-and-radio-${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
       await finishDialogue();
     };
     await checkTalentRadio(667, 375, false);

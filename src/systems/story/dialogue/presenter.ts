@@ -361,8 +361,9 @@ export class DialoguePresenter {
   }
 
   private awaitingPayout(item: DialogueItem): boolean {
-    return item.authored === true && !item.turninQuest && !item.awaited &&
-      item.priority !== 'now' && this.o.payoutPending?.() === true;
+    return item.authored === true && item.expired !== undefined && !item.turninQuest && !item.awaited &&
+      item.priority !== 'now' && this.queue.clock - (item.queuedAt ?? this.queue.clock) < 1.5 &&
+      this.o.payoutPending?.() === true;
   }
 
   private readonly held = (item: DialogueItem): boolean =>
@@ -400,7 +401,6 @@ export class DialoguePresenter {
 
   enqueue(item: DialogueItem): void {
     if (item.expired?.() || this.repeated(item)) return;
-    if (this.awaitingPayout(item)) item.payoutDeferred = true;
     if (item.windup) {
       // The HUD already captions the attack. Keep required speech and never queue a dodge call
       // that could outlive the wind-up.

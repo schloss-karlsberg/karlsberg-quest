@@ -2470,7 +2470,7 @@ visitor to hear Jost out.
 The Festsaal handle’s receipt names its equipment slot or the bag. A reward
 that partly fits names the amount taken and the overflow together on one row.
 
-Ordinary authored radio waits when a payout is already queued. A line
+An authored situational line briefly waits when a payout is already queued. A line
 interrupted after two thirds of either its reading time or recording returns
 silently if it is still needed. The touch talent shortcut resurfaces after
 thirty hidden seconds and gets five visible seconds clear of action prompts.

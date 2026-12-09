@@ -965,8 +965,12 @@ html[data-kq-touch] .kqp-talent-chip {
     top: 50%;
     translate: 0 -50%;
   }
-  html[data-kq-touch]:has(.kq-t-stick:not(.kq-hidden), .kq-t-stick-ghost:not(.kq-hidden)) .kqp-talent-chip {
+  html[data-kq-touch]:has(.kq-t-stick:not(.kq-hidden)) .kqp-talent-chip,
+  html[data-kq-touch]:has(.kq-t-stick-ghost:not(.kq-hidden)) .kqp-talent-chip:not([data-reminder]) {
     display: none;
+  }
+  html[data-kq-touch]:has(.kqp-talent-chip[data-reminder]):not(:has(.kq-prompt.show)) .kq-t-stick-ghost {
+    visibility: hidden;
   }
   .kqp-talent-chip::before { content: "✦"; margin-right: 3px; }
   .kqp-talent-label { display: none; }

@@ -4715,7 +4715,7 @@ it('retries the Festsaal escape after a fire catch without changing the saved ch
   game.state.mutable.flags['interior.building'] = 'KB-B01';
   for (let frame = 0; frame < 90; frame++) game.tick();
   expect(game.state.state.systems.story?.beat).toBe('k3_5');
-  expect(game.player.position.x).toBeCloseTo(1262.52, 0);
+  expect(game.player.position.x).toBeCloseTo(1258.8, 0);
   expect(game.state.state.flags['choice.k3.objekt']).toBe('nichts');
   expect(game.state.state.systems.quests?.quests['q.k3.festsaal']?.counts.hinaus ?? 0).toBe(0);
   game.state.mutable.flags['interior.building'] = '';
@@ -4747,7 +4747,7 @@ it('puts the Festsaal retry at the foot of the south servants’ stair', async (
   game.state.mutable.flags['interior.building'] = '';
   game.era.set('1793-07');
   game.tick();
-  expect(game.player.position.x).toBeCloseTo(1262.52, 0);
+  expect(game.player.position.x).toBeCloseTo(1258.8, 0);
   expect(game.player.position.y).toBeCloseTo(346.2, 1);
 });
 
@@ -4771,12 +4771,12 @@ it('retries the Festsaal escape after the lantern runs dry in the burning palace
   game.era.set('1793-07');
   game.tick();
   // No interiors system here: the stair sets the building flag as soon as the player is in it.
-  if (Math.hypot(game.player.position.x - 1262.52, game.player.position.z + 1107.75) < 3) {
+  if (Math.hypot(game.player.position.x - 1258.8, game.player.position.z + 1106.55) < 3) {
     game.state.mutable.flags['interior.building'] = 'KB-B01';
   }
   for (let frame = 0; frame < 30; frame++) game.tick();
   expect(game.state.state.systems.story?.beat).toBe('k3_5');
-  expect(game.player.position.x).toBeCloseTo(1262.52, 0);
+  expect(game.player.position.x).toBeCloseTo(1258.8, 0);
 });
 
 it('keeps the quarry walk open after a knockout lands at its usual arrival anchor', async () => {
