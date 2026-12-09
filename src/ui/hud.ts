@@ -490,6 +490,12 @@ export class Hud {
     return this.promptTop;
   }
 
+  /** Whether this prompt is readable, including the combat rule that hides ordinary prompts. */
+  promptVisible(owner: string): boolean {
+    return this.promptTop === owner && !this.el.classList.contains('kq-hidden') &&
+      (this.action.get('combat') !== Infinity || this.prompts.get(owner)?.fight === true);
+  }
+
   /**
    * The prompt on screen now (null: none), from the prompt state: the element keeps its last text
    * after it hides, so reading the DOM reports a stale prompt (bullet-time pilot, playtest round 10).

@@ -206,7 +206,8 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
         prompt, promptShown: () => {
           const last = prompt.mock.calls.findLast(([, , owner]) => owner === 'return-deadline');
           return last?.[0] ? { owner: last[2], key: last[0], text: last[1] } : null;
-        }, show: noop, setEraLabel: noop, setMarker: campaign ? vi.fn() : noop, subtitle: noop, busy: noop },
+        }, promptVisible: (owner: string) => ctx.ui.hud.promptShown()?.owner === owner,
+        show: noop, setEraLabel: noop, setMarker: campaign ? vi.fn() : noop, subtitle: noop, busy: noop },
       toast: noop, feedback: vi.fn(),
       modals: {
         get count() { return Number(!!modal); }, confirm, closeAll: () => { modal = null; modalLayer.replaceChildren(); },

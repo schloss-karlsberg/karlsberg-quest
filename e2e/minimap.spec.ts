@@ -293,6 +293,13 @@ test.describe('shortest landscape phone', () => {
     await page.goto(PLAY);
     await applyCampaignHud(page, 'k3/k3_4');
     await waitForHooks(page, ['story']);
+    // This case isolates the map's action-pill handoff. The phone sweep checks the
+    // separate handoff to captions with ambient sound still running.
+    await page.evaluate(() => {
+      const k = window.kq!;
+      k.ctx.settings.update((s) => { s.subtitles = false; }, 'subtitles');
+      for (let i = 0; i < 20 && k.ctx.ui.hud.subtitleLines; i++) k.step(60);
+    });
     await page.evaluate(({ line, notice }) => {
       const k = window.kq!;
       k.story!.say('laub', line);

@@ -133,6 +133,18 @@ it('lets a side quest’s talk and examine prompts show over the chapter-end ret
   expect(hud.promptOwner()).toBe('return-deadline');
 });
 
+it('counts a return label as readable only when the HUD shows it', () => {
+  const hud = new Hud();
+  hud.prompt('Q', 'Erneut halten: Rückkehr bestätigen.', 'return-deadline', { low: true });
+  expect(hud.promptVisible('return-deadline')).toBe(true);
+  hud.busy('combat', true);
+  expect(hud.promptVisible('return-deadline')).toBe(false);
+  hud.busy('combat', false);
+  expect(hud.promptVisible('return-deadline')).toBe(true);
+  hud.prompt('E', 'Lauschen', 'chronik', { objective: true });
+  expect(hud.promptVisible('return-deadline')).toBe(false);
+});
+
 it.each(['Q', 'Epoche'])('keeps the %s return prompt visible over a nearby talk offer', (key) => {
   const hud = new Hud();
   hud.prompt(key, 'Zurück in die Vergangenheit', 'shift-anchor', { objective: true });

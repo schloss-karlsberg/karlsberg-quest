@@ -2500,7 +2500,7 @@ class StoryRuntime {
     const down = ctx.input.isDown('shift');
     const confirmation = this.returnConfirm;
     if (confirmation) {
-      const shown = ctx.ui.hud.promptShown()?.owner === 'return-deadline';
+      const shown = ctx.ui.modals.count === 0 && ctx.ui.hud.promptVisible('return-deadline');
       // Sample before advancing the label's clock: a hold counts only if it began after
       // the instruction had time to be read. Keeping that key down cannot make it eligible.
       if (down && this.qHold === 0 && (!shown || confirmation.visibleFor < 0.4)) this.qNeedsRelease = true;
