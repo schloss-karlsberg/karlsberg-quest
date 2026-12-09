@@ -29,7 +29,7 @@
       "when": { "event": "menagerie:calmed", "match": { "animal": "jaguar" } },
       "do": [{ "do": "flag", "set": { "k3.jaguar.calmed": true } }]
     },
-    { "id": "jaguar-gesehen", "when": { "event": "menagerie:seen", "match": { "animal": "jaguar" } }, "do": [{ "do": "say", "line": "laub.k3.jaguar", "until": { "any": [{ "flag": "k3.jaguar.calmed" }, { "quest": { "id": "q.k3.jaguar", "objective": "jaguar" } }] } }]
+    { "id": "jaguar-gesehen", "when": { "event": "menagerie:seen", "match": { "animal": "jaguar" } }, "do": [{ "do": "say", "line": "laub.k3.jaguar", "until": { "flag": "k3.jaguar.calmed" } }]
     },
     {
       "id": "jaguar-stoss",
