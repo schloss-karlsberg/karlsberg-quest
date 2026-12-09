@@ -14,6 +14,12 @@ const HUD = [
   '.kqq-banner', '.kqs-dlg.kqs-show .kqs-dlg-foot', '.kqf-throw-hint', '.kq-fx-smoke-hint',
 ].join(', ');
 
+/** Boxes whose text must stay inside their own border box (a pill, chip, card or caption line). */
+const CONTAINED = [
+  '.kq-t-btn.interact', '.kq-prompt.show', '.kq-toasts > .kq-notice', '.kq-action-notice', '.kq-court-meter',
+  '.kqs-wait', '.kqp-card', '.kqk-card', '.kqq-banner', '.kq-subtitles .line', '.kq-photo-card',
+].join(', ');
+
 /** Each pair deliberately shares space. Keep this list scoped to the elements that need it. */
 const STACKS = [
   // The compass strip intentionally scrolls and fades at its edges.
@@ -23,7 +29,7 @@ const STACKS = [
 ];
 
 export async function expectHudLayout(page: Page, state: string): Promise<void> {
-  const issues = await page.evaluate(({ selector, stacks }) => {
+  const issues = await page.evaluate(({ selector, stacks, contained }) => {
     // Subpixel borders and font metrics can extend a little past their line boxes.
     const tolerance = 2;
     const report: string[] = [];
@@ -70,6 +76,10 @@ export async function expectHudLayout(page: Page, state: string): Promise<void> 
           bounds.push(...range.getClientRects());
         }
       }
+      if (el.matches(contained)) {
+        const spill = bounds.slice(1).find((b) => b.width > 0 && (exceedsX(b, r) || exceedsY(b, r)));
+        if (spill) report.push(`${id} ${box(r)} text spills out of its box (at ${box(spill)})`);
+      }
       for (let p: HTMLElement | null = el; p; p = p.parentElement) {
         const { x, y, mask, box: clip } = clipFor(p);
         if (text && mask) report.push(`${id} ${box(r)} masked by ${name(p)}`);
@@ -93,6 +103,6 @@ export async function expectHudLayout(page: Page, state: string): Promise<void> 
       report.push(`${name(a.el)} ${box(a.r)} overlaps ${name(b.el)} ${box(b.r)}`);
     }
     return report;
-  }, { selector: HUD, stacks: STACKS });
+  }, { selector: HUD, stacks: STACKS, contained: CONTAINED });
   expect.soft(issues, state).toEqual([]);
 }

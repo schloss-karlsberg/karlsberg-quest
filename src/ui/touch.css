@@ -307,6 +307,11 @@ html[data-kq-photo] .kq-t-stick-ghost {
   pointer-events: none;
 }
 /* The action pill can hold three short lines of German at its existing touch height. */
+/* The lit pill may use its full reserved reach (--kq-t-action-reach), past the arc's own box:
+   a long German prompt otherwise wrapped to four lines and spilled out of the 52 px pill. */
+.kq-t-btn.interact.lit {
+  width: max-content;
+}
 .kq-t-btn.interact.lit .kq-t-label {
   white-space: normal;
   line-height: 1.06;
