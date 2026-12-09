@@ -80,7 +80,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   let pack: GameEvents['threat:configure'] | null = null;
   let packSpent = false;
   /** The horn Jost hands over (story cue 'hunt:blow'): this harness stands in for the hunt system. */
-  const horn: { blow: HornBlow | null } = { blow: null };
+  const horn: { blow: HornBlow | null; released: number } = { blow: null, released: 0 };
   const configuredPack = () => pack as GameEvents['threat:configure'] | null;
   let at = player.position;
   let marker = vi.mocked(ctx.ui.hud.setMarker);
@@ -142,7 +142,10 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
     events.on('story:cue', (cue) => {
       cues.push(cue);
       // a Continue asks again and the notes start over
-      if (cue.id === 'hunt:blow') horn.blow = new HornBlow();
+      if (cue.id === 'hunt:blow') {
+        horn.blow = new HornBlow();
+        horn.released = 0;
+      }
     });
     events.on('threat:configure', (config) => {
       if (config.kind !== 'pack') return;
@@ -581,11 +584,13 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
 
       const blow = horn.blow;
       if (blow) {
-        // The marker names the horn; standing at it, the player holds the key for three notes.
+        // The marker names the horn. Release between completed notes and press again.
         expect(lead?.label ?? s.objective?.text, detail).toBe(`Horn: Ton ${blow.done + 1} von 3`);
         expect(tracker.mock.lastCall?.[0].find((row) => row.main)?.title, detail).toBe(`Horn: Ton ${blow.done + 1} von 3`);
         expect(target, detail).not.toBeNull();
-        for (const e of blow.step(dt, !!near)) events.emit('hunt:blow', { phase: e.type, n: 'n' in e ? e.n : blow.done });
+        const down = !!near && horn.released === blow.done;
+        if (!down) horn.released = blow.done;
+        for (const e of blow.step(dt, down)) events.emit('hunt:blow', { phase: e.type, n: 'n' in e ? e.n : blow.done });
         if (blow.finished) horn.blow = null;
       }
       const activePack = configuredPack();

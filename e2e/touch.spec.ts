@@ -627,9 +627,17 @@ test.describe('touch at the Chapter 4 kennel', () => {
     const progress = await action.evaluate((el) => parseFloat(el.style.getPropertyValue('--kq-action-progress')));
     expect(progress).toBeGreaterThan(25);
     expect(progress).toBeLessThan(100);
-    // one long hold blows all three
-    await run(page, 7.5);
+    // A generous hold only counts once. Release the touch button between notes.
+    await run(page, 2.5);
+    expect(await blow()).toMatchObject({ done: 1, sounding: false });
     await finger.end();
+    for (let note = 2; note <= 3; note++) {
+      await run(page, 0.7);
+      const button = await center(page, 'touch-interact');
+      await finger.start(button.x, button.y);
+      await run(page, 2.35);
+      await finger.end();
+    }
     expect(await blow()).toBeNull();
     await expect(page.locator('.kq-prompt.show')).not.toContainText('Horn blasen');
     // reduced motion: nobody moved, the eyes are out

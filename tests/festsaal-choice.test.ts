@@ -214,7 +214,7 @@ describe('the Festsaal beat as written', () => {
     const objective = (k3_4.on ?? []).find((reaction) => reaction.id === 'uhr')!.do[1] as { text: string };
     const step = (chapter3Quests.quests.find((quest) => quest.id === QUEST)!.objectives.find((o) => o.id === 'wahl')! as { text_de: string }).text_de;
     expect(step).toBe(objective.text);
-    for (const word of ['Türgriff', 'Dukat', 'Uhr', 'Treppentür']) expect(objective.text).toContain(word);
+    expect(objective.text).toBe('Ein Stück mitnehmen. Sonst zur Tür.');
     // no key name in the objective: the prompt at the thing shows the key or the touch button
     expect(objective.text).not.toMatch(/\bE\b|\{/);
   });
@@ -258,7 +258,7 @@ describe('the Festsaal choice in play', () => {
     g.events.on('quest:hint', (hint) => hints.push(hint.text));
     g.step(85, true);
     expect(g.beat()).toBe('k3_4');
-    expect(g.hooks.quests!.lead()).toMatchObject({ quest: QUEST, objective: 'wahl', label: 'Türgriff, Dukat oder Uhr mitnehmen. Sonst zur Treppentür.' });
+    expect(g.hooks.quests!.lead()).toMatchObject({ quest: QUEST, objective: 'wahl', label: 'Ein Stück mitnehmen. Sonst zur Tür.' });
     expect(hints).toEqual([]);
   });
 
@@ -288,7 +288,7 @@ describe('the Festsaal choice in play', () => {
     g.step(DT * 2);
     expect(cues).toContain('festsaal:objects');
     g.step(1.5);
-    expect(g.state.state.systems.story?.objective).toMatchObject({ id: 'k3.wahl', text: 'Hanne zuhören. Sonst zur Treppentür.' });
+    expect(g.state.state.systems.story?.objective).toMatchObject({ id: 'k3.wahl', text: 'Hanne zuhören. Sonst zur Tür.' });
     expect(g.gauge()).toBeUndefined();
     expect(g.chip()?.text).toBe('Hanne wartet');
 
@@ -305,7 +305,7 @@ describe('the Festsaal choice in play', () => {
     expect(g.said.map((line) => line.id).filter((id) => EXPLAINING.includes(id))).toEqual(EXPLAINING);
     for (const id of EXPLAINING) expect(heard, id).toContain(id);
     expect(spokenWhileGauge).toBe(0);
-    expect(g.state.state.systems.story?.objective?.text).toBe('Türgriff, Dukat oder Uhr mitnehmen. Sonst zur Treppentür.');
+    expect(g.state.state.systems.story?.objective?.text).toBe('Ein Stück mitnehmen. Sonst zur Tür.');
     expect(g.gauge()).toMatchObject({ seconds: 90, label: 'Hanne wartet', full: 'none' });
     expect(g.gauge()!.value).toBeLessThan(0.02);
     // on screen it is the chip in the top-centre dock: a full bar and the seconds left

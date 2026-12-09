@@ -719,7 +719,7 @@
         {
           "id": "wahl",
           "type": "manual",
-          "text_de": "Türgriff, Dukat oder Uhr mitnehmen. Sonst zur Treppentür.",
+          "text_de": "Ein Stück mitnehmen. Sonst zur Tür.",
           "after": [
             "saal"
           ]

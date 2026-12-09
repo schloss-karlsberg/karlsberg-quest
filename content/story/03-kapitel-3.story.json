@@ -489,7 +489,7 @@
           "id": "im-festsaal",
           "when": { "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }, { "not": { "flag": "festsaal.erklaert" } }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k3.wahl", "text": "Hanne zuhören. Sonst zur Treppentür." }]
+          "do": [{ "do": "objective", "id": "k3.wahl", "text": "Hanne zuhören. Sonst zur Tür." }]
         },
         {
           "id": "requisiten",
@@ -544,7 +544,7 @@
           "repeat": true,
           "sameEra": true,
           "do": [{ "do": "meter", "id": "k3.wahl", "active": true, "seconds": 90, "label": "Hanne wartet", "full": "none", "prominent": true },
-            { "do": "objective", "id": "k3.wahl", "text": "Türgriff, Dukat oder Uhr mitnehmen. Sonst zur Treppentür." }
+            { "do": "objective", "id": "k3.wahl", "text": "Ein Stück mitnehmen. Sonst zur Tür." }
           ]
         },
         {
