@@ -328,7 +328,12 @@ function echoDone(ctx: GameContext, clue: ChronikClue, transcript: TranscriptLin
   const sl = slice(ctx);
   // The first memory heard out opens its transcript as a page (it shows what the Chronik keeps);
   // later ones, one heard while walking on, and one with no speech in it are noted (R22-5).
-  const page = !walked && opensPage(clue, { firstFind: false, firstEcho: sl.echoes.length === 0, spoken: hasSpokenText(transcript) });
+  // Some older campaign saves only record their earlier chapters' memories as clue credits.
+  const heardBefore = sl.echoes.length > 0 || ctx.state.state.inventory.clues.some((id) => {
+    const earlier = content.clues.get(id);
+    return earlier?.kind === 'echo' && !!earlier.chapter && earlier.chapter !== clue.chapter;
+  });
+  const page = !walked && opensPage(clue, { firstFind: false, firstEcho: !heardBefore, spoken: hasSpokenText(transcript) });
   if (!sl.echoes.includes(clue.id)) sl.echoes.push(clue.id);
   const d = doDiscover(ctx, clue);
   if (page) showCard(ctx, clue, d, transcript, automaticEcho);
@@ -472,7 +477,9 @@ function echoFree(clue: ChronikClue): boolean {
 }
 
 function clueInputAvailable(ctx: GameContext): boolean {
-  return !shifting && !ctx.pause.paused && !ctx.player.frozen && ctx.input.enabled !== false && ctx.ui.modals.count === 0;
+  const story = ctx.state.state.systems.story;
+  const facingPack = story?.active && story.beat === 'k4_12';
+  return !facingPack && !shifting && !ctx.pause.paused && !ctx.player.frozen && ctx.input.enabled !== false && ctx.ui.modals.count === 0;
 }
 
 function clueHasInput(ctx: GameContext, clue: ChronikClue): boolean {

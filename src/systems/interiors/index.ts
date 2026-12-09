@@ -881,7 +881,15 @@ function installWorldHooks(ctx: GameContext): void {
   };
   w.routeTo = (x, z, fx, fz, fy, room, traversal, approach) => {
     const cur = current();
-    return cur && rt?.mode === 'intact' ? nextRoomRoute(cur.query, x, z, fx, fz, fy, room, traversal, approach) : null;
+    if (!cur || !rt || rt.mode !== 'intact') return null;
+    const story = ctx.state.state.systems.story;
+    if (room === null && story?.active && story.beat === 'k3_5' &&
+        rt.fires.get('KB-B01/B01.1.eg-vestibuel') === 'burning') {
+      const vestibule = findRoomIndex(cur.plan, 'B01.1.eg-vestibuel');
+      const escape = nextRoomRoute(cur.query, x, z, fx, fz, fy, room, traversal, approach, new Set([vestibule]));
+      if (escape) return escape;
+    }
+    return nextRoomRoute(cur.query, x, z, fx, fz, fy, room, traversal, approach);
   };
   w.surfaceOverride = (x, z) => {
     const cur = current();

@@ -118,12 +118,12 @@ it('drops ambient repeats of a line said in the last three minutes of game time'
   expect(shown.at(-1)).toBe('bark');
 });
 
-it('never drops talk, quest or story lines the player hears again', () => {
+it('allows a deliberate quest recap and a story instruction on a retry', () => {
   const { presenter, shown } = setup();
   // The same quest giver opened twice in a row, and a beat line on a retry.
   for (let attempt = 0; attempt < 2; attempt++) {
-    presenter.enqueue(line('soll.offer', { speaker: 'soll', text: 'Drei sind es, am Stapel bei der Straße.' }));
-    presenter.enqueue(line('laub.k2.augen', { text: 'Nicht bewegen. Laterne aus.', priority: 'now' }));
+    presenter.enqueue(line('soll.offer', { speaker: 'soll', text: 'Drei sind es, am Stapel bei der Straße.', repeatable: true }));
+    presenter.enqueue(line('laub.k2.augen', { text: 'Nicht bewegen. Laterne aus.', priority: 'now', repeatable: true }));
     presenter.skip();
     presenter.skip();
   }

@@ -4,6 +4,9 @@ import k3 from '../content/quests/03-kapitel-3.quests.json';
 import k3Story from '../content/story/03-kapitel-3.story.json';
 import k1Story from '../content/story/01-kapitel-1.story.json';
 import k2Story from '../content/story/02-kapitel-2.story.json';
+import voices from '../content/packs/voices.pack.json';
+import { matchTrigger } from '../src/content/triggers';
+import type { DialogueLine } from '../src/content/types';
 import type { Era } from '../src/core/era';
 import { EventBus } from '../src/core/events';
 import { createInitialState, GameStateStore } from '../src/core/state';
@@ -13,6 +16,7 @@ import { t } from '../src/i18n';
 import { PATROL_SNIFF } from '../src/systems/hunt/sniff';
 import { Rng, hashSeed } from '../src/systems/hunt/rng';
 import { DEFAULT_BINDINGS } from '../src/player/input';
+import { STANCES } from '../src/player/stance';
 import hunt from '../src/systems/hunt';
 import quests from '../src/systems/quests';
 import { createQuestSlice } from '../src/systems/quests/logic';
@@ -95,9 +99,11 @@ const patrols = [
   { chapter: 'k3', story: k3Story, id: 'k3_7', era: '1793-07', from: { x: 1270, z: -1293 }, quest: 'q.k3.hunde', objective: 'streuner', counts: {} },
 ] as const;
 
-const ways = ['watch', 'never', 'answer', 'late', 'upright', 'lit', 'random'] as const;
+const ways = ['watch', 'never', 'ignore', 'answer', 'late', 'upright', 'lit', 'random'] as const;
 type Way = typeof ways[number];
 const full = process.env.KQ_SNIFF_REPORT === '1';
+const gridReport = full || process.env.KQ_SNIFF_GRID === '1';
+const routeReport = full || process.env.KQ_SNIFF_ROUTES === '1';
 
 function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enabled: boolean) {
   const { w, ctx, step, marker, caught, sim } = activeHunt(leg.era, leg.chapter === 'k2' ? 'apfelallee' : undefined, leg.chapter !== 'k1');
@@ -159,7 +165,9 @@ function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enable
     }
     const answer = ['watch', 'answer', 'late', 'upright', 'random'].includes(way) &&
       (way !== 'late' || time >= lateAt || sniffs === 0) && (hunt.warningLeft > 0 || hunt.settleLeft > 0);
-    const hold = answer || (way === 'watch' && sniff) || (way === 'late' && sniff && time >= lateAt) || (way === 'random' && time < idleUntil);
+    const idle = time < idleUntil && (way === 'random' ||
+      (way === 'ignore' && hunt.warningLeft === 0 && hunt.settleLeft === 0));
+    const hold = answer || (way === 'watch' && sniff) || (way === 'late' && sniff && time >= lateAt) || idle;
     Object.assign(stop, hold ? { at: (ticks - 0.5) / 60, seconds: Infinity } : { at: Infinity, seconds: 0 });
   }, undefined, {
     crouch, movementEvents: ctx.events, stop,
@@ -170,7 +178,7 @@ function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enable
       return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
     },
   });
-  const result = { reached: walk.reached, caught: !!caught(), growls, sniffs, seconds: walk.seconds, minNose, trace: walk.trace, state: sim()?.state ?? 'none', chased };
+  const result = { reached: walk.reached, caught: !!caught(), growls, sniffs, seconds: walk.seconds, minNose, trace: walk.trace, legs: [...walk.legs, walk.end], state: sim()?.state ?? 'none', chased };
   hunt.dispose();
   quests.dispose();
   vi.clearAllMocks();
@@ -187,12 +195,154 @@ afterEach(() => {
 });
 
 describe('sniff on the real campaign marker', () => {
+  it('only lets Laub claim the February patrol lost the player after an actual pursuit', () => {
+    const leg = patrols[1];
+    const { ctx, step, sim } = activeHunt(leg.era, 'apfelallee');
+    const pack = authoredPack((leg.story as StoryFile).beats.find((beat) => beat.id === leg.id)!);
+    const line = voices.dialogue.find((entry) => entry.id === 'laub.bark.hound_lost.01')! as DialogueLine;
+    const heard: boolean[] = [];
+    ctx.events.on('hunt:horn', (horn) => {
+      if (horn.signal !== 'lost') return;
+      heard.push(matchTrigger(line, 'hunt:horn', horn, { era: leg.era, chapter: leg.chapter, beat: leg.id, flags: {} }));
+    });
+    ctx.events.emit('threat:configure', pack);
+    sim()!.horn('lost');
+    step();
+    sim()!.setState('chasing', true);
+    sim()!.setState('searching');
+    step();
+    expect(heard).toEqual([false, true]);
+  });
+
+  it('tells an upright visitor in the Zwinger hound’s sight to crouch and lets the growl settle', () => {
+    const leg = patrols[3];
+    const { ctx, sim } = activeHunt(leg.era);
+    const pack = authoredPack((leg.story as StoryFile).beats.find((beat) => beat.id === leg.id)!);
+    ctx.events.emit('threat:configure', pack);
+    const patrol = sim()!;
+    const hound = patrol.hounds[0]!;
+    const x = hound.x + 1.5;
+    const z = hound.z;
+    const p = { x, z, y: ctx.world.heightAt(x, z), stance: 'stand' as 'stand' | 'crouch',
+      speed: 0, noise: 0, visibility: 1, lanternLit: false, flying: false };
+    const dt = 1 / 60;
+    for (let frame = 0; frame < 60 && !patrol.warningCrouch; frame++) patrol.update(dt, p);
+    expect(patrol.warningCrouch).toBe(true);
+    p.stance = 'crouch';
+    p.visibility = STANCES.crouch.visibility;
+    for (let frame = 0; frame < 3.5 * 60; frame++) patrol.update(dt, p);
+    expect(patrol.settleLeft).toBeGreaterThan(0.75);
+    for (let frame = 0; frame < 5 * 60; frame++) {
+      const events = patrol.update(dt, p);
+      expect(events.some((event) => event.type === 'bay' && event.kind === 'growl')).toBe(false);
+    }
+    expect(patrol.caught).toBeNull();
+  });
+
+  it.each(patrols)('$id leaves a visitor near a beat after at most two growls when they follow the chip', (leg) => {
+    // Round 24: an upright visitor a few metres off a beat was growled at every ten seconds and the
+    // chip never said why; once low, the hound came back along its beat and growled again.
+    const { ctx, sim } = activeHunt(leg.era, leg.chapter === 'k2' ? 'apfelallee' : undefined, leg.chapter !== 'k1');
+    const pack = authoredPack((leg.story as StoryFile).beats.find((beat) => beat.id === leg.id)!);
+    const loops: string[] = [];
+    for (const [beat, { a, b }] of (pack.beats ?? []).entries()) for (const side of [3, 5, 7, 9, 12]) {
+      ctx.events.emit('threat:configure', { ...pack, active: false });
+      ctx.events.emit('threat:configure', { ...pack });
+      const patrol = sim()!;
+      const length = Math.hypot(b.x - a.x, b.z - a.z);
+      const x = (a.x + b.x) / 2 - (b.z - a.z) / length * side;
+      const z = (a.z + b.z) / 2 + (b.x - a.x) / length * side;
+      const p = { x, z, y: ctx.world.heightAt(x, z), stance: 'stand' as 'stand' | 'crouch',
+        speed: 0, noise: 0, visibility: 1, lanternLit: false, flying: false };
+      let growls = 0;
+      let uprightGrowls = 0;
+      let previous = patrol.state;
+      for (let tick = 0; tick < 90 * 30 && !patrol.caught; tick++) {
+        patrol.update(1 / 30, p);
+        if (patrol.warningLeft > 0 && previous !== 'suspicious') {
+          growls++;
+          if (p.stance === 'stand') uprightGrowls++;
+        }
+        previous = patrol.state;
+        // obeying: still on „Knurren“, and down low when the chip says „ducken“
+        if (patrol.warningCrouch) Object.assign(p, { stance: 'crouch', visibility: STANCES.crouch.visibility });
+      }
+      // at most one growl answered by stillness alone, then one that asks for the crouch; never a loop
+      if (patrol.caught || growls > 2 || uprightGrowls > 2) loops.push(`beat ${beat} ${side} m: ${growls} growls${patrol.caught ? ', caught' : ''}`);
+    }
+    expect(loops).toEqual([]);
+  }, 300_000);
+
+  it.each(gridReport ? patrols : [patrols[1], patrols[3]])('$id protects a stationary reader near the sentries', (leg) => {
+    const route = gridReport ? cross(leg, 'watch', 0, true).legs : [];
+    const { ctx, sim } = activeHunt(leg.era, leg.chapter === 'k2' ? 'apfelallee' : undefined, leg.chapter !== 'k1');
+    const pack = authoredPack((leg.story as StoryFile).beats.find((beat) => beat.id === leg.id)!);
+    const seed = pack.seed ?? hashSeed(pack.center!.x, pack.center!.z, pack.radius!, pack.hounds!);
+    const player = ctx.player;
+    player.position.set(leg.from.x, ctx.world.heightAt(leg.from.x, leg.from.z), leg.from.z);
+    ctx.events.emit('threat:configure', { ...pack, seed });
+    const grid = new Map<string, Spot>();
+    const add = (x: number, z: number) => grid.set(`${x.toFixed(1)},${z.toFixed(1)}`, { x, z });
+    for (const { a, b } of [...(pack.beats ?? []), sim()!.opt.nose!.beat!]) {
+      for (const fraction of [0, 0.5, 1]) {
+        const x = a.x + fraction * (b.x - a.x);
+        const z = a.z + fraction * (b.z - a.z);
+        for (const dx of [-4, 0, 4]) for (const dz of [-4, 0, 4]) add(x + dx, z + dz);
+      }
+    }
+    // Sample the approaches and departures as well as standing directly on each sentry beat.
+    // Outside the encounter's area, the full marked-route walk above covers the approach.
+    for (let i = 1; i < route.length; i++) {
+      const from = route[i - 1]!, to = route[i]!;
+      const dx = to.x - from.x, dz = to.z - from.z;
+      const length = Math.hypot(dx, dz);
+      if (length < 0.1) continue;
+      for (let along = 0; along <= length; along += 6) {
+        const x = from.x + dx * along / length;
+        const z = from.z + dz * along / length;
+        for (const side of [-12, -6, 0, 6, 12]) {
+          const px = x - dz * side / length;
+          const pz = z + dx * side / length;
+          if (within({ x: px, z: pz }, pack.center!, pack.radius! + 12)) add(px, pz);
+        }
+      }
+    }
+    const failures: string[] = [];
+    let crosses = 0;
+    for (const [spot, { x, z }] of grid) {
+      for (let offset = 0; offset < (gridReport ? 15 : 1); offset++) {
+        // A fresh patrol for every stop and seed: re-configuring the same area only retunes the
+        // running one, which would carry one spot's patrol (or its catch) into the next.
+        ctx.events.emit('threat:configure', { ...pack, active: false });
+        ctx.events.emit('threat:configure', { ...pack, seed: seed + offset });
+        const patrol = sim()!;
+        expect(patrol.time).toBe(0);
+        const visibility = STANCES.crouch.visibility * (1 - 0.35 * ctx.world.coverAt(x, z));
+        const p = { x, z, y: ctx.world.heightAt(x, z), stance: 'crouch' as const, speed: 0, noise: 0, visibility, lanternLit: false, flying: false };
+        crosses++;
+        let sawSettle = false;
+        const hz = gridReport ? 30 : 60;
+        for (let tick = 0; tick < 24 * hz && !patrol.caught; tick++) {
+          patrol.update(1 / hz, p);
+          sawSettle ||= patrol.settleLeft > 0;
+        }
+        if (patrol.caught) failures.push(`${spot}/${offset}${sawSettle ? ' after settle' : ''}`);
+      }
+    }
+    console.table([{ patrol: leg.id, stationary: crosses, caught: failures.length }]);
+    expect(failures.length, failures.slice(0, 5).join(', ')).toBe(0);
+  }, 300_000);
+
   it.each(patrols)('$id gives an attentive walker a safe crossing', (leg) => {
-    for (const seed of full ? Array.from({ length: 15 }, (_, i) => i) : [0, 4]) {
+    const rows = { obeyed: 0, neverStops: 0, ignoresGrowls: 0 };
+    for (const seed of routeReport ? Array.from({ length: 15 }, (_, i) => i) : [0, 4]) {
       const baseline = cross(leg, 'watch', seed, false);
       const watch = cross(leg, 'watch', seed, true);
       const never = cross(leg, 'never', seed, true);
       const detail = JSON.stringify({ seed, baseline, watch, never });
+      rows.obeyed += Number(watch.caught);
+      rows.neverStops += Number(never.caught);
+      if (routeReport) rows.ignoresGrowls += Number(cross(leg, 'ignore', seed, true).caught);
       expect(watch.reached && !watch.caught, detail).toBe(true);
       expect(watch.growls, detail).toBe(0);
       expect(watch.sniffs, detail).toBeGreaterThanOrEqual(1);
@@ -200,6 +350,10 @@ describe('sniff on the real campaign marker', () => {
       expect(watch.seconds / baseline.seconds, detail).toBeLessThanOrEqual(1.27);
       // walking on through the nose's growl brings the chase (the growl has teeth)
       if (seed === 0) expect(never.growls > 0 && never.chased, detail).toBe(true);
+    }
+    if (routeReport) {
+      console.table([{ patrol: leg.id, ...rows }]);
+      expect(rows.neverStops).toBeGreaterThanOrEqual(leg.id === 'k2_2' ? 1 : 8);
     }
   }, 300_000);
 

@@ -73,6 +73,13 @@ describe('the patrol alert meter', () => {
     expect(views.every((v) => v.cue === 'hidden' && !v.teach)).toBe(true);
   });
 
+  it('adds „ducken“ to the growl word only when the sim says stillness no longer answers', () => {
+    const reading = { mode: 'patrol' as const, state: 'suspicious' as const, warningLeft: 1, settleLeft: 0, alert: 0.4, time: 10, caught: null };
+    const o = { reducedMotion: false, reducedFlash: false };
+    expect(huntMeterView(reading, new MeterMemory(), o).label).toBe('Knurren · 3');
+    expect(huntMeterView({ ...reading, warningCrouch: true }, new MeterMemory(), o).label).toBe('Knurren · ducken · 3');
+  });
+
   it('shows a growl with the three-second window running out on the bar and in the word', () => {
     const { me, sim, mem, before, growl } = toGrowl();
     expect(before.slice(0, -1).every((v) => v.cue === 'hidden')).toBe(true);

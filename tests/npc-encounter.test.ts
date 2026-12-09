@@ -386,6 +386,44 @@ describe('campaign NPC encounters', () => {
     expect(say.mock.lastCall?.[0][0]).toMatchObject({ text: 'Danke.' });
   });
 
+  it('closes Jost’s conversation on accepting the shipped Parforce quest', () => {
+    const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((q) => q.id === 'q.k2.parforce')!;
+    const { events, hold } = encounter();
+    const accepted = vi.fn();
+    events.on('quest:accept', accepted);
+    events.emit('npc:spawn', { npc: 'jost', chapter: 'k2', x: 2, y: 10, z: 0 });
+    events.emit('npc:topics', { npc: 'jost', topics: [
+      { quest: quest.id, kind: 'offer', label: quest.title_de, main: true, lines: quest.offer ?? [] },
+    ] });
+    stepNpc(1 / 60);
+    setTopics.mock.lastCall![1](`q:${quest.id}`);
+    say.mock.lastCall![1]();
+    setTopics.mock.lastCall![1](`qa:${quest.id}`);
+    expect(accepted).toHaveBeenCalledExactlyOnceWith({ id: quest.id, npc: 'jost' });
+    expect(hold).toHaveBeenLastCalledWith('talk', false);
+  });
+
+  it('offers the shipped jaguar errand in the Festsaal hand-in conversation', () => {
+    const defs = loadBundledQuests().flatMap(({ data }) => data.quests);
+    const festsaal = defs.find((quest) => quest.id === 'q.k3.festsaal')!;
+    const jaguar = defs.find((quest) => quest.id === 'q.k3.jaguar')!;
+    const { events } = encounter();
+    events.emit('npc:spawn', { npc: 'hanne', chapter: 'k3', x: 2, y: 10, z: 0 });
+    events.emit('npc:topics', { npc: 'hanne', topics: [
+      { quest: festsaal.id, kind: 'turnin', label: festsaal.title_de, main: true, lines: festsaal.turnin_lines ?? [] },
+    ] });
+    events.on('quest:turnin', () => {
+      expect(festsaal.next).toBe(jaguar.id);
+      events.emit('npc:topics', { npc: 'hanne', topics: [
+        { quest: jaguar.id, kind: 'offer', label: jaguar.title_de, main: false, lines: jaguar.offer ?? [] },
+      ] });
+    });
+    stepNpc(1 / 60);
+    setTopics.mock.lastCall![1](`qt:${festsaal.id}`);
+    say.mock.lastCall![1]();
+    expect(say.mock.lastCall![0].map((line: { text: string }) => line.text)).toContain(jaguar.offer?.[0]?.text);
+  });
+
   it('in a climax beat Jost takes „Sich stellen“ in his own words: no turn-in card before his first line (R22-12)', () => {
     const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((q) => q.id === 'q.k4.stellen')!;
     expect(turninOf(quest)).toEqual({ npc: 'pikeur' });

@@ -177,6 +177,8 @@ const touchKeyActions: Record<string, InputAction | null> = {
   'combat.tut.dodge.reminder': 'dodge',
   'combat.tut.dodge.area': 'dodge',
   'combat.tut.dodge.ranged': 'dodge',
+  'combat.tut.quaderwurf': 'dodge',
+  'story.finale.stand.touch': 'prone',
   'combat.bannFirst': 'bannlicht',
   'combat.foliant.lesson': 'attack',
   'combat.ward': 'bannlicht',

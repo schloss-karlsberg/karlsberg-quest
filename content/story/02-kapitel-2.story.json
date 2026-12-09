@@ -654,14 +654,14 @@
           "id": "k2_5-vestibuel",
           "when": { "any": [{ "room": "B01.1.eg-vestibuel" }, { "room": "B01.1.eg-gelber-salon" }, { "room": "B01.1.eg-antichambre" }] },
           "do": [
-            { "do": "say", "line": "laub.k2.vestibuel" },
             {
               "do": "objective",
               "id": "k2.kabinett",
               "text": "An der Tür zum Schreibkabinett lauschen ({listen} halten)",
               "x": 1268.3,
               "z": -1113.5
-            }
+            },
+            { "do": "say", "line": "laub.k2.vestibuel" }
           ]
         },
         {
@@ -1047,8 +1047,8 @@
           },
           "repeat": true,
           "do": [
-            { "do": "say", "line": "laub.k2.hang" },
-            { "do": "objective", "id": "k2.damm", "text": "Den Hang hinab zum Damm: Das Wasser hält den Pikeur auf", "x": 819, "z": -875 }
+            { "do": "objective", "id": "k2.damm", "text": "Den Hang hinab zum Damm: Das Wasser hält den Pikeur auf", "x": 819, "z": -875 },
+            { "do": "say", "line": "laub.k2.hang" }
           ]
         }
       ],

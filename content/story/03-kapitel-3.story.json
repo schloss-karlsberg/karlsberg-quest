@@ -478,7 +478,7 @@
         {
           "id": "wahl",
           "when": {
-            "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }, { "not": { "flag": "festsaal.took" } }, { "timer": 1 }]
+            "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }, { "not": { "flag": "festsaal.took" } }, { "not": { "flag": "festsaal.erklaert" } }]
           },
           "repeat": true,
           "sameEra": true,
@@ -486,8 +486,9 @@
             {
               "do": "say",
               "line": "hanne.k3.05",
-              "delay": 1.2,
+              "interrupt": true,
               "wait": true,
+              "repeat": true,
               "until": { "any": [{ "not": { "era": "1793-07" } }, { "flag": "festsaal.took" }] }
             },
             {
@@ -495,6 +496,7 @@
               "line": "laub.k3.festsaal_wahl",
               "delay": 0.4,
               "wait": true,
+              "repeat": true,
               "until": { "any": [{ "not": { "era": "1793-07" } }, { "flag": "festsaal.took" }] }
             },
             { "do": "flag", "set": { "festsaal.erklaert": true } }
@@ -598,9 +600,9 @@
             {
               "do": "objective",
               "id": "k3.hinaus",
-              "text": "In den Garten fliehen: Prunktreppe oder südliche Dienertreppe",
-              "x": 1285,
-              "z": -1150
+              "text": "Über die südliche Dienertreppe und die Durchfahrt hinaus",
+              "x": 1233,
+              "z": -1103
             }
           ]
         },
@@ -612,9 +614,9 @@
             {
               "do": "objective",
               "id": "k3.hinaus",
-              "text": "Über die Treppen oder durchs Tempelzimmer in den Garten",
-              "x": 1285,
-              "z": -1150
+              "text": "Über die Dienertreppe oder durchs Tempelzimmer ins Freie",
+              "x": 1233,
+              "z": -1103
             }
           ]
         }
@@ -629,20 +631,24 @@
               { "enter": { "x": 1284, "z": -1229, "r": 5 } },
               { "enter": { "x": 1300, "z": -1170, "r": 58 } },
               { "enter": { "x": 1215, "z": -1120, "r": 22 } },
+              { "enter": { "x": 1233, "z": -1103, "r": 7 } },
               { "enter": { "x": 1215, "z": -1187, "r": 16 } },
               { "leave": { "x": 1232, "z": -1165, "r": 75 } }
             ]
           }
         ]
       },
-      "exit": [{ "do": "quest", "op": "progress", "id": "q.k3.festsaal", "objective": "hinaus", "onResume": true }, { "do": "autosave" }]
+      "exit": [
+        { "do": "quest", "op": "progress", "id": "q.k3.festsaal", "objective": "hinaus", "onResume": true },
+        { "do": "objective", "id": "k3.garten", "text": "Ums Schloss herum in den Garten", "x": 1300, "z": -1170 },
+        { "do": "autosave" }
+      ]
     },
     {
       "id": "k3_6",
       "title_de": "Der Garten",
       "checkpoint": "k3_6",
       "enter": [
-        { "do": "objective", "text": null, "onResume": true },
         { "do": "anchor", "to": "1793-07", "x": 1292, "z": -1175, "r": 25 },
         { "do": "cue", "id": "menagerie:spawn", "onResume": true, "data": { "animal": "jaguar", "x": 1276, "z": -1418, "id": "k3.jaguar", "era": "1793-07" } },
         { "do": "npc", "op": "spawn", "npc": "hanne", "x": 1270.5, "z": -1293, "era": "1793-07", "chapter": "k3g", "yaw": 150, "mood": "warm" },
@@ -682,6 +688,18 @@
           "when": { "era": "today" },
           "repeat": true,
           "do": [{ "do": "objective", "id": "k3.garten-anker", "text": "Östlich vom Schloss Q drücken: zurück in den Garten", "x": 1292, "z": -1175 }]
+        },
+        {
+          "id": "garten",
+          "when": { "all": [{ "era": "1793-07" }, { "not": { "flag": "k3.garten" } }, { "not": { "enter": { "x": 1300, "z": -1170, "r": 20 } } }] },
+          "repeat": true,
+          "do": [{ "do": "objective", "id": "k3.garten", "text": "Ums Schloss herum in den Garten", "x": 1300, "z": -1170 }]
+        },
+        {
+          "id": "im-garten",
+          "when": { "enter": { "x": 1300, "z": -1170, "r": 20, "era": "1793-07" } },
+          "repeat": true,
+          "do": [{ "do": "flag", "set": { "k3.garten": true } }, { "do": "objective", "text": null }]
         },
         {
           "id": "an-der-pforte",
@@ -833,13 +851,13 @@
       "title_de": "Neun Kerben",
       "checkpoint": "k3_7",
       "enter": [
+        { "do": "objective", "id": "k3.heim", "text": "Q halten: zurück zur Quelle", "onResume": true },
         { "do": "cue", "id": "menagerie:clear", "onResume": true, "data": { "id": "k3.jaguar" }, "delay": 2 },
         { "do": "say", "line": "jost.k3.04", "delay": 0.5 },
         { "do": "cue", "id": "k3:jost-run", "data": { "x": 1250, "z": -1568, "toX": 1150, "toZ": -1700 }, "delay": 3.5 },
         { "do": "npc", "op": "despawn", "npc": "jost", "delay": 3.6 },
         { "do": "sound", "sound": "horn", "signal": "verloren", "x": 1150, "z": -1700, "caption": "[Horn, weit weg]", "delay": 11 },
-        { "do": "say", "line": "laub.k3.alle", "delay": 14 },
-        { "do": "objective", "id": "k3.heim", "text": "Q halten: zurück zur Quelle", "delay": 2 }
+        { "do": "say", "line": "laub.k3.alle", "delay": 14 }
       ],
       "complete": { "era": "today" },
       "exit": [{ "do": "meter", "id": "smoke", "active": false }, { "do": "meter", "id": "oil", "active": false }]

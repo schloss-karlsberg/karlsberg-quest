@@ -2,6 +2,14 @@ import { addStrings } from '../../i18n';
 import { DEFAULT_VISITOR_NAME } from './engine';
 
 addStrings('de', {
+  'story.finale.stand': 'Aufstehen',
+  'story.finale.stand.touch': 'Zum Aufstehen {key} antippen.',
+  'story.festsaal.wait': 'Hanne wartet',
+  'story.return.hold': 'Halten: zurück zur Quelle.',
+  'story.return.confirm': 'Erneut halten: Rückkehr bestätigen.',
+  'story.return.deadline.one': '1 offene Aufgabe verfällt.',
+  'story.return.deadline.many': '{count} offene Aufgaben verfallen.',
+  'story.return.warning': 'Erledigen Sie Ihre offenen Aufgaben jetzt. Nach der Rückkehr zur Quelle ist es dafür zu spät.',
   'story.stones.count': 'Wandernde Steine {count}/4 – {detail}',
   'story.stones.galerie': 'ein Zeichen am Fuß der Galerie',
   'story.stones.westblick': 'von der Burg aufs Schloss, vom Schloss in die Stadt',
