@@ -361,10 +361,11 @@ test.describe('staged set pieces (K2 / K4 / endings)', () => {
       k.story!.ending('burn', true);
     });
     await expect(page.getByTestId('ending-stage')).toBeVisible({ timeout: 20_000 });
+    // the match picture comes first (BURN_MATCH = 2 s): the memories open at 5, 8 and 11 s
     for (const [at, name] of [
-      [4.6, 'ende-burn-ehrenhof'],
-      [7.8, 'ende-burn-feuerwerk'],
-      [10.6, 'ende-burn-jagd'],
+      [6.6, 'ende-burn-ehrenhof'],
+      [9.8, 'ende-burn-feuerwerk'],
+      [12.6, 'ende-burn-jagd'],
     ] as const) {
       await page.evaluate((at) => (window.kq as Any).story.stageHold(at), at);
       await expect(page.getByTestId('ending-memory')).toHaveCSS('opacity', '1');
