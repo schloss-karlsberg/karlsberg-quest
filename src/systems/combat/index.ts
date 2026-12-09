@@ -171,6 +171,8 @@ declare module '../../core/context' {
   interface GameContext {
     combatBossActive?: () => boolean;
     combatDepartureCaption?: () => boolean;
+    /** A defeated boss is riding off: its kill (and quest credit) lands when it is gone. */
+    combatBossLeaving?: () => boolean;
     combatKnockedOut?: () => boolean;
     combatDodgeInvulnerable?: () => boolean;
   }
@@ -506,6 +508,7 @@ class Combat {
     ctx.combatBossActive = () => this.sim.bossFightActive();
     ctx.combatDepartureCaption = () => this.deferredCaptions.some((caption) => caption.cls === 'boss departure') ||
       this.hud.tell.querySelector('.departure:not(.gone)') !== null;
+    ctx.combatBossLeaving = () => this.sim.enemies.some((e) => e.boss && e.state === 'leave');
     ctx.combatKnockedOut = () => this.sim.p.dead;
     ctx.combatDodgeInvulnerable = () => this.sim.dodgeInvulnerable;
     ctx.combatSavePose = (pose) => {
@@ -604,6 +607,7 @@ class Combat {
     this.clearWakeOnStateChange();
     delete this.ctx.combatBossActive;
     delete this.ctx.combatDepartureCaption;
+    delete this.ctx.combatBossLeaving;
     delete this.ctx.combatKnockedOut;
     delete this.ctx.combatDodgeInvulnerable;
     delete this.ctx.combatSavePose;
