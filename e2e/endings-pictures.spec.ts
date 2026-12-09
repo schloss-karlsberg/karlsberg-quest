@@ -399,6 +399,8 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
     if (reducedStill) {
       // Reduced motion: no flight and no flicker, and the picture still shows what the text says.
       // The scene is staged once more at the spring (the debug hook plays it without a new choice).
+      // After Behalten's party Jost's dogs follow the player there too: a dog in this frame is
+      // theirs, not part of the scene.
       await reduceMotion(page);
       await page.evaluate((id) => {
         const k = window.kq as Any;
