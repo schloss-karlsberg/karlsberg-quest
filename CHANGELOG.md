@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.15.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.14.0...v0.15.0) (2026-12-09)
+
+
+### Features
+
+* **story:** reward a look back at the Weiher ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+
+
+### Bug Fixes
+
+* **combat:** keep the first Foliant until its Wuchthieb lands ([c6651e3](https://github.com/schloss-karlsberg/karlsberg-quest/commit/c6651e3a4e7585d7b63593e3c46fe440ee0b71d7))
+* **combat:** teach Bannlicht first at the Schuldbuch ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+* **combat:** teach the first Foliant and clear quest escorts ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+* **hunt:** make the Die Enge outline readable from 10 m ([330d6a8](https://github.com/schloss-karlsberg/karlsberg-quest/commit/330d6a800e6669a523919ecf2460c0f8cda22f41))
+* **photo:** name the visible shutter on touch ([8e4c9bb](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8e4c9bb8fbed192d7d070f7c59e9e69e31844149))
+* **story:** focus the deer stop on one instruction at a time ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+* **story:** improve the tour and first court chapter ([#234](https://github.com/schloss-karlsberg/karlsberg-quest/issues/234)) ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+* **story:** keep revised cues within the campaign text contracts ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+* **story:** keep urgent lines exempt from same-tick speaker order ([055acbc](https://github.com/schloss-karlsberg/karlsberg-quest/commit/055acbc7ab49d17f7495bd418f7b6c5dc7f7486b))
+* **story:** let the return marker lead before travel tips ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+* **story:** pay the tour’s first XP at the group photo ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+* **story:** preserve same-tick dialogue order at turn-ins ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+* **story:** repeat the Die Enge rule after the pack catches the player ([91beb67](https://github.com/schloss-karlsberg/karlsberg-quest/commit/91beb672028156bf4cf2dd25a4f359af45716491))
+* **story:** retire completed objectives and stale quest banners ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+* **story:** teach and mark the Die Enge boundary ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+* **story:** trigger the camera cue at the deer approach marker ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+* **tour:** avoid repeating "Erste Station geschafft" and match the codex title ([77665c8](https://github.com/schloss-karlsberg/karlsberg-quest/commit/77665c8f20a7ac7225a2b28bbb2e1f98f3de5440))
+* **travel:** defer the shortcut tip for a walking visitor instead of dropping it ([629105f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/629105f284d5fc445324cb0085ad0173a1e6ac61))
+* **ui:** clarify chapter opening prompts and captions ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+* **ui:** keep the shutter label and compact HUD check current ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+* **ui:** make the photo shutter work with E and touch Aktion ([5c2ec78](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5c2ec78b42ba1e4456cf7c116e9988b65256b51f))
+
 ## [0.14.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.13.0...v0.14.0) (2026-12-08)
 
 
