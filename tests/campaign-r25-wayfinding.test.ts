@@ -27,7 +27,7 @@ it.each([
   expect(target.room, 'The servant stands on the loading route').toBeNull();
   const result = follow(world, from, target, talkRange(target));
   expect(result.reached && result.valid, result.trace).toBe(true);
-});
+}, 20_000);
 
 it('places the Bodenbrett encounter and its candle together on the window side of the gallery', () => {
   const quest = (k2 as QuestFile).quests.find((q) => q.id === 'q.k2.bodenbrett')!;

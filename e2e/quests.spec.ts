@@ -260,7 +260,7 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
   expect(await events(page, 'quest:turnin')).toEqual([{ id: Q, npc: 'hanne' }]);
   expect(await events(page, 'quest:completed')).toEqual([{ id: Q, xp: 120, main: true }]);
   expect(await events(page, 'xp:grant')).toContainEqual({ amount: 120, reason: `quest:${Q}`, receipt: { amount: 120 } });
-  expect(await events(page, 'item:grant')).toContainEqual({ item: 'item.balsam', count: 2, reason: `quest:${Q}`, receipt: { amount: 1 } });
+  expect(await events(page, 'item:grant')).toContainEqual({ item: 'item.balsam', count: 2, reason: `quest:${Q}`, receipt: { amount: 1, bag: 'full' } });
   expect(await events(page, 'item:pickup')).toContainEqual(expect.objectContaining({
     item: 'item.balsam', count: 1, total: 9, reason: `quest:${Q}`,
   }));
@@ -270,7 +270,6 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
   });
   expect(inventory.balsam).toBe(9);
   expect(inventory.feed.filter((line) => line === '+ Kräuterbalsam')).toHaveLength(balsamFeedBefore);
-  expect(inventory.feed).toContain('Kein Platz mehr: Kräuterbalsam (9)');
   expect(await events(page, 'codex:unlocked')).toEqual(expect.arrayContaining([{ factId: 'cx.08' }, { factId: 'cx.10' }]));
   expect(await page.evaluate(() => window.kq!.state().codex.facts)).toEqual(expect.arrayContaining(['cx.08', 'cx.10']));
   // The payout waits while Hanne talks.
@@ -299,7 +298,8 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
   await expect(reward).toHaveAttribute('role', 'status');
   await expect(reward).toContainText('Aufgabe erfüllt');
   await expect(page.getByTestId('quest-reward-xp')).toHaveText('+120 EP');
-  await expect(reward.locator('.kqq-r-gains')).toHaveText('Kräuterbalsam');
+  await expect(reward.locator('.kqq-r-gains')).toContainText('Kräuterbalsam');
+  await expect(reward).toContainText('Kräuterbalsam: Beutel voll');
   await expect(page.getByTestId('quest-reward-codex')).toHaveText('Neu im Codex (2)');
   await expect(reward).toContainText('Mehr dazu unter Pause → Aufgaben');
   await page.waitForTimeout(700);

@@ -339,7 +339,7 @@
       },
       "requires": {
         "flags": [
-          "quest.q.k2.bodenbrett.lichter"
+          "k2.galerie_frei"
         ]
       },
       "fiction": true,

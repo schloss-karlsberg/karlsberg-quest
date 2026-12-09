@@ -837,7 +837,7 @@ it('opens the Bodenbrett candle page after an explicit examine even with earlier
   const id = 'clue.k2.soll';
   const clue = ctx.content.clues.get(id)!;
   state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_11' };
-  state.mutable.flags['quest.q.k2.bodenbrett.lichter'] = 2;
+  state.mutable.flags['k2.galerie_frei'] = true;
   state.mutable.inventory.clues.push('clue.k2.wachbuch');
   ctx.questClueActive = (target) => target === id;
   ctx.player.position.set(clue.where.x, 0, clue.where.z);

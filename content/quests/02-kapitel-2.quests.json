@@ -579,6 +579,9 @@
         {
           "id": "kerze",
           "type": "examine",
+          "after": [
+            "lichter"
+          ],
           "clue": "clue.k2.soll",
           "text_de": "Durchs Fenster der Galerie nach der Kerze schauen"
         }

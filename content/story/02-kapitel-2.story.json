@@ -53,6 +53,11 @@
       "do": [{ "do": "flag", "set": { "k2.wache_frei": true } }]
     },
     {
+      "id": "k2-galerie-frei",
+      "when": { "quest": { "id": "q.k2.bodenbrett", "objective": "lichter", "gte": 2 } },
+      "do": [{ "do": "flag", "set": { "k2.galerie_frei": true } }]
+    },
+    {
       "id": "k2-jagd-aus",
       "when": { "era": "today" },
       "repeat": true,

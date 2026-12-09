@@ -54,7 +54,7 @@ const clues = [
   clue('clue.k2.soll', {
     title: 'Kerzenlicht in der Galerie', prompt: 'Nach der Kerze schauen', kind: 'object', at: [1215, -1207], r: 6, era: E, anchor: 'KB-B06', chapter: ch, fiction: true,
     text: 'Durch die Fenster der Bildergalerie fällt ein einzelnes Kerzenlicht. Drinnen kniet Gottlob Soll am Westende und hebt ein Bodenbrett neben der Falltür des Büchsenmachers an. Er legt ein graues Buch hinein und klopft das Brett mit dem Handballen fest. Er sieht dich nicht.',
-    flags: ['flag.k2_versteck_gesehen'], req: { flags: ['quest.q.k2.bodenbrett.lichter'] },
+    flags: ['flag.k2_versteck_gesehen'], req: { flags: ['k2.galerie_frei'] },
   }),
   clue('clue.k2.warnung', {
     title: 'Erinnerung: Die Warnung', kind: 'echo', room: KAB, r: 6, era: E, chapter: ch, fiction: true,
@@ -466,7 +466,7 @@ const k2Quests = {
           where: place(...KS2.galerie, 20),
           spawn: [spawn('irrlicht', KS2.galerie, 2, 5, { leash: 25, group: 'k2.galerie', escorts: [{ kind: 'nebelling', n: 1 }], wave: [{ kind: 'nebelling', n: 2 }] })],
         },
-        { id: 'kerze', type: 'examine', clue: 'clue.k2.soll', text_de: 'Durchs Fenster der Galerie nach der Kerze schauen' },
+        { id: 'kerze', type: 'examine', after: ['lichter'], clue: 'clue.k2.soll', text_de: 'Durchs Fenster der Galerie nach der Kerze schauen' },
       ],
       rewards: { xp: 80 },
       available: { after: ['q.k2.wachbuch'] },

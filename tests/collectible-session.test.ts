@@ -12,6 +12,7 @@ vi.mock('../src/systems/progression/hud', () => ({
     clearFloats() {}
     setXp() {}
     setQuick() {}
+    setTalentPoints() {}
     line() {}
     gain() {}
     frame() {}
