@@ -426,6 +426,48 @@ describe('campaign NPC encounters', () => {
     expect(say.mock.lastCall![0].map((line: { text: string }) => line.text)).toContain(jaguar.offer?.[0]?.text);
   });
 
+  it.each([
+    ['jost', 'k1', 'q.k1.zwinger', 'q.k1.hundenamen'], ['soll', 'k4', 'q.k4.baumagazin', 'q.k4.pacht'],
+  ])('leads %s’s hand-in of %s/%s into the errand it unlocks', (giver, chapter, done, next) => {
+    // Review of PR #241: closing every hand-in hid the follow-up offer that the menu used to show.
+    const defs = loadBundledQuests().flatMap(({ data }) => data.quests);
+    const handed = defs.find((quest) => quest.id === done)!;
+    const unlocked = defs.find((quest) => quest.id === next)!;
+    expect(unlocked.giver).toEqual({ npc: giver });
+    expect(unlocked.available?.after).toContain(done);
+    const { events, hold } = encounter();
+    events.emit('npc:spawn', { npc: giver, chapter, x: 2, y: 10, z: 0 });
+    const older = { quest: 'q.older', kind: 'offer' as const, label: 'Eine Aufgabe', main: false, lines: [{ speaker: giver, text: 'Schon gehört?' }] };
+    events.emit('npc:topics', { npc: giver, topics: [
+      older,
+      { quest: handed.id, kind: 'turnin', label: handed.title_de, main: true, lines: [{ speaker: giver, text: 'Danke.' }] },
+    ] });
+    events.on('quest:turnin', () => events.emit('npc:topics', { npc: giver, topics: [
+      older, { quest: unlocked.id, kind: 'offer', label: unlocked.title_de, main: false, lines: unlocked.offer ?? [] },
+    ] }));
+    stepNpc(1 / 60);
+    setTopics.mock.lastCall![1](`qt:${handed.id}`);
+    say.mock.lastCall![1]();
+    // the new errand, not the offer the giver already had before the hand-in
+    expect(say.mock.lastCall![0].map((line: { text: string }) => line.text)).toEqual((unlocked.offer ?? []).map((line) => line.text));
+    expect(hold).not.toHaveBeenLastCalledWith('talk', false);
+  });
+
+  it('closes a hand-in that unlocks nothing new with the giver', () => {
+    const { events, hold } = encounter();
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k3', x: 2, y: 10, z: 0 });
+    const topics = [
+      { quest: 'q.older', kind: 'offer' as const, label: 'Eine Aufgabe', main: false, lines: [{ speaker: 'soll', text: 'Schon gehört?' }] },
+      { quest: 'q.ready', kind: 'turnin' as const, label: 'Die Etiketten', main: false, lines: [{ speaker: 'soll', text: 'Danke.' }] },
+    ];
+    events.emit('npc:topics', { npc: 'soll', topics });
+    events.on('quest:turnin', () => events.emit('npc:topics', { npc: 'soll', topics: [topics[0]!] }));
+    stepNpc(1 / 60);
+    setTopics.mock.lastCall![1]('qt:q.ready');
+    say.mock.lastCall![1]();
+    expect(hold).toHaveBeenLastCalledWith('talk', false);
+  });
+
   it('in a climax beat Jost takes „Sich stellen“ in his own words: no turn-in card before his first line (R22-12)', () => {
     const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((q) => q.id === 'q.k4.stellen')!;
     expect(turninOf(quest)).toEqual({ npc: 'pikeur' });

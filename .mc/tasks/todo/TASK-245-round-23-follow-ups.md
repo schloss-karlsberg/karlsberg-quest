@@ -77,8 +77,9 @@ in the shipped Chapter 1 story and the Bleiche runtime tests.
 - [x] Guard the chapter-end hold across the hand-in tick and wait for a fresh hold.
   The story runtime test places the held key on the Zwinger hand-in tick and verifies
   that the new beat requests confirmation before crossing.
-- [x] Close quest exchanges after their last line. The authored NPC tests cover
-  Hanne's chained Festsaal offer and the Pikeur's farewell before close.
+- [x] Close quest exchanges after their last line. A hand-in that unlocks a new errand
+  with the same giver (Hanne's jaguar, Jost's dog tags, Soll's Pachtzettel) leads into
+  that offer instead. The authored NPC tests cover those offers and the Pikeur's farewell.
 - [x] Dock the keyboard reward clear of the smoke gauge. The 640 × 360 Festsaal
   HUD case checks the full Prunktreppe receipt with the „Rauch“ tube and label.
 - [x] Check the text-only patrol chip. The phone sweep holds the growl and reads

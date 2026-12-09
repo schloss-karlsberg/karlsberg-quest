@@ -1418,8 +1418,11 @@ hounds react to the visitor independently. Jaguar growls and attacks do not feed
 patrol's nose, hearing or combat warning.
 
 An acceptance closes the giver's conversation. On hand-in, acknowledgements and the first
-history line play before close. Hanne's Festsaal hand-in continues directly to her new jaguar
-offer. The Pikeur gives his horn farewell as the last line of his hand-in.
+history line play before close. A hand-in that unlocks a new errand with the same giver
+continues directly to that offer instead: Hanne's Festsaal hand-in to the jaguar, Jost's
+Zwinger hand-in to the five dog tags, Soll's Baumagazin hand-in to the Pachtzettel. The
+Pikeur gives his horn farewell as the last line of his hand-in. The rest of a quest's
+history stays available by talking to the giver again.
 
 At the July kennel, Jost's automatic release waits for 75 seconds spent within 35 m of the kennel
 area in the correct era. Continue keeps the counted time on new saves. The player can pull the
