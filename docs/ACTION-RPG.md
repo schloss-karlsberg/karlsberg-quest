@@ -2457,7 +2457,7 @@ whole rows, with the goal footer yielding to two rows of speech.
 The Festsaal lead uses the south servants’ stair and the south Durchfahrt. The
 route from the Festsaal goes via the Audienzzimmer, Paradeschlafzimmer and
 Garderobe. The Kabinett has its own door onto the upper landing. Laub’s wrong-way warning
-is reserved for the burning rooms that the marked escape skirts. The gallery
+is reserved for the burning rooms that the marked escape skirts. On a short screen the main tracker takes priority over projected giver marks. The gallery
 can reach the Ehrenhof via the Sammlungsflügel and the north passage.
 
 Smoke from the vestibule reaches the Prunktreppe before it ignites. An upright

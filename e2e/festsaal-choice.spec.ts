@@ -379,5 +379,17 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   await expectHudLayout(page, 'Prunktreppe smoke gauge and whole payout at 640×360');
 
 
+  // The retry lands here. Draw the new stair and the door to the south wing.
+  const stair = await page.evaluate(() => {
+    const k = window.kq!;
+    k.interiors!.enter('B01.1.eg-dienertreppe-sued', { x: 1258.8, z: -1106.55, yaw: 170, pitch: -6 });
+    k.step(10);
+    return k.ctx.state.state.flags['interior.room'];
+  });
+  expect(stair).toBe('B01.1.eg-dienertreppe-sued');
+  await view(page, info, '6-south-service-stair', async () => {
+    await expect(escape).toContainText('Südliche Dienertreppe, dann Durchfahrt');
+  });
+
   expect(errors).toEqual([]);
 });

@@ -57,7 +57,8 @@ export class GiverGlyphs {
     if (key === this.panelsKey && now - this.panelsAt < 250 && gap <= 100) return this.panels;
     this.panelsKey = key;
     this.panelsAt = now;
-    this.panels = worldLabelPanels('.kq-dock-feed > * > *, .kq-minimap, .kq-fx-gauge:not(.off)');
+    const tracker = hgt <= 500 ? ', .kqq-main .kqq-tq-title, .kqq-main .kqq-lead' : '';
+    this.panels = worldLabelPanels(`.kq-dock-feed > * > *, .kq-minimap, .kq-fx-gauge:not(.off)${tracker}`);
     if (touch) {
       for (const el of document.querySelectorAll('.kqs-dlg.kqs-show, [data-testid="hud-vitals"]')) {
         if (el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) this.panels.push(el.getBoundingClientRect());
