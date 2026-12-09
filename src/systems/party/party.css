@@ -105,6 +105,13 @@ html[data-kq-contrast] .kq-party-track {
     bottom: auto;
   }
 }
+/* The short keyboard HUD (hud-restyle.css) docks the line box 12 px above the bottom edge, where
+   the strip runs: the second row of a spotlight's line stood under the strip. It docks above it. */
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 500px) {
+  html[data-kq-credits]:not([data-kq-touch]) .kq-root {
+    --kq-short-radio-bottom: calc(var(--kq-credits-bottom) + var(--kq-credits-height) + 6px);
+  }
+}
 .kq-party-hint::after {
   content: '';
   position: absolute;

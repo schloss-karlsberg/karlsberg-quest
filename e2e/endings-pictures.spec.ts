@@ -320,6 +320,13 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
         const spots = await rec('party:spotlight');
         if (spots.length === n) break;
         await run(2.2);
+        // the spotlight's line box stands above the crawling strip, not under it (640 × 360)
+        const overlap = await page.evaluate(() => {
+          const box = document.querySelector('.kqs-dlg.kqs-show')?.getBoundingClientRect();
+          const strip = document.querySelector('[data-testid="party-credits"]')?.getBoundingClientRect();
+          return box && strip && box.height > 0 ? Math.round(box.bottom - strip.top) : null;
+        });
+        if (overlap !== null) expect(overlap, `spotlight ${i + 1}: px of the line box under the strip`).toBeLessThanOrEqual(0);
         if (i === 0 || i === 8) await frame(page, info, `${id}-credits-2-spot-${i + 1}-${(spots.at(-1) as { who: string }).who}`);
       }
       expect((await rec('party:spotlight')).length, 'every spotlight played with the camera on it').toBe(9);
