@@ -189,8 +189,9 @@ and the next key press.
 
 ### Round 26 review
 
-- [x] Close the Strohmann's first opening when its cap is reached and let later blows bounce
-  visibly (the cap had turned them into silent zeros with the weak-point cue).
+- [x] Show the Strohmann's knot closed when the first opening's cap is reached and let later
+  blows bounce visibly (the cap had turned them into silent zeros with the weak-point cue). The
+  recovery keeps its length: ending it early cost the hesitant marker bot 18 more HP.
 - [x] Name the Türgriff after Matthes' wall („Türgriff · aus Matthes’ Wand“), not „Hannes Saal“.
 - [x] Show a side quest's last step even when it lies in another era (Matthes' Zeichen in 1796
   after stone 3 showed a bare title, the same blank row as Gräben).
@@ -198,7 +199,8 @@ and the next key press.
   chapters 1-4 exists in the shipped content.
 - [x] Keep the Steinbrecher briefing's instruction (only „Hinter Ihnen“ goes).
 - [x] A press still held after a Wuchthieb starts the next charge instead of a stray Hieb.
-- [ ] Hand-play the Strohmann's first phase: the knot closes mid-window at the cap and the
-  „Abgeprallt“ bounce follows; judge whether that reads, or whether the window should simply end.
+- [ ] Hand-play the Strohmann's first phase: the knot marker goes out mid-window at the cap, the
+  boss stays down for the rest of its recovery and blows bounce („Abgeprallt“); judge whether
+  that reads.
 - [ ] After a fire catch on the escape, Q returns to a fresh palace fire (clock 0, the south stair
   smokes after about 18 s): check that the younger fire does not look odd.
