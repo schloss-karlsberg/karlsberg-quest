@@ -276,4 +276,4 @@ already cast speakers also need an owner `moss-run`.
 
 ### Round 26 recording
 
-- [ ] Record the revised Steinbrecher briefing `laub.k4.x.brecher` in the K4 story: „Achten Sie auf die Fugen.“
+- [ ] Record the revised Steinbrecher briefing `laub.k4.x.brecher` in the K4 story without its opening „Hinter Ihnen.“ (said at every angle now): „Der da ist aus der Hofmauer gemacht. Achten Sie auf die Fugen! Wo der Mörtel leuchtet.“ The old clip can be trimmed.

@@ -5107,7 +5107,7 @@ it('uses a direction-independent warning for the Steinbrecher while the visitor 
   game.events.emit('quest:command', { op: 'progress', id: 'q.k4.steinplatz', objective: 'hof', n: 1 });
   game.events.emit('quest:command', { op: 'progress', id: 'q.k4.steinplatz', objective: 'anschlag', n: 1 });
   for (let i = 0; i < 80; i++) game.tick(0.25);
-  expect(lines).toContain('Achten Sie auf die Fugen.');
+  expect(lines).toContain('Der da ist aus der Hofmauer gemacht. Achten Sie auf die Fugen! Wo der Mörtel leuchtet.');
   expect(lines.some((line) => line.startsWith('Hinter Ihnen'))).toBe(false);
 });
 
