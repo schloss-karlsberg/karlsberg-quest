@@ -1,4 +1,4 @@
-import { Scene } from 'three';
+import { PerspectiveCamera, Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KqHooks } from '../src/debug/hooks';
 import type { GameContext } from '../src/core/context';
@@ -95,7 +95,7 @@ function setup(stranded = false) {
     world,
     player: { position },
     input: { touchMode: false },
-    camera: { position: { y: 0 } },
+    camera: new PerspectiveCamera(),
     settings: { state: { reducedMotion: true } },
     audio: { ctx: null },
     content: { speakers: new Map([['hanne', { name_de: 'Hanne' }]]), clues: new Map() },
@@ -957,4 +957,28 @@ it('keeps the active 1789 dog-tag errand visible on a mid-chapter return to the 
   events.emit('era:change', { from: 'today', to: '1789' });
   quests.frame(0.25);
   expect(tracked).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ id, title: 'Die Namen der Hunde' })]));
+});
+
+it('keeps the February gallery objective in the tracker beside the chapter return', () => {
+  vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720 });
+  const { events, state, era, unpause, position } = setup();
+  position.x = 1215;
+  position.z = -1201;
+  const id = 'q.k2.bodenbrett';
+  era.current = '1793-02';
+  const story = loadBundledStories().find(({ story }) => story.chapter === 'k2')!.story;
+  const beat = story.beats.find(({ id }) => id === 'k2_11')!;
+  const objective = beat.on?.find(({ id }) => id === 'k2_11-weg')?.do.find((action) => action.do === 'objective');
+  if (objective?.do !== 'objective' || !objective.text) throw new Error('Missing February return objective');
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: beat.id,
+    objective: { id: objective.id, text: objective.text, x: objective.x, z: objective.z } };
+  const tracked = vi.spyOn(Tracker.prototype, 'render');
+  unpause();
+  events.emit('quest:command', { op: 'start', id });
+  quests.frame(0.25);
+  expect(tracked).toHaveBeenLastCalledWith(expect.arrayContaining([
+    expect.objectContaining({ id, objectives: expect.arrayContaining([
+      expect.objectContaining({ id: 'lichter', text: 'Die Irrlichter vor den Galeriefenstern bannen' }),
+    ]) }),
+  ]));
 });

@@ -158,3 +158,25 @@ it('audits authored campaign placements against the shipped rooms and footprint 
   ];
   expect([...findings].filter((finding) => !followUp.includes(finding)).sort()).toEqual([]);
 });
+
+it('approaches the vestibule opening from its outside face even when standing beside the wall', () => {
+  const world = grounds('1793-07', true);
+  const marker = world.roomAnchor!('B01.2.og-festsaal')!;
+  const wrongFace: string[] = [];
+  for (let x = 1246; x <= 1256; x += 0.5) for (let z = -1129; z <= -1118; z += 0.5) {
+    const y = world.heightAt(x, z);
+    if (world.spaceAt!(x, z, y) !== -1 || world.collider.hits(x, z, PLAYER_RADIUS, y)) continue;
+    const leg = world.routeTo!(marker.x, marker.z, x, z, y, 'B01.2.og-festsaal');
+    if (!leg?.entering) continue;
+    const distance = Math.hypot(leg.x - x, leg.z - z);
+    for (let offset = 0.2; offset < distance - 0.45; offset += 0.2) {
+      const px = x + (leg.x - x) * offset / distance;
+      const pz = z + (leg.z - z) * offset / distance;
+      if (world.collider.hits(px, pz, 0.08, world.heightAt(px, pz))) {
+        wrongFace.push(`${x},${z} → ${leg.x.toFixed(2)},${leg.z.toFixed(2)}`);
+        break;
+      }
+    }
+  }
+  expect(wrongFace).toEqual([]);
+});

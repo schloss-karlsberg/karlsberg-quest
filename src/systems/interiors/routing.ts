@@ -1,3 +1,4 @@
+import { lineFree } from '../../world/route';
 import type { DoorTraversal, RoomRoute } from '../../world/world';
 import type { PlanQuery } from './collide';
 import { pointInPoly } from './geom';
@@ -129,8 +130,19 @@ export function nextRoomRoute(query: PlanQuery, x: number, z: number, fx: number
   if (from < 0) {
     if (!entry) return null;
     const p = outside(entry);
-    if (!crossing && Math.hypot(p.x - fx, p.z - fz) > 3 &&
-        Math.hypot(entry.cx - fx, entry.cz - fz) > entry.depth + (entry.stoop?.length ?? 0) + 1.7) {
+    const lane = query.walkingLane(entry)!;
+    const inside = { x: entry.cx - entry.nx * 1.2 + entry.tx * lane, z: entry.cz - entry.nz * 1.2 + entry.tz * lane };
+    const close = Math.hypot(p.x - fx, p.z - fz) <= 3 ||
+      Math.hypot(entry.cx - fx, entry.cz - fz) <= entry.depth + (entry.stoop?.length ?? 0) + 1.7;
+    // Being close to the entrance centre can still mean standing beside its wall.
+    // Keep the outside approach until the line into the reveal is clear.
+    const vestibule = plan.rooms[entry.a]?.kind === 'vestibule';
+    const facingOpening = close && (!vestibule || lineFree(fx, fz, inside.x, inside.z,
+      (px, pz) => {
+        const floor = query.floorAt(px, pz, fy, entry.stoop?.ground ?? fy) ?? fy;
+        return query.walkHits(px, pz, 0.1, floor);
+      }, 0.16));
+    if (!crossing && !facingOpening) {
       const startBuilding = query.roomAt(fx, fz, fy) >= 0 ? sourceRoom?.building : undefined;
       const entryBuilding = entry.building;
       const avoidPassages = (px: number, pz: number, py: number) => {
@@ -140,8 +152,7 @@ export function nextRoomRoute(query: PlanQuery, x: number, z: number, fx: number
       };
       return { ...p, door: true, outdoorApproach: true, avoidPassages, traversal: { index: entry.index, from: -1 } };
     }
-    const lane = query.walkingLane(entry)!;
-    return { x: entry.cx - entry.nx * 1.2 + entry.tx * lane, z: entry.cz - entry.nz * 1.2 + entry.tz * lane, door: true, entering: true,
+    return { ...inside, door: true, entering: true,
       traversal: { index: entry.index, from: -1 } };
   }
 

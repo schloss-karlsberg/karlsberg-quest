@@ -900,6 +900,7 @@ class QuestRuntime {
 
   private dormantSideQuest(quest: QuestDefIn): TrackerQuest | null {
     if (quest.kind !== 'side' || this.ctx.era.current !== 'today' || !quest.era || quest.era === 'today') return null;
+    if (this.primaryObjectives(quest).some((objective) => objective.where?.era === 'today')) return null;
     const when = quest.era === '1789' || quest.era === '1796' ? quest.era : t(`era.${quest.era}`);
     return { id: quest.id, title: `${quest.title_de} (${when})`, main: false, ready: false, dormant: true, objectives: [] };
   }
@@ -1266,12 +1267,21 @@ class QuestRuntime {
         if (q.kind !== 'side') continue;
         const ready = this.book.state(q.id) === 'ready';
         const turnin = turninOf(q);
+        const open = this.primaryObjectives(q);
+        const step = open.find((objective) => !objective.hidden && objective.text_de.trim() &&
+          (!objective.where?.era || objective.where.era === era));
         const target = ready && typeof turnin === 'object' && 'npc' in turnin
           ? this.npcLead(q, turnin.npc, 'quest.readyAt')?.target
-          : this.primaryObjectives(q).map((objective) => this.targetOf(q, objective, deps)).find(Boolean);
+          : open.map((objective) => this.targetOf(q, objective, deps)).find(Boolean);
         const dormant = this.dormantSideQuest(q);
         if (!target && q.era !== era && !dormant) continue;
-        sideQuests.push(dormant ?? { id: q.id, title: q.title_de, main: false, ready, objectives: [] });
+        sideQuests.push(dormant ?? {
+          id: q.id, title: q.title_de, main: false, ready,
+          objectives: step && !ready ? [{
+            id: step.id, text: objectiveInputText(step.text_de, this.shiftLabel, this.ctx.input),
+            count: this.book.count(q.id, step.id), need: need(step), done: false, optional: false, lead: false,
+          }] : [],
+        });
         if (target) sideGoals.push({ x: target.x, z: target.z, text: q.title_de });
       }
     }
