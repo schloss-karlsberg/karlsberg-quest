@@ -39,8 +39,10 @@ export const PATROL_SETTLE_SECONDS = 6;
 const SETTLE_ALERT = 0.3;
 /** A warning or settling patrol does not see a player this slow (m/s) with the lantern out. */
 const FREEZE_SPEED = 0.2;
-/** A frozen player is still seen this close (m). */
+/** Sentries warn and turn away before entering this close range (m). */
 const FREEZE_SEEN = 4;
+/** A visitor who calmed a growl stays left alone while they keep within this of that spot (m). */
+const QUIET_SPOT_RADIUS = 1.5;
 
 export type PackState = 'calm' | 'suspicious' | 'searching' | 'chasing';
 export type HornSignal = 'search' | 'found' | 'lost' | 'call-off';
@@ -187,7 +189,7 @@ export interface Lunge {
 
 export type SimEvent =
   | { type: 'state'; from: PackState; to: PackState }
-  | { type: 'horn'; signal: HornSignal; x: number; z: number }
+  | { type: 'horn'; signal: HornSignal; x: number; z: number; pursued?: true }
   | { type: 'bay'; idx: number; kind: 'howl' | 'bark' | 'growl' }
   | { type: 'sniff'; idx: number; duration: number; teach: boolean }
   | { type: 'caught'; by: number; soft?: boolean }
@@ -458,6 +460,21 @@ export class PackSim {
     return Math.max(0, Math.min(1, this.settleT / PATROL_SETTLE_SECONDS));
   }
 
+  /** The current eye warning requires getting low if the sentry still sees an upright visitor. */
+  get warningCrouch(): boolean {
+    return this.warningLeft > 0 && this.standingInSight;
+  }
+
+  private standingInSight = false;
+  private pursued = false;
+  /**
+   * Where a low, dark visitor answered a growl and kept still. While they stay there the
+   * calmed patrol leaves them be: no fresh growl every pass of the same beat (round 24's loop).
+   */
+  private quietSpot: XZ | null = null;
+  /** An upright, dark visitor stood still through a growl's settle and has not moved since. */
+  private uprightStill = false;
+
   /** Remaining share of the warning and sniff, for the patrol chip. */
   get sniffLeft(): number {
     return this.sniffHound ? (this.sniffEnd - this.time) / (this.sniffEnd - this.sniffStart) : 0;
@@ -620,7 +637,9 @@ export class PackSim {
       x = l.x + Math.sin(l.heading) * 70;
       z = l.z + Math.cos(l.heading) * 70;
     }
-    this.pending.push({ type: 'horn', signal, x, z });
+    const pursued = signal === 'lost' && this.pursued;
+    this.pending.push({ type: 'horn', signal, x, z, ...(pursued ? { pursued: true as const } : {}) });
+    if (signal === 'lost' || signal === 'call-off') this.pursued = false;
   }
 
   /** Change the pack state (horn, awareness, cleared targets). `quiet` skips the horn. */
@@ -653,6 +672,7 @@ export class PackSim {
     }
     if (to !== 'searching' && this.trail) this.endTrail(false);
     if (to === 'chasing') {
+      this.pursued = true;
       if (!quiet) this.horn('found');
       this.barkT = 0.2;
       for (const h of this.hounds) h.awareness = 1;
@@ -896,11 +916,20 @@ export class PackSim {
     const st = this.state;
     const alertMul = st === 'chasing' ? 1.35 : st === 'searching' ? 1.15 : 1;
     const damp = this.ctl?.awareness?.() ?? 1;
-    // Freezing answers the growl: a warning patrol loses a still, unlit figure unless it stands
-    // close, and keeps overlooking it while the hounds settle and turn away after calming down.
+    // Keep protection through the final tick of both timers. A hound cannot turn a
+    // visitor's stillness into fresh evidence by walking closer on its own.
+    const settling = this.settleT > 0;
     this.settleT = Math.max(0, this.settleT - dt);
-    const frozen = this.mode === 'patrol' && (this.warningWindow || (st === 'calm' && this.settleT > 0)) &&
-      !p.lanternLit && p.speed < FREEZE_SPEED;
+    const warned = st === 'suspicious' && !this.patrolWary && !this.patrolDistracted &&
+      this.stateTime - dt < PATROL_WARNING_SECONDS;
+    const frozen = this.mode === 'patrol' && !p.lanternLit && p.speed < FREEZE_SPEED;
+    if (frozen && hidden && settling) this.quietSpot ??= { x: p.x, z: p.z };
+    if (this.quietSpot && (!frozen || !hidden || st === 'chasing' ||
+        Math.hypot(p.x - this.quietSpot.x, p.z - this.quietSpot.z) > QUIET_SPOT_RADIUS)) this.quietSpot = null;
+    const quiet = this.quietSpot !== null;
+    if (!frozen || hidden) this.uprightStill = false;
+    else if (settling) this.uprightStill = true;
+    this.standingInSight = false;
     let any = false;
     for (const a of this.agents) {
       const pik = a.kind === 'pikeur';
@@ -912,9 +941,14 @@ export class PackSim {
       const scentOnly = this.mode === 'patrol' && this.noseOnSideBeat && !pik &&
         a.idx === this.opt.nose?.hound && hidden && s.dist > FREEZE_SEEN;
       a.sees = scentOnly ? 0 : waterSafe ? s.strength * 0.3 : s.strength;
-      const sees = frozen && s.dist > FREEZE_SEEN ? 0 : a.sees;
+      const waiting = frozen && (settling || quiet || (warned && (hidden || s.dist > FREEZE_SEEN)));
+      const sees = waiting ? 0 : a.sees;
+      // Stillness alone does not answer a hound that still sees an upright visitor close by, nor
+      // one that growls again at a visitor who already stood still through a growl (round 24: four
+      // growls in 40 s a few metres off the beat). Then the chip asks for the crouch.
+      this.standingInSight ||= !hidden && !p.lanternLit && a.sees > 0 && (s.dist <= FREEZE_SEEN || this.uprightStill);
       const hearR = hr * (pik ? 0.7 : 1);
-      const heard = s.dist < hearR && !waterSafe;
+      const heard = !waiting && s.dist < hearR && !waterSafe;
       const loud = heard ? 1 - s.dist / hearR : 0;
       const g = this.tune.gain * (st === 'chasing' || st === 'searching' ? 2 : 1) * damp;
       let aw = a.awareness;
@@ -926,7 +960,7 @@ export class PackSim {
         const e = s.dist * 0.12;
         this.lastNoise = { x: p.x + this.rng.range(-e, e), z: p.z + this.rng.range(-e, e) };
       }
-      if (sees <= 0 && !heard) aw -= dt * (this.warningWindow ? 1 : st === 'calm' ? 0.05 : 0.03);
+      if (sees <= 0 && !heard) aw -= dt * (waiting || this.warningWindow ? 1 : st === 'calm' ? 0.05 : 0.03);
       if (waterSafe) aw = Math.min(aw, 0.6);
       a.awareness = Math.max(0, Math.min(1, aw));
       if (sees > 0 || heard) any = true;
@@ -1113,6 +1147,16 @@ export class PackSim {
       const toA = Math.hypot(b.a.x - a.x, b.a.z - a.z);
       const toB = Math.hypot(b.b.x - a.x, b.b.z - a.z);
       a.target = toA > toB ? { ...b.a } : { ...b.b };
+    }
+    const dx = p.x - a.x;
+    const dz = p.z - a.z;
+    const approaching = dx * (a.target.x - a.x) + dz * (a.target.z - a.z) > 0;
+    if (!p.lanternLit && p.stance !== 'stand' && p.speed < FREEZE_SPEED && approaching &&
+        Math.hypot(dx, dz) <= FREEZE_SEEN + speed * dt && this.clearPath(a, p)) {
+      if (this.calmT <= 0 && this.settleT <= 0 && !this.quietSpot) this.patrolGrowl(a, p, 'nose');
+      else a.target = Math.hypot(b.a.x - p.x, b.a.z - p.z) > Math.hypot(b.b.x - p.x, b.b.z - p.z) ? { ...b.a } : { ...b.b };
+      a.speed = 0;
+      return;
     }
     if (this.moveToward(a, a.target.x, a.target.z, speed * (b.speed ?? 1), dt, 1.5, 0.8)) {
       const atA = Math.hypot(b.a.x - a.target.x, b.a.z - a.target.z) < 0.5;

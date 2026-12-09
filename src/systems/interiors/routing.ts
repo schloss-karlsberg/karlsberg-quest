@@ -31,7 +31,7 @@ function graphOf(plan: Plan): RoomGraph {
   return graph;
 }
 
-function searchRooms(query: PlanQuery, adjacent: Door[][], start: number) {
+function searchRooms(query: PlanQuery, adjacent: Door[][], start: number, avoid?: ReadonlySet<number>) {
   const { rooms } = query.plan;
   const prev = new Map<number, { door: number; room: number }>();
   const hops = new Map<number, number>([[start, 0]]);
@@ -39,7 +39,7 @@ function searchRooms(query: PlanQuery, adjacent: Door[][], start: number) {
   for (const room of queue) {
     for (const door of adjacent[room]!) {
       const other = door.a === room ? door.b : door.a;
-      if (hops.has(other) || query.blocked.has(door.index) || query.walkingLane(door) === null) continue;
+      if (hops.has(other) || avoid?.has(other) || query.blocked.has(door.index) || query.walkingLane(door) === null) continue;
       const a = rooms[room]!, b = rooms[other]!;
       if (a.storey !== b.storey && !a.stair && !b.stair) continue;
       hops.set(other, hops.get(room)! + 1);
@@ -73,7 +73,7 @@ export function findRoomIndex(plan: Plan, id: string): number {
 }
 
 export function nextRoomRoute(query: PlanQuery, x: number, z: number, fx: number, fz: number, fy: number,
-  room?: string | null, traversal?: DoorTraversal, approach?: number): RoomRoute | null {
+  room?: string | null, traversal?: DoorTraversal, approach?: number, avoid?: ReadonlySet<number>): RoomRoute | null {
   const { plan } = query;
   // Use the authored room, or the lowest overlapping storey. A null room forces an outdoor goal.
   let goal = room ? findRoomIndex(plan, room) : -1;
@@ -149,7 +149,7 @@ export function nextRoomRoute(query: PlanQuery, x: number, z: number, fx: number
   } else if (indoor) {
     doorIndex = toGoal!.prev.get(from)!.door;
   } else {
-    const { prev, hops } = searchRooms(query, adjacent, from);
+    const { prev, hops } = searchRooms(query, adjacent, from, avoid);
     const destination = entry ? outside(entry) : { x, z };
     const exit = choose(entrances, (d) => {
       if (!hops.has(d.a)) return Infinity;

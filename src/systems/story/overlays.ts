@@ -266,7 +266,7 @@ export class StoryOverlays {
    * it moves but the bar; the last quarter is told by a hatched bar and a bold label, not by
    * colour alone.
    */
-  gauge(id: string, label: string, value: number | null, left?: number): void {
+  gauge(id: string, label: string, value: number | null, left?: number | null): void {
     let g = this.gauges.get(id);
     if (value === null) {
       if (g) {
@@ -306,11 +306,12 @@ export class StoryOverlays {
       return;
     }
     // written only when it changes: the bar in whole per cent, the number in whole seconds
-    const shown = `${Math.round((1 - v) * 100)}|${label} · ${Math.ceil(left)}`;
+    const copy = left === null ? label : `${label} · ${Math.ceil(left)}`;
+    const shown = `${Math.round((1 - v) * 100)}|${copy}`;
     if (shown === g.shown) return;
     g.shown = shown;
     g.fill.style.width = `${Math.round((1 - v) * 100)}%`;
-    if (g.text) g.text.textContent = `${label} · ${Math.ceil(left)}`;
+    if (g.text) g.text.textContent = copy;
     if (v > 0.75) g.el.dataset.warn = '';
     else delete g.el.dataset.warn;
   }

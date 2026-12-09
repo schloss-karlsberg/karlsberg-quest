@@ -119,6 +119,20 @@ it('keeps a talk prompt above a hint posted while the player is near a quest giv
   expect(hud.promptOwner()).toBe('story');
 });
 
+it('lets a side quest’s talk and examine prompts show over the chapter-end return warning', () => {
+  // The warning stays up for the whole last beat (story `return-deadline`); finishing the side
+  // quest it warns about needs Soll's or the clue's own prompt on screen and on the touch button.
+  const hud = new Hud();
+  hud.prompt('Q', 'Halten: zurück zur Quelle. 1 offene Aufgabe verfällt.', 'return-deadline');
+  hud.prompt('E', 'Mit Soll sprechen', 'npc');
+  expect(hud.promptOwner()).toBe('npc');
+  hud.prompt(null, undefined, 'npc');
+  hud.prompt('E', 'Untersuchen', 'chronik');
+  expect(hud.promptOwner()).toBe('chronik');
+  hud.prompt(null, undefined, 'chronik');
+  expect(hud.promptOwner()).toBe('return-deadline');
+});
+
 it.each(['Q', 'Epoche'])('keeps the %s return prompt visible over a nearby talk offer', (key) => {
   const hud = new Hud();
   hud.prompt(key, 'Zurück in die Vergangenheit', 'shift-anchor', { objective: true });

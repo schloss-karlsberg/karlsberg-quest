@@ -621,3 +621,10 @@ wind-up, waits 0.35 s after recovery starts and sprints back into Wuchthieb
 range. It landed in 2 of 121 windows before the change and 100 of 119 after
 it, across the three regular marker-route fights. After the falling-stone correction the
 same bot landed in 88 of 101 windows.
+
+### Round 24 Steinbrecher opening
+
+The hesitant marker follower won all ten first attempts. Median damage taken
+by phase was 20, 36 and 50 HP. The first phase opens with a readable wind-up,
+and the first Quaderwurf now names the bound dodge control. Damage, timing
+and the Steinfresser profiles retain their previous values.

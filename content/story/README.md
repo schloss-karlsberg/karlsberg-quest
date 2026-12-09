@@ -349,6 +349,13 @@ If a payout waits for its own hand-in words while earlier radio lines are held, 
 can play. Urgent lines (`now`, such as a fight's dodge lesson) keep their exemption: they
 neither wait behind a held line of the same speaker nor lose their interruption.
 
+A line put aside for a payout restarts from its beginning, recording included, when less than
+two thirds of it had been heard. A line heard further is not played again: an optional one ends,
+and one the story needs (plot, awaited, a turn-in) comes back after the payout as its whole text,
+silent, for its reading time. The same speaker's same words are not shown twice within 30 game
+seconds (three minutes for low-priority remarks) unless the line is marked `repeat`, such as the
+Enge rule after a catch or the Festsaal explanation.
+
 The radio trims optional history and ambient remarks first once more than two lines are waiting
 or an optional line has waited ten game seconds. Optional means a bark, a walk remark, a
 memory aside, a quest's history line or an unnamed low hint; a quest giver's turn-in line and
