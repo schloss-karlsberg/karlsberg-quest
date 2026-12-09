@@ -126,6 +126,9 @@ it('offers no prompt at a pickup the full bag cannot take and says why once (rou
   const line = vi.spyOn(ProgressionHud.prototype, 'line');
   const { ctx, events, frame, hooks } = setup();
   hooks.grant('item.balsam', 9);
+  // a while into the session, away from the pickup (refusals are spaced 1.5 s apart)
+  Object.assign(ctx.player.position, { x: 50, z: 0 });
+  progression.update(2);
   events.emit('loot:place', { id: 'test.balsam', item: 'item.balsam', count: 1, era: 'today', x: 0, z: 0 });
   // within reach of E but not on it: no prompt, one feed line
   Object.assign(ctx.player.position, { x: 2, z: 0 });

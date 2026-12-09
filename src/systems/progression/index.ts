@@ -110,7 +110,7 @@ class Progression {
   private atHome = false;
   private promptFor: string | null = null;
   private promptText = '';
-  private lastRefuse = -Infinity;
+  private lastRefuse = 0;
   /** Items whose full stack was explained at a pickup this session (no prompt shows for them). */
   private readonly fullNoted = new Set<string>();
   private time = 0;
