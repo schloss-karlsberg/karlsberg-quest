@@ -389,6 +389,15 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('pause-menu')).toBeHidden();
 
+  // The next authored reward fits and has one gains row.
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.events.emit('quest:command', { op: 'complete', id: 'q.test.irrlichter' });
+  });
+  await stepToCard(page, '[data-testid="quest-reward"]:not(.kq-notice-out)', 'present');
+  await drawOnce(page);
+  await expect(reward.locator('.kqq-r-gains')).toHaveText(['Lampenöl']);
+
   // no Chronik board, no noun quiz, anywhere on the way
   expect(await page.evaluate(() => (window as unknown as { board: boolean }).board)).toBe(false);
   expect(await events(page, 'chronik:batch')).toEqual([]);

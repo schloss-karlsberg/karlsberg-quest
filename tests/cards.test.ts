@@ -38,13 +38,32 @@ describe('CardDirector', () => {
     let waiting = true;
     d.rewardWaiting = () => waiting;
     // the turn-in levels the player up: both cards ask on the first update after the conversation
-    expect(d.claim('level')).toBe(false);
+    expect(d.claim('level', undefined, true)).toBe(false);
     expect(d.claim('reward')).toBe(true);
     waiting = false;
     expect(d.showing).toBe('reward');
     d.release('reward');
     d.tick(CARD_GAP);
-    expect(d.claim('level')).toBe(true);
+    expect(d.claim('level', undefined, true)).toBe(true);
+  });
+
+  it('lets an overdue level follow the first of several ready payouts', () => {
+    const { d } = rig();
+    d.rewardWaiting = () => true;
+    expect(d.claim('level', undefined, true)).toBe(false);
+    expect(d.claim('reward')).toBe(true);
+    d.release('reward');
+    d.tick(CARD_GAP);
+    expect(d.claim('reward')).toBe(false);
+    expect(d.claim('level', undefined, true)).toBe(true);
+  });
+
+  it('can show an overdue level while an echo keeps a queued payout off screen', () => {
+    const { d } = rig();
+    d.rewardWaiting = () => true;
+    d.hold('echo', true);
+    expect(d.claim('reward')).toBe(false);
+    expect(d.claim('level', undefined, true)).toBe(true);
   });
 
   it('gives an authored pickup receipt its full turn before a new payout', () => {

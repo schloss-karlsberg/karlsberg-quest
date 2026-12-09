@@ -519,7 +519,7 @@
             "brecher"
           ],
           "where": {
-            "x": 1240,
+            "x": 1242,
             "z": -1193,
             "r": 20,
             "era": "1796"
@@ -535,8 +535,8 @@
           ],
           "place": [
             {
-              "x": 1236,
-              "z": -1186,
+              "x": 1235.6,
+              "z": -1185.1,
               "era": "1796"
             }
           ]
@@ -815,7 +815,7 @@
           "text_de": "Die Gruslinge im Schutt des Ehrenhofs vertreiben",
           "count": 8,
           "where": {
-            "x": 1240,
+            "x": 1242,
             "z": -1105,
             "r": 12,
             "era": "1796"
@@ -823,7 +823,7 @@
           "spawn": [
             {
               "kind": "grusling",
-              "x": 1240,
+              "x": 1242,
               "z": -1105,
               "era": "1796",
               "count": 8,

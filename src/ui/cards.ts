@@ -116,6 +116,8 @@ export class CardDirector {
   /** When (clock) the level card last asked for the slot without having it (−1: never). */
   private levelAskedAt = -1;
   private overdueLevelAt = -1;
+  /** An overdue level may take the next free slot once a payout has had its turn. */
+  private payoutServedLevel = false;
 
   private get overdueLevelWaiting(): boolean {
     return this.overdueLevelAt >= 0 && this.clock - this.overdueLevelAt <= PRIORITY_ASK_S;
@@ -359,6 +361,7 @@ export class CardDirector {
     if (priority) this.requestedCards.add(token);
     if (token === 'level' && this.owner !== 'level') {
       this.levelAskedAt = this.clock;
+      if (this.owner === 'reward') this.payoutServedLevel = true;
       if (levelOverdue) this.overdueLevelAt = this.clock;
     }
     if (this.owner === token) {
@@ -369,7 +372,8 @@ export class CardDirector {
     // A waiting level card goes before a skill unlock and takes it along (one card, level first):
     // whichever asked first after a fight's hold used to win (round twenty, R20-3).
     const levelFirst = (token === 'skill' && this.levelAskedAt >= 0 && this.clock - this.levelAskedAt <= PRIORITY_ASK_S) ||
-      ((token === 'reward' || token === 'quest-banner') && !this.climax && this.overdueLevelWaiting);
+      (!this.climax && this.overdueLevelWaiting && (token === 'quest-banner' ||
+        (token === 'reward' && this.payoutServedLevel)));
     const reward = token === 'reward';
     // Give a pickup or inspection its immediate receipt before starting a new payout.
     const acknowledgementFirst = reward && (this.toastVisible && acknowledgement(this.toast) ||
@@ -377,7 +381,7 @@ export class CardDirector {
     // A queued page that cannot open during ordinary combat leaves the payout lane free.
     const pageFirst = (!reward || !this.busy) && this.nextModal();
     const levelFirstWindow = token === 'level' && levelOverdue;
-    const rewardFirst = token === 'level' && !levelFirstWindow && !!this.rewardWaiting?.();
+    const rewardFirst = token === 'level' && !this.payoutServedLevel && !this.rewardScreenHeld && !!this.rewardWaiting?.();
     const held = reward ? this.rewardScreenHeld : levelFirstWindow ? this.levelScreenHeld : this.keptBack;
     if (this.gap > 0 || held || pageFirst || levelFirst || rewardFirst || acknowledgementFirst) {
       if (priority) this.askedAt = this.clock;
@@ -397,7 +401,11 @@ export class CardDirector {
     if (priority) this.askedAt = -1;
     if (replacesToast || (reward && this.toast)) this.holdToastView(true);
     this.owner = token;
-    if (token === 'level') this.overdueLevelAt = -1;
+    if (token === 'reward' && this.requestedCards.has('level')) this.payoutServedLevel = true;
+    if (token === 'level') {
+      this.overdueLevelAt = -1;
+      this.payoutServedLevel = false;
+    }
     this.dismissOwner = dismiss ?? null;
     return true;
   }
@@ -535,6 +543,10 @@ export class CardDirector {
   /** The card is gone: the slot frees after a short gap. */
   release(token: string): void {
     this.requestedCards.delete(token);
+    if (token === 'level') {
+      this.overdueLevelAt = -1;
+      this.payoutServedLevel = false;
+    }
     if (this.modalOwner !== null && this.modalOwner === token) {
       this.modalOwner = null;
       this.modalHandle = null;
@@ -644,6 +656,9 @@ export class CardDirector {
     this.dialogueWait = 0;
     this.dialogueYielded = false;
     this.requestedCards.clear();
+    this.levelAskedAt = -1;
+    this.overdueLevelAt = -1;
+    this.payoutServedLevel = false;
     this.askedAt = -1;
     this.toastVisible = false;
   }

@@ -111,6 +111,11 @@ it('audits authored campaign placements against the shipped rooms and footprint 
         points.push({ ...point, id: `${story.chapter}.${action.npc}`, type: 'giver' });
       } else if (action.do === 'objective') {
         points.push({ ...point, id: String(action.id), type: 'lead', text: String(action.text) });
+        if (Array.isArray(action.via)) {
+          for (const [index, via] of (action.via as Point[]).entries()) {
+            points.push({ ...via, era: via.era ?? point.era, id: `${action.id}.via[${index}]`, type: 'lead' });
+          }
+        }
       } else if (action.do === 'loot' || action.do === 'enemy') {
         points.push({ ...point, id: String(action.id ?? action.item ?? action.kind), type: action.do === 'loot' ? 'pickup' : 'spawn' });
       }
@@ -167,18 +172,16 @@ it('audits authored campaign placements against the shipped rooms and footprint 
   // Follow-up approaches needing a hand check are kept with their coordinates in TASK-245.
   // Limit this list to existing findings so a newly misplaced objective still fails the audit.
   const followUp = [
-    '1789 clue q.k1.karlslust.rund (1935, 87): footprint without a room',
-    '1789 lead k1.zaehlen (1918, 72): footprint without a room',
+    // TASK-245: these two landscape views describe the island and can trigger on approach.
+    '1789 clue echo.k1.mannlich_menagerie (1935, 87): footprint without a room',
+    // TASK-245: the spawning action uses a 9 m player-relative approach to the island anchor.
     '1789 spawn mahnbrief (1935, 87): footprint without a room',
-    // The Baumagazin location entry is also granted on reaching the yard's 30 m approach.
-    '1796 clue clue.k4.baumagazin (503, -836): footprint without a room',
+    // TASK-245: the pact and stone sit on scenery. Check their viewing sides on the live models.
+
     '1796 clue q.k4.baumagazin.pacht (495, -845): overlaps a solid',
     '1796 clue q.k4.baumagazin.stein (496.5, -822): overlaps a solid',
     '1796 lead q.k4.baumagazin.pacht (495, -845): overlaps a solid',
     '1796 lead q.k4.baumagazin.stein (496.5, -822): overlaps a solid',
-    '1796 lead q.k4.zeichen.krumen (1240, -1105): overlaps a solid',
-    '1796 pickup q.k4.steinplatz.seite (1236, -1186): overlaps a solid',
-    '1796 spawn q.k4.zeichen.krumen (1240, -1105): overlaps a solid',
   ];
   expect([...findings].filter((finding) => !followUp.includes(finding)).sort()).toEqual([]);
 });
@@ -203,4 +206,15 @@ it('approaches the vestibule opening from its outside face even when standing be
     }
   }
   expect(wrongFace).toEqual([]);
+});
+
+it('takes the west-bank approach to the Rund count without crossing the moat', () => {
+  const world = grounds('1789', true);
+  const beat = k1Story.beats.find(({ id }) => id === 'k1_9')! as Beat;
+  const marker = authoredMarker(beat, 'k1.zaehlen', 'k1');
+  const clue = clues.get('clue.k1.amphitheater')!.where;
+  expect(marker).toMatchObject({ x: clue.x, z: clue.z });
+  const result = follow(world, { x: 1878, z: 87 }, { ...marker, room: null, r: 2.5 });
+  expect(result.reached && result.valid, result.trace).toBe(true);
+  expect(world.water.depthInside(marker.x, marker.z)).toBeLessThanOrEqual(0);
 });

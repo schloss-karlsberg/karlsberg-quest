@@ -1456,7 +1456,10 @@ it('announces every level earned along the uninterrupted marked campaign', { tim
     }
   });
   const shown = game.levels.map(({ level, seconds, held }) => ({ level: Number(level.match(/\d+/)?.[0]), seconds, held }));
-  expect(earned.length).toBeGreaterThan(7);
+  const progress = game.state.state.systems.progression!;
+  expect(progress.level).toBe(11);
+  expect(earned.map(({ level }) => level)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  console.info(`Marked campaign finished with ${progress.xp} EP at level ${progress.level}`);
   expect(shown.map(({ level }) => level), JSON.stringify({ earned, shown })).toEqual(earned.map(({ level }) => level));
   for (const [index, grant] of earned.entries()) {
     const announcement = shown[index]!;
@@ -1479,10 +1482,11 @@ it('measures dialogue lag on an uninterrupted marker walk through the tour and D
     ['imhoff.t.foto', 20],
     // The Quader now precedes Soll. These lines arrive in a different speech window;
     // keep the measured waits bounded while the dialogue-timing package revisits them.
-    ['laub.k1.schuldbuch', 15],
     ['soll.k1.06', 13],
   ]);
-  console.info('Longest radio waits (game seconds)', started.slice(0, 10));
+  const schuldbuch = started.find(({ id }) => id === 'laub.k1.schuldbuch');
+  console.info('Longest radio waits (game seconds)', started.slice(0, 10), { schuldbuch });
+  expect(schuldbuch?.lag).toBeLessThanOrEqual(6.25);
   expect(started.map(({ id }) => id)).not.toContain('laub.k1.umgang');
   expect(started.filter(({ optional, lag, id }) => lag > (optional ? 6 : requiredLagLimit.get(id) ?? 12))).toEqual([]);
   const flashes = lines.flatMap(({ id, views }) => views.filter(({ start, end, action }) =>

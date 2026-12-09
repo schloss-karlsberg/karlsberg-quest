@@ -143,7 +143,7 @@ const clues = [
   }),
   // counted on a walk around the Rund (story k1_9): Laub keeps the tally, so it is his line
   clue('clue.k1.amphitheater', {
-    title: 'Die Häuschen im Rund', kind: 'dialogue', at: AMPH, r: 42, era: E, anchor: 'KL-B40', chapter: ch, fiction: false,
+    title: 'Die Häuschen im Rund', kind: 'dialogue', at: [1899, 87], r: 6, era: E, anchor: 'KL-B40', chapter: ch, fiction: false,
     text: 'Häuschen zählen: Neunzehn kleine Häuser mit Schieferdach im Kreis um einen Wassergraben, in der Mitte eine Insel mit Pavillon. (19 Häuser nach Saarpfalz-Touristik; Form nach Katalog KL-B40, Hypothese.)',
     nouns: ['n.neunzehn', 'n.amphitheater'],
   }),

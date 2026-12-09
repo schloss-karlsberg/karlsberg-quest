@@ -684,9 +684,9 @@
       "kind": "dialogue",
       "text_de": "Häuschen zählen: Neunzehn kleine Häuser mit Schieferdach im Kreis um einen Wassergraben, in der Mitte eine Insel mit Pavillon. (19 Häuser nach Saarpfalz-Touristik; Form nach Katalog KL-B40, Hypothese.)",
       "where": {
-        "x": 1935,
+        "x": 1899,
         "z": 87,
-        "radius": 42,
+        "radius": 6,
         "era": "1789",
         "anchor": "KL-B40"
       },

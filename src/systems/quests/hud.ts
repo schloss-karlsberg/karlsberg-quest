@@ -197,6 +197,11 @@ export class RewardNotice {
     return this.waiting.length;
   }
 
+  get ready(): boolean {
+    const next = this.waiting[0];
+    return !!next && next.ready?.() !== false;
+  }
+
   push(view: RewardView): void {
     this.waiting.push(view);
   }
@@ -220,8 +225,7 @@ export class RewardNotice {
   /** Count only visible game time. */
   tick(dt: number): void {
     if (!this.el) {
-      const next = this.waiting[0];
-      if (dt > 0 && next && next.ready?.() !== false && this.cards.claim('reward', this.close)) this.show(this.waiting.shift()!);
+      if (dt > 0 && this.ready && this.cards.claim('reward', this.close)) this.show(this.waiting.shift()!);
       return;
     }
     const held = this.cards.held;

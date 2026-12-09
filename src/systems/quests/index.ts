@@ -276,7 +276,7 @@ class QuestRuntime {
     this.reward = new RewardNotice(ctx.ui.hud.noticeDock, ctx.ui.cards);
     ctx.questReturnDeadline = (chapter) => this.book.activePastSideQuests(chapter);
     ctx.questRewardPending = () => this.reward.open || this.reward.pending > 0;
-    if (ctx.ui.cards) ctx.ui.cards.rewardWaiting = () => this.reward.pending > 0;
+    if (ctx.ui.cards) ctx.ui.cards.rewardWaiting = () => this.reward.ready;
     this.beacons = new Beacons((x, z) => ctx.world.heightAt(x, z));
     ctx.scene.add(this.beacons.group);
     // 'world:quiet' (the party): the objective beacons hide, the tracker and compass stay

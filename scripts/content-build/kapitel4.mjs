@@ -57,7 +57,7 @@ const clues = [
     flags: ['flag.stein_3'], req: { clues: ['clue.k4.hohenburg'] },
   }),
   clue('clue.k4.baumagazin', {
-    title: 'Das Baumagazin', kind: 'dialogue', at: BAU, r: 25, era: E, anchor: 'KB-B29', chapter: ch, fiction: false,
+    title: 'Das Baumagazin', kind: 'dialogue', at: [502.6, -835.1], r: 25, era: E, anchor: 'KB-B29', chapter: ch, fiction: false,
     text: 'Im Hof stehen eine Waage und Holzstapel neben aufgehäuften Steinen. Heute heißt das Gebäude Karlsberger Hof. Es liegt auf Privatgrund und ist von der Straße aus zu sehen.',
     nouns: ['n.baumagazin', 'n.eiskeller'], facts: ['cx.32'],
   }),
