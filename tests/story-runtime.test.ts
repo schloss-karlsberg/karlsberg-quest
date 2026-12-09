@@ -1978,7 +1978,7 @@ it.each([false, true])('prompts a prone player to stand before talking to the Pi
   game.player.setStance('prone');
   game.events.emit('hunt:finale', { outcome: 'faded' });
   game.tick();
-  expect(game.prompt).toHaveBeenCalledWith(touch ? 'Hinlegen' : 'X', touch ? 'Zum Aufstehen Hinlegen antippen.' : 'Aufstehen', 'finale-stand', { objective: true });
+  expect(game.prompt).toHaveBeenCalledWith(touch ? 'Hinlegen' : 'X', touch ? 'Zum Aufstehen den Knopf Hinlegen noch einmal antippen.' : 'Aufstehen', 'finale-stand', { objective: true });
   game.player.setStance('stand');
   game.tick();
   expect(game.prompt).toHaveBeenLastCalledWith(null, undefined, 'finale-stand');

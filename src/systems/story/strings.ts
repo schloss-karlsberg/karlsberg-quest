@@ -3,7 +3,7 @@ import { DEFAULT_VISITOR_NAME } from './engine';
 
 addStrings('de', {
   'story.finale.stand': 'Aufstehen',
-  'story.finale.stand.touch': 'Zum Aufstehen {key} antippen.',
+  'story.finale.stand.touch': 'Zum Aufstehen den Knopf {key} noch einmal antippen.',
   'story.festsaal.wait': 'Hanne wartet',
   'story.return.hold': 'Halten: zurück zur Quelle.',
   'story.return.confirm': 'Erneut halten: Rückkehr bestätigen.',
