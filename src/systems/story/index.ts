@@ -222,7 +222,7 @@ function pageDocument(): Document | null {
 
 const FESTSAAL_ROOM = 'B01.2.og-festsaal';
 const FESTSAAL_METER = 'k3.wahl';
-const FESTSAAL_EXPLANATION = new Set(['hanne.k3.05', 'laub.k3.festsaal_wahl']);
+const FESTSAAL_EXPLANATION = new Set(['laub.k3.festsaal', 'hanne.k3.05', 'laub.k3.festsaal_wahl']);
 const FROST_CATCH_LINE = 'laub.k2.patrouille-gestellt';
 const CAUGHT_KEY: Record<ThreatKind, string> = { pack: 'story.caught.pack', fire: 'story.caught.fire', oblivion: 'story.caught.oblivion', combat: 'story.caught.combat' };
 /** Wrapped meter → the threat it starts (oil drives hunt's lantern via lantern:request). */
@@ -324,7 +324,9 @@ class StoryRuntime {
   /** An fx transition is running (between shift:begin and shift:done). */
   private shifting = false;
   /** A Chronik echo is playing (between echo:start and echo:end). */
-  private echoHold = false;
+  private echoId: string | null = null;
+  private get echoHold(): boolean { return this.echoId !== null; }
+  private hornSignal: GameEvents['hunt:horn']['signal'] | null = null;
   /** The card slot's echo hold: released at the credit, even while early-credited captions play on. */
   private echoCards = false;
   private caughtBusy = false;
@@ -671,23 +673,33 @@ class StoryRuntime {
     });
     // while the Chronik plays an echo (ghosts + its own subtitles) the presenter waits out of sight
     // (the card hold follows at once: the memory's own page is queued on echo:end and opens then)
-    ctx.events.on('echo:start', () => {
-      this.echoHold = true;
+    ctx.events.on('echo:start', ({ id }) => {
+      this.echoId = id;
+      this.presenter.setPaused(true);
       this.echoCards = true;
       ctx.ui.cards.hold('echo', true);
     });
     // A memory credited early keeps its captions up within earshot: no story line speaks over
     // them until echo:over. Its receipt and payout may show at the credit (a receipt held for the
     // rest of a 45 s memory would age out unseen).
-    ctx.events.on('echo:end', ({ continues }) => {
+    ctx.events.on('echo:end', ({ id, continues }) => {
+      if (id !== this.echoId) return;
       this.echoCards = false;
       ctx.ui.cards.hold('echo', false);
       this.presenter.expire();
-      if (!continues) this.echoHold = false;
+      if (!continues) this.echoId = null;
     });
-    ctx.events.on('echo:over', () => {
+    ctx.events.on('echo:over', ({ id }) => {
+      if (id !== this.echoId) return;
       this.presenter.expire();
-      this.echoHold = false;
+      this.echoId = null;
+    });
+    ctx.events.on('hunt:horn', ({ signal }) => {
+      this.hornSignal = signal;
+      this.presenter.expire((line) => {
+        const trigger = line.id ? ctx.content.dialogue.get(line.id)?.trigger : undefined;
+        return trigger?.event === 'hunt:horn' && trigger.signal !== signal;
+      });
     });
     // readings: mirror the Chronik's reading flag into the entry's story flag (CaseEntry.flag)
     ctx.events.on('chronik:fill', ({ caseId, entryId }) => this.mirrorReading(caseId, entryId));
@@ -1793,7 +1805,7 @@ class StoryRuntime {
     const bark = p.id !== undefined && isBarkLine(p.id);
     const ambient = low || (p.priority === 'low' && p.speaker === 'laub');
     if ((ambient && this.ctx.canBark?.(p.speaker, walking) === false) || (bark && !walking && this.holdsBarks())) return;
-    const expired = p.id === 'laub.return.deadline' ? () => this.returnDeadline().length === 0 : this.expiry(p, line?.trigger?.event);
+    const expired = p.id === 'laub.return.deadline' ? () => this.returnDeadline().length === 0 : this.expiry(p, line?.trigger);
     const pos = this.ctx.player.position;
     const where = stones || walking ? null : sc?.where ?? (low ? { x: pos.x, z: pos.z, r: 0 } : null);
     const walkBeat = this.slice.beat;
@@ -1853,18 +1865,19 @@ class StoryRuntime {
    * (playtest round 4: „Das Öl wird knapp …“ and „Das Horn …“ while walking home through 2025).
    * Oil warnings also lapse once the gauge has moved on (the half-warning played at 13 %).
    */
-  private expiry(p: GameEvents['dialogue:say'], trigger?: string): (() => boolean) | undefined {
+  private expiry(p: GameEvents['dialogue:say'], trigger?: { event: string; signal?: unknown }): (() => boolean) | undefined {
     const until = p.until ? this.latch(p.until as Condition) : null;
     const visit = this.scope?.eraVisit;
     const era = this.ctx.era.current;
-    const bound = era !== 'today' && (ERA_BOUND_IDS.has(p.id ?? '') || /^(lantern:|hunt:|threat:)/.test(trigger ?? '') || /^laub\.(story\.oil|bark\.lantern|bark\.hounds)/.test(p.id ?? ''));
+    const bound = era !== 'today' && (ERA_BOUND_IDS.has(p.id ?? '') || /^(lantern:|hunt:|threat:)/.test(trigger?.event ?? '') || /^laub\.(story\.oil|bark\.lantern|bark\.hounds)/.test(p.id ?? ''));
+    const hornSignal = trigger?.event === 'hunt:horn' ? trigger.signal : undefined;
     const bossLesson = p.id?.startsWith('laub.combat.bossOpening.');
     const oil = this.slice.meters['oil'];
     const oilAt = /oil|lantern/.test(p.id ?? '') && oil ? oil.value : null;
     const oilWarning = /^laub\.story\.oil\./.test(p.id ?? '');
-    if (!until && !bound && !bossLesson && visit === undefined) return undefined;
+    if (!until && !bound && !bossLesson && hornSignal === undefined && visit === undefined) return undefined;
     return () => (until?.() ?? false) || (visit !== undefined && this.eraVisit !== visit) ||
-      (bound && this.ctx.era.current !== era) || (bossLesson === true && !this.ctx.combatBossActive?.()) || (oilWarning && !!this.ctx.combatBossActive?.()) || (oilAt !== null && !!oil && Math.abs(oil.value - oilAt) > 0.12);
+      (hornSignal !== undefined && hornSignal !== this.hornSignal) || (bound && this.ctx.era.current !== era) || (bossLesson === true && !this.ctx.combatBossActive?.()) || (oilWarning && !!this.ctx.combatBossActive?.()) || (oilAt !== null && !!oil && Math.abs(oil.value - oilAt) > 0.12);
   }
 
   /** Once a line's `until` held it stays expired (scan 1 pressed and released again). */

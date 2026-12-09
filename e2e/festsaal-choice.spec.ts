@@ -129,7 +129,7 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   await stand(page, door.x + door.nx * 0.5, door.z + door.nz * 0.5, door.nx, door.nz);
   await page.evaluate(() => {
     const k = window.kq as Any;
-    for (let i = 0; i < 40 && !k.interiors.festsaal().active; i++) k.step(15);
+    for (let i = 0; i < 160 && !k.interiors.festsaal().active; i++) k.step(15);
   });
   let r = await room(page);
   expect(r.beat).toBe('k3_4');
@@ -195,7 +195,7 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     for (let i = 0; i < 90 && !k.story.meters()['k3.wahl']; i++) k.step(30);
     return k.story.shown() as string[];
   });
-  expect.soft(said).toEqual(expect.arrayContaining(['hanne.k3.05', 'laub.k3.festsaal_wahl']));
+  expect.soft(said).toEqual(expect.arrayContaining(['laub.k3.festsaal', 'hanne.k3.05', 'laub.k3.festsaal_wahl']));
   r = await room(page);
   expect.soft(r.gauge).toBe(true);
   expect.soft(r.beat).toBe('k3_4');

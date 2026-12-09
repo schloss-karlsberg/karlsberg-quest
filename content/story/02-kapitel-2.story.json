@@ -1160,8 +1160,7 @@
             { "do": "objective", "id": "k2.heim", "text": "Q halten: zurück zur Quelle", "x": 819, "z": -875 },
             { "do": "say", "line": "laub.k2.damm.weg", "delay": 1.5 },
             { "do": "say", "line": "laub.k2.wasser", "delay": 1 },
-            { "do": "say", "line": "laub.k2.kalkoefen", "delay": 1 },
-            { "do": "say", "line": "laub.k2.sicher", "delay": 1 }
+            { "do": "say", "line": "laub.k2.kalkoefen", "delay": 1 }
           ]
         }
       ],

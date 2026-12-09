@@ -648,7 +648,7 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   setObjectiveStateSource(() => ({ lanternLit: player.stats.lanternLit, stance: player.stance }));
   events.on('player:stance', ({ stance }) => ui.hud.setStance(stance === 'stand' ? '' : t(`stance.${stance}`)));
   events.on('player:fly', ({ flying }) => {
-    ui.toast(t(flying ? 'fly.on' : 'fly.off'));
+    if (ERA_INFO[era.current].spiritView) ui.toast(t(flying ? 'fly.on' : 'fly.off'));
     syncFlyPrompt();
   });
   events.on('player:restored', syncFlyPrompt);

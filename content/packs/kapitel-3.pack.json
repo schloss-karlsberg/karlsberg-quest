@@ -901,17 +901,6 @@
   ],
   "dialogue": [
     {
-      "id": "marlene.k3.morgen",
-      "speaker": "marlene",
-      "text_de": "Du siehst aus, als hättest du ein Feuer gelöscht. Hast du heut Nacht geträumt? Du hast im Schlaf „Obacht“ gesagt.",
-      "trigger": {
-        "event": "story:beat",
-        "chapter": "k3",
-        "beat": "3.0"
-      },
-      "once": true
-    },
-    {
       "id": "marlene.k3.ausstellung",
       "speaker": "marlene",
       "text_de": "2018 war in Saarbrücken eine Ausstellung, „Steinerne Macht“. Da lag vom Karlsberg fast nichts. Ein Türgriff, eine Uhr mit Alabaster, ein Dukat mit dem Schloss drauf, eine Pistole und ein Jagdmesser. Ein ganzes Schloss, und übrig bleibt ein Türgriff.",
@@ -1601,8 +1590,9 @@
       "speaker": "laub",
       "text_de": "Der Festsaal. Hier oben liegt kein Stroh. Hier kommt das Feuer erst an, wenn unten nichts mehr übrig ist.",
       "trigger": {
-        "event": "clue:found",
-        "id": "clue.k3.festsaal"
+        "event": "story:beat",
+        "chapter": "k3",
+        "beat": "3.9"
       },
       "once": true
     },
@@ -1812,7 +1802,7 @@
     {
       "id": "laub.k3.draussen",
       "speaker": "laub",
-      "text_de": "Taghell. Und die Meute ist da, angelockt vom Lärm. Lassen Sie die Laterne aus. Das Licht verrät Sie, und Ihre Schritte tun es auch.",
+      "text_de": "Taghell. Und die Meute ist da, angelockt vom Lärm. Licht und Schritte verraten Sie. Leise weiter.",
       "trigger": {
         "event": "story:beat",
         "chapter": "k3",

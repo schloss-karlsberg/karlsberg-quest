@@ -4771,3 +4771,62 @@ it('puts no radio line aside for a payout the climax hold keeps back (round 22 w
   // outside one the line waits for the payout (#221)
   expect(await heard('k4_14')).toEqual({ climax: false, spoken: false });
 });
+
+it('drops the Zwinger stance instruction when the player already has the right stance and light', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_12' };
+  const game = await boot(initial, { reducedMotion: true });
+  const radio = game.dialogue();
+  game.initQuests();
+  game.player.teleport(1216, -1571);
+  game.start();
+  for (let i = 0; i < 80; i++) game.tick(0.1);
+  game.events.emit('hunt:finale', { outcome: 'gathered' });
+  game.player.stance = 'prone';
+  game.player.stats.lanternLit = true;
+  for (let i = 0; i < 100; i++) game.tick(0.1);
+  expect(radio.shown()).not.toContain('laub.k4.finale_1');
+});
+
+it('gives the February return its own Marlene line and saves the fire remark for after July', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_0' };
+  const game = await boot(initial, { withK3: true, reducedMotion: true });
+  const heard: string[] = [];
+  game.events.on('dialogue:say', ({ text }) => heard.push(text));
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  for (let i = 0; i < 160; i++) game.tick(0.1);
+  expect(heard.join(' ')).not.toContain('ein Feuer gelöscht');
+  game.dialogue().goto('k4', 'k4_0');
+  for (let i = 0; i < 160; i++) game.tick(0.1);
+  expect(heard.join(' ')).toContain('ein Feuer gelöscht');
+});
+
+it('introduces the Festsaal before enabling the three objects', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_4' };
+  const game = await boot(initial, { withK3: true, reducedMotion: true });
+  const radio = game.dialogue();
+  const shownAtCue: string[][] = [];
+  game.events.on('story:cue', ({ id }) => {
+    if (id === 'festsaal:objects') shownAtCue.push([...radio.shown()]);
+  });
+  game.events.emit('game:start', { resumed: true });
+  game.state.mutable.flags['interior.room'] = 'B01.2.og-festsaal';
+  game.events.emit('room:enter', { id: 'KB-B01/B01.2.og-festsaal', building: 'KB-B01', roomId: 'B01.2.og-festsaal', name: 'Festsaal' });
+  for (let i = 0; i < 500 && shownAtCue.length === 0; i++) game.tick(0.1);
+  expect(shownAtCue).toEqual([expect.arrayContaining(['laub.k3.festsaal', 'hanne.k3.05', 'laub.k3.festsaal_wahl'])]);
+});
+
+it('drops an old lost-horn interpretation when the patrol picks up the trail again', async () => {
+  const game = await boot(createInitialState(), { campaign: true, reducedMotion: true });
+  const radio = game.dialogue();
+  game.events.emit('hunt:horn', { signal: 'lost', mode: 'patrol', pursued: true, x: 0, z: 0 });
+  expect(radio.shown()).toContain('laub.horn.lost');
+  game.events.emit('hunt:horn', { signal: 'found', mode: 'patrol', x: 0, z: 0 });
+  expect(radio.state().dialogue?.id).not.toBe('laub.horn.lost');
+  game.tick(1);
+  expect(radio.shown()).toContain('laub.horn.found');
+});

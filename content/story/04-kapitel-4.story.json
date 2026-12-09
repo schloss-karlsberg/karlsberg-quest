@@ -258,6 +258,11 @@
       "do": [{ "do": "quest", "op": "progress", "id": "q.k4.graeben", "objective": "heute" }]
     },
     {
+      "id": "brecher-phase2",
+      "when": { "event": "boss:phase", "match": { "kind": "steinbrecher", "phase": 2 } },
+      "do": [{ "do": "flag", "set": { "k4.brecher.phase2": true } }]
+    },
+    {
       "id": "brecher-steht",
       "when": { "quest": { "id": "q.k4.steinplatz", "objective": "anschlag", "gte": 1 } },
       "do": [
@@ -266,6 +271,7 @@
         {
           "do": "say",
           "id": "laub.k4.x.brecher",
+          "until": { "any": [{ "flag": "k4.brecher.phase2" }, { "quest": { "id": "q.k4.steinplatz", "objective": "brecher" } }] },
           "speaker": "laub",
           "text": "Hinter Ihnen. Der da ist aus der Hofmauer gemacht. Achten Sie auf die Fugen! Wo der Mörtel leuchtet.",
           "delay": 1.5
@@ -293,6 +299,7 @@
       "enter": [
         { "do": "look", "time": "night" },
         { "do": "flag", "set": { "story.laub": true, "story.compass": true } },
+        { "do": "say", "line": "marlene.k3.morgen", "delay": 1.5 },
         { "do": "sound", "sound": "compass", "caption": "[Die Bussole tickt]", "delay": 2 },
         { "do": "cue", "id": "bussole:tick", "data": { "hold": 3 }, "delay": 2 },
         { "do": "quest", "op": "start", "id": "q.k4.zettel", "onResume": true, "delay": 3 }
@@ -340,6 +347,7 @@
             {
               "do": "say",
               "id": "laub.k4.taleingang.date",
+              "until": { "not": { "era": "1796" } },
               "speaker": "laub",
               "text": "Siebzehnhundertsechsundneunzig. Drei Jahre nach dem Feuer. Keiner heizt mehr, und trotzdem riecht es nach Rauch."
             }
@@ -841,7 +849,7 @@
         {
           "id": "gesammelt",
           "when": { "event": "hunt:finale", "match": { "outcome": "gathered" } },
-          "do": [{ "do": "say", "line": "laub.k4.finale_1", "delay": 1.5 }]
+          "do": [{ "do": "say", "line": "laub.k4.finale_1", "delay": 1.5, "until": { "all": [{ "stance": "prone" }, { "lantern": true }] } }]
         },
         {
           "id": "weggerannt",
@@ -872,6 +880,7 @@
             {
               "do": "say",
               "id": "laub.k4.x.licht",
+              "until": { "lantern": true },
               "speaker": "laub",
               "text": "Ihre Laterne ist leer, oder Sie haben sie vergessen. Nehmen Sie mein Licht. Ich habe es 1840 zum Weglaufen benutzt. Jetzt soll es einmal zum Bleiben taugen."
             },

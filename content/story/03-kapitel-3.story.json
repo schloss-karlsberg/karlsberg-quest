@@ -24,7 +24,13 @@
       "when": { "all": [{ "have": { "clue": "clue.k3.fackel" } }, { "room": "KB-B01" }, { "era": "1793-07" }] },
       "do": [{ "do": "grant", "clue": "clue.k3.feuer" }]
     },
-    { "id": "jaguar-gesehen", "when": { "event": "menagerie:seen", "match": { "animal": "jaguar" } }, "do": [{ "do": "say", "line": "laub.k3.jaguar" }] },
+    { "id": "jaguar-gesehen", "when": { "event": "menagerie:seen", "match": { "animal": "jaguar" } }, "do": [{ "do": "say", "line": "laub.k3.jaguar", "until": { "any": [{ "flag": "k3.jaguar.calmed" }, { "quest": { "id": "q.k3.jaguar", "objective": "jaguar" } }] } }]
+    },
+    {
+      "id": "jaguar-beruhigt",
+      "when": { "event": "menagerie:calmed", "match": { "animal": "jaguar" } },
+      "do": [{ "do": "flag", "set": { "k3.jaguar.calmed": true } }]
+    },
     {
       "id": "jaguar-stoss",
       "when": { "event": "menagerie:knockdown", "match": { "animal": "jaguar" } },
@@ -205,11 +211,17 @@
         {
           "do": "say",
           "id": "laub.k3.x.strohmann",
+          "until": { "any": [{ "flag": "k3.strohmann.phase2" }, { "quest": { "id": "q.k3.strohmann", "objective": "strohmann" } }] },
           "speaker": "laub",
           "text": "Da. Hundert Wagen Stroh aus Lothringen, und das hier ist, was zurückschaut. Am Rücken, wo die Garben gebunden sind!",
           "delay": 1
         }
       ]
+    },
+    {
+      "id": "strohmann-phase2",
+      "when": { "event": "boss:phase", "match": { "kind": "strohmann", "phase": 2 } },
+      "do": [{ "do": "flag", "set": { "k3.strohmann.phase2": true } }]
     },
     {
       "id": "strohmann-faellt",
@@ -253,6 +265,7 @@
   ],
   "leave": [
     { "do": "cue", "id": "festsaal:clear" },
+    { "do": "flag", "set": { "k3.jaguar.calmed": null, "k3.strohmann.phase2": null } },
     { "do": "cue", "id": "menagerie:clear", "data": { "id": "k3.jaguar", "keepProgress": true } }
   ],
   "beats": [
@@ -265,7 +278,6 @@
         { "do": "skill", "id": "kartograf", "tier": 3 },
         { "do": "anchor", "to": "1793-07", "x": 1210, "z": -1114, "r": 35 },
         { "do": "quest", "op": "start", "id": "q.k3.nachmittag", "onResume": true, "delay": 1 },
-        { "do": "say", "line": "marlene.k3.morgen", "delay": 1.5, "onResume": true },
         { "do": "grant", "clue": "clue.k3.marlene", "delay": 0.5, "onResume": true },
         { "do": "say", "line": "laub.k3.start", "delay": 1.5, "onResume": true }
       ],
@@ -471,7 +483,7 @@
         },
         {
           "id": "requisiten",
-          "when": { "all": [{ "era": "1793-07" }, { "not": { "flag": "festsaal.took" } }] },
+          "when": { "all": [{ "era": "1793-07" }, { "flag": "festsaal.erklaert" }, { "not": { "flag": "festsaal.took" } }] },
           "repeat": true,
           "do": [{ "do": "cue", "id": "festsaal:objects", "data": { "room": "B01.2.og-festsaal" } }]
         },
@@ -485,11 +497,18 @@
           "do": [
             {
               "do": "say",
-              "line": "hanne.k3.05",
+              "line": "laub.k3.festsaal",
               "interrupt": true,
               "wait": true,
               "repeat": true,
               "until": { "any": [{ "not": { "era": "1793-07" } }, { "flag": "festsaal.took" }] }
+            },
+            {
+              "do": "say",
+              "line": "hanne.k3.05",
+              "wait": true,
+              "repeat": true,
+              "until": { "not": { "era": "1793-07" } }
             },
             {
               "do": "say",

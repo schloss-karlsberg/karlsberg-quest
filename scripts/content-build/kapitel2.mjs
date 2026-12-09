@@ -298,7 +298,6 @@ const dialogue = [
   say('laub.k2.lichter_licht', 'laub', 'Da unten im Nebel, das sind die Wagenlaternen. Denen haben Sie am Tor geleuchtet. Der General sieht Feuer. Jeder sieht, was er sucht.', found('clue.k2.laterne', { flag: 'flag.k2_tor', value: 'leuchten' }), { once: true }),
   say('laub.k2.lichter_dunkel', 'laub', 'Das Licht da unten, das schwankt: Das ist Ihre Laterne. Die von vorhin, aus der Allee. Fragen Sie nicht, wie. Erinnerungen räumen nicht auf.', found('clue.k2.laterne', { flag: 'flag.k2_tor', value: 'dunkel' }), { once: true }),
   say('laub.k2.spur_ende', 'laub', 'Hier hört seine Spur auf. Ab hier hat ihn jemand geführt.', beat('2.4'), { once: true }),
-  say('laub.k2.sicher', 'laub', 'Sie sind drüben. Halten Sie Q, bevor er es sich anders überlegt.', beat('2.10-q'), { once: true }),
   say('hanne.k2.07', 'hanne', 'Gehen Sie. Und stellen Sie sich nicht vor die Wagen. Die halten heute für keinen.', talk('hanne', 'bye')),
   say('jost.k2.07', 'jost', 'Ich muss zum Zwinger. Die Hunde sind unruhig, seit die Wagen stehen.', talk('jost', 'bye')),
 ];
