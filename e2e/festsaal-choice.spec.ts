@@ -313,6 +313,12 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   expect(after.flags).toMatchObject({ 'festsaal.took': 'tuergriff', 'flag.k3_objekt': 'tuergriff', 'choice.k3.objekt': 'tuergriff' });
   expect(after).toMatchObject({ beat: 'k3_5', gauge: false, active: false, charm: 1 });
   await expect(page.getByTestId('gauge-k3.wahl')).toHaveCount(0);
+  // The handle's own words come first, then where it went: step until the receipt is up.
+  for (let i = 0; i < 30; i++) {
+    if ((await page.locator('.kq-toast').allTextContents()).join(' | ').includes('Der Türgriff ·')) break;
+    await page.evaluate(() => (window.kq as Any).step(0.5));
+    await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => ready())));
+  }
   await view(page, info, '4-handle-receipt', async () => {
     await expect.soft(page.locator('.kq-toast')).toContainText(`Der Türgriff · ${after.equipped ? 'angelegt' : 'im Beutel'}`);
   });

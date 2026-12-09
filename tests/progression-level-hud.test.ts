@@ -70,15 +70,20 @@ it('shows only the running total for a single chestnut picked up on the tour', (
   expect(feed).toHaveBeenLastCalledWith('item', '+ Kastanie', expect.anything(), '(2)');
 });
 
-it.each([[false, 'angelegt'], [true, 'im Beutel']])('reports where the real Festsaal charm goes (full slot %s)', (full, location) => {
-  const { events, hooks, toast } = boot();
-  if (full) hooks.grant('item.charm.rechenpfennig');
-  const action = (chapter as StoryFile).beats.find((beat) => beat.id === 'k3_4')?.on
-    ?.find((reaction) => reaction.id === 'took_tuergriff')?.do.find((act) => act.do === 'item');
-  expect(action).toBeDefined();
-  events.emit('item:grant', { item: action!.item, reason: 'story:k3', announce: action!.receipt === true });
-  expect(toast).toHaveBeenLastCalledWith(`Der Türgriff · ${location}`, 4200, undefined, 'receipt');
-});
+it.each(['tuergriff', 'dukat', 'uhr'].flatMap((thing) => [false, true].map((full) => ({ thing, full }))))(
+  'reports where the real Festsaal $thing goes after its own line (full slot $full)', ({ thing, full }) => {
+    const { events, hooks, toast } = boot();
+    if (full) hooks.grant('item.charm.rechenpfennig');
+    const reaction = (chapter as StoryFile).beats.find((beat) => beat.id === 'k3_4')?.on?.find((r) => r.id === `took_${thing}`);
+    const kinds = reaction?.do.map((act) => act.do);
+    // The thing's own words first, then where it went.
+    expect(kinds?.indexOf('toast')).toBeLessThan(kinds?.indexOf('item') ?? -1);
+    const action = reaction?.do.find((act) => act.do === 'item');
+    expect(action?.receipt).toBe(true);
+    events.emit('item:grant', { item: action!.item, reason: 'story:k3', announce: true });
+    const name = { tuergriff: 'Der Türgriff', dukat: 'Der Dukat', uhr: 'Die Uhr' }[thing];
+    expect(toast).toHaveBeenLastCalledWith(expect.stringMatching(full ? new RegExp(`^${name} · im Beutel · Ausrüstung`) : new RegExp(`^${name} · angelegt$`)), 4200, undefined, 'receipt');
+  });
 
 it('a debug level jump shows the new level and XP in the XP widget at once', () => {
   const { hooks } = boot();

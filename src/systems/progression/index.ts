@@ -231,7 +231,9 @@ class Progression {
       } else if (!quiet) {
         if (noSpace) this.refuse(`Kein Platz mehr: ${this.name(item)} (${this.core.count(item)})`);
         if (announce && got > 0 && this.item(item)?.kind === 'charm') {
-          ctx.ui.toast(`${this.name(item)} · ${stowed ? 'im Beutel' : 'angelegt'}`, 4200, undefined, 'receipt');
+          // Where the charm went; a stowed one keeps the way to the equipment page.
+          const key = this.ctx.input.touchMode ? '' : ` (${this.key('inventory')})`;
+          ctx.ui.toast(`${this.name(item)} · ${stowed ? `im Beutel · Ausrüstung${key}` : 'angelegt'}`, 4200, undefined, 'receipt');
         } else if (stowed) this.showStowedCharm(item);
       }
       this.changed('item');

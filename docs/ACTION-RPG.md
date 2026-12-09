@@ -2472,7 +2472,7 @@ The standing instructions at the Quelle carry the visitor from the completed
 chapter into the next. After the final horn note, the instruction asks the
 visitor to hear Jost out.
 
-The Festsaal handle’s receipt names its equipment slot or the bag. A reward
+Each Festsaal thing (handle, ducat, watch) keeps its own line and then a receipt that names where it went: „angelegt“, or „im Beutel · Ausrüstung (I)“ when the charm slots are full. A reward
 that partly fits names the amount taken and the overflow together on one row.
 
 An authored situational line briefly waits when a payout is already queued. A line
