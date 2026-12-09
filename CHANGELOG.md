@@ -1,5 +1,55 @@
 # Changelog
 
+## [0.15.2](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.15.1...v0.15.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **combat:** count a Schuldbuch briefing that outlasts the reveal ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **combat:** exempt combat knockback from breaking out of Die Enge ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **combat:** explain both Schuldbuch openings before the fight ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **combat:** keep the Küchenhof wind-up calls on the right attacks ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **npc:** lead a hand-in into the errand it unlocks ([5282f3d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5282f3d332840858af50b18ff3aa5216906f3f2d))
+* **quests:** offer an unlocked errand within its hand-in ([39ebad6](https://github.com/schloss-karlsberg/karlsberg-quest/commit/39ebad6d75f939ace2ace8e313937fcbc769c912))
+* **story:** allow tracker frames before Pause is available ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **story:** ask before the February return while the Pikeur rides off ([b994163](https://github.com/schloss-karlsberg/karlsberg-quest/commit/b994163771738f3afbd4423d66cecd0699a2e488))
+* **story:** close quest exchanges and keep the jaguar home ([6b8a9d3](https://github.com/schloss-karlsberg/karlsberg-quest/commit/6b8a9d31e1cd31d061e85ea8572a5447481bd596))
+* **story:** confirm returns that mature on the chapter handoff ([745de5f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/745de5f10d9f044cf405e54b11ca8d1d84737c77))
+* **story:** deliver Musterung directions on approach ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **story:** fit both Schuldbuch options on the compact tracker ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **story:** fit the counter cue beside the touch control ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **story:** give the Weiher and Quelle their own tour receipts ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **story:** keep first-hour guidance in step with the player ([#239](https://github.com/schloss-karlsberg/karlsberg-quest/issues/239)) ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **story:** keep first-hour prompts and leads in step ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **story:** make the deer photo work from its marker ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **story:** offer the Knigge aside only after lingering at the table ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **story:** pace the letter briefing and gate approach ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **story:** preserve payout and briefing turns when notices compete ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **story:** require a deliberate chapter-end return hold ([f14a911](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f14a911b86f2d3043a0b9e52644cf35374abf369))
+* **story:** return settled hounds to their patrol beats ([1998109](https://github.com/schloss-karlsberg/karlsberg-quest/commit/199810967c27c68a7885c2d4fbe4b8c2b5801b40))
+* **touch:** keep the lantern beside Bannlicht on the shortest phone ([dfd3845](https://github.com/schloss-karlsberg/karlsberg-quest/commit/dfd38451038a86a27f69e0f80952f9d997a098ee))
+* **ui:** clear compact captions of the touch controls ([852b382](https://github.com/schloss-karlsberg/karlsberg-quest/commit/852b3824a212d1de3183930555ff5e6447d3f7bd))
+* **ui:** clear short HUD lanes and protect chapter returns ([#241](https://github.com/schloss-karlsberg/karlsberg-quest/issues/241)) ([7f2ecc3](https://github.com/schloss-karlsberg/karlsberg-quest/commit/7f2ecc3746e5b1340afe3291c6e2ce4e243589e7))
+* **ui:** clear the radio before a payout claims the compact HUD ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **ui:** clear the return prompt and sound cues of the touch arc ([60969f9](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60969f9d6d343b781ea2de4d818a2b3f7f0753bb))
+* **ui:** count only visible confirmation prompts ([3053a54](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3053a54bee26de8c7951101d95940ec669d07152))
+* **ui:** dock palace receipts clear of the smoke gauge ([0c3cd46](https://github.com/schloss-karlsberg/karlsberg-quest/commit/0c3cd46d798813d5ca81d9553b2c84aa808f1d2c))
+* **ui:** dock the shortest boss band below the radio ([c3f4986](https://github.com/schloss-karlsberg/karlsberg-quest/commit/c3f4986f11c625ac071a28dfc500fe7bd7546c58))
+* **ui:** fit narrow return prompts and oil readouts ([22feada](https://github.com/schloss-karlsberg/karlsberg-quest/commit/22feada5fd0035c4622fb05c041aefc290ecd13b))
+* **ui:** fit the current goal in the shortest radio footer ([767f76c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/767f76c95e1a13328187f625a0fd929f0f00e756))
+* **ui:** give the shortest touch HUD room to read ([c3fb234](https://github.com/schloss-karlsberg/karlsberg-quest/commit/c3fb234bb67a1ed7ed2c79bb6ea7bb6cf3b9d0d2))
+* **ui:** keep long Codex notices above the bottom controls ([cf20909](https://github.com/schloss-karlsberg/karlsberg-quest/commit/cf209093b6ee7407875eaeb0c09f9adab46465c2))
+* **ui:** keep the short keyboard deadline prompt clear of the radio ([1e62f17](https://github.com/schloss-karlsberg/karlsberg-quest/commit/1e62f1716f3a8285d8f3da0dc8af1f237a58f971))
+* **ui:** match photo advice to the shot zoom ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **ui:** preserve armed key capture while layout labels resolve ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+* **ui:** preserve the dedicated HUD lanes on short phones ([fcd5362](https://github.com/schloss-karlsberg/karlsberg-quest/commit/fcd5362a4c480e5d6b801688a36657cc608edca6))
+* **validate:** see flags a beat sets after its awaited enter lines ([fe4272d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/fe4272db9d34d55e4afc975de69674da04bced1b))
+
+
+### Documentation
+
+* **story:** record the remaining train 33 play and voice checks ([ceb2e8a](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceb2e8a05693a0bfd1dd79b26e7217afe01624cf))
+
 ## [0.15.1](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.15.0...v0.15.1) (2026-12-09)
 
 
