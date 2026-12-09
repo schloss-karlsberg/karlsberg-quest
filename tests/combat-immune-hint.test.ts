@@ -38,8 +38,9 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function fight(touchMode: boolean, subtitles: boolean, enemy: string, reveal = true, awardPending = false) {
+function fight(touchMode: boolean, subtitles: boolean, enemy: string, reveal = true, awardPending = false, storySpeech?: GameContext['storySpeech']) {
   const state = new GameStateStore(createInitialState());
+  if (storySpeech) state.mutable.flags['story.laub'] = true;
   const events = new EventBus();
   const save = new SaveManager(state, new MemoryStorage(), events, () => 0, () => 0);
   const debug: Pick<KqHooks, 'combat'> = {};
@@ -74,6 +75,7 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string, reveal = t
     },
     ui: { actionNotices: notices, actionAward: vi.fn(), layer: () => null, hud: { busy() {} }, modals: { count: 0 }, cards: { source() {} } },
     renderer: { domElement: { addEventListener() {} } },
+    storySpeech,
   } as unknown as GameContext;
   combatSystem.init(ctx);
   const step = (frames = 1) => { for (let i = 0; i < frames; i++) { loop.tick++; loop.time += 1 / 60; player.update(1 / 60); combatSystem.update(1 / 60); } };
@@ -108,7 +110,7 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string, reveal = t
     step(30);
     return receipt;
   };
-  return { swing, pelt, cues, step, events, combat, notices, hints: () => caption.mock.calls.filter((c) => /Bannlicht.*zuschlagen/.test(String(c[0]))) };
+  return { swing, pelt, cues, step, events, combat, notices, state, hints: () => caption.mock.calls.filter((c) => /Bannlicht.*zuschlagen/.test(String(c[0]))) };
 }
 
 it('explains both openings of the real Schuldbuch before a chestnut can damage it', () => {
@@ -131,6 +133,35 @@ it('explains both openings of the real Schuldbuch before a chestnut can damage i
   throwAtBook();
   step();
   expect(boss.hp).toBeLessThan(boss.maxHp);
+});
+
+it('counts the Schuldbuch radio briefing once when it outlasts the protected reveal', () => {
+  let current: string | undefined;
+  const speech = { active: false, holdsBarks: false, get currentId() { return current; } };
+  const { combat, events, step, state } = fight(false, true, 'schuldbuch', false, false, speech);
+  const boss = combat.sim()!.live().find((enemy) => enemy.kind === 'schuldbuch')!;
+  const lessons: string[] = [];
+  events.on('dialogue:say', ({ id }) => {
+    if (!id?.startsWith('laub.combat.bossOpening.')) return;
+    lessons.push(id);
+    // A line ahead of it keeps the radio busy: the briefing starts late and is still up
+    // when the protected reveal ends.
+    if (lessons.length === 1) setTimeout(() => {}, 0);
+  });
+  for (let frame = 0; frame < 60 * 12 && !lessons.length; frame++) step();
+  expect(lessons).toHaveLength(1);
+  step(60 * 3);
+  current = lessons[0];
+  events.emit('dialogue:active', { speaker: 'laub' });
+  for (let frame = 0; frame < 60 * 12 && boss.state === 'intro'; frame++) step();
+  expect(boss.state).not.toBe('intro');
+  expect(current).toBe(lessons[0]);
+  step(60);
+  current = undefined;
+  events.emit('dialogue:active', { speaker: null });
+  step();
+  expect(state.state.flags[`combat.bossOpeningLesson.${boss.group}`]).toBe(true);
+  expect(lessons).toHaveLength(1);
 });
 
 it('lets the Schuldbuch fallback briefing finish after the supply notice frees its slot', () => {

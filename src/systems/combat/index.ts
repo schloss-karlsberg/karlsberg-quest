@@ -261,7 +261,7 @@ class Combat {
   private titleLeft = 0;
   /** Seconds (game time) the boss reveal still holds the dialogue. */
   private revealLeft = 0;
-  private bookBrief: { enemy: Enemy; id: string; left: number; presenting: boolean; seen: boolean; caption: boolean } | null = null;
+  private bookBrief: { enemy: Enemy; id: string; left: number; presenting: boolean; seen: boolean; seenAt: number; caption: boolean } | null = null;
   /** Smoothed camera pull-back out of a big body (m, visual only). */
   private clearPull = 0;
   private readonly clearDir = new Vector3();
@@ -903,7 +903,10 @@ class Combat {
     }
     brief.left -= dt;
     const showing = radio && ctx.storySpeech?.currentId === brief.id;
-    if (showing) brief.seen = true;
+    if (showing && !brief.seen) {
+      brief.seen = true;
+      brief.seenAt = ctx.loop.time;
+    }
     if (brief.left > 0 && (!brief.seen || showing)) return;
     if (!brief.seen && !brief.caption) {
       if (this.holdingForAward) return;
@@ -913,7 +916,12 @@ class Combat {
       return;
     }
     this.bookBrief = null;
-    if (showing) return;
+    if (showing) {
+      // Still on the radio when the protection ends: the lesson follows that line to its end
+      // (followLesson), so the first opening does not give it a second time.
+      this.lessonLine = { group: brief.enemy.group, started: true, at: brief.seenAt, startedAt: brief.seenAt };
+      return;
+    }
     ctx.state.mutable.flags[BOSS_OPENING_TAUGHT] = true;
     ctx.state.mutable.flags[`combat.bossOpeningLesson.${brief.enemy.group}`] = true;
     ctx.save.autosave('combat-boss-lesson', true);
@@ -1423,7 +1431,7 @@ class Combat {
       case 'intro': {
         const e = ev.e;
         if (e.kind === 'schuldbuch' && ctx.state.state.flags[`combat.bossOpeningLesson.${e.group}`] !== true) {
-          this.bookBrief = { enemy: e, id: `laub.combat.bossOpening.${e.group}`, left: 8, presenting: false, seen: false, caption: false };
+          this.bookBrief = { enemy: e, id: `laub.combat.bossOpening.${e.group}`, left: 8, presenting: false, seen: false, seenAt: 0, caption: false };
         }
         ctx.save.autosave('combat-boss-reveal', true);
         const [name, epithet] = BOSS_TITLE[e.kind] ?? [e.def.name_de, ''];

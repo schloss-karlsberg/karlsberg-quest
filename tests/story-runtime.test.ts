@@ -2157,8 +2157,9 @@ it('delivers the shipped gate instructions on a continuous approach and retires 
   const cards = new CardDirector({ inAction: false, showToast: (text) => toasts.push({ text, time }), holdToast: noop, closeToast: noop }, game.ctx.ui.modals);
   cards.dialogueOpen = () => radio.state().dialogue !== null;
   Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
-  const lines: { id: string; emit: number; start?: number; end?: number; endedBy?: string }[] = [];
-  game.events.on('dialogue:say', ({ id }) => { if (id) lines.push({ id, emit: time }); });
+  type Showing = { start: number; end?: number; endedBy?: string };
+  const lines: { id: string; emit: number; start?: number; end?: number; endedBy?: string; showings: Showing[] }[] = [];
+  game.events.on('dialogue:say', ({ id }) => { if (id) lines.push({ id, emit: time, showings: [] }); });
   game.events.on('court:admitted', () => { admitted = time; });
   let current: typeof lines[number] | undefined;
   const tick = () => {
@@ -2168,9 +2169,16 @@ it('delivers the shipped gate instructions on a continuous approach and retires 
     cards.tick(0.1);
     const id = radio.state().dialogue?.id;
     if (id === current?.id) return;
-    if (current) Object.assign(current, { end: time, endedBy: id ?? 'cleared' });
+    if (current) {
+      Object.assign(current, { end: time, endedBy: id ?? 'cleared' });
+      Object.assign(current.showings.at(-1)!, { end: time, endedBy: id ?? 'cleared' });
+    }
     current = lines.findLast((line) => line.id === id);
-    if (current) current.start = time;
+    // Keep the first start: a line cut and resumed later must not look punctual.
+    if (current) {
+      current.start ??= time;
+      current.showings.push({ start: time });
+    }
   };
   game.state.mutable.flags['disguise.coat'] = true;
   game.state.mutable.flags['disguise.letter'] = true;
@@ -2195,7 +2203,7 @@ it('delivers the shipped gate instructions on a continuous approach and retires 
     const line = lines.find((entry) => entry.id === id);
     expect(line?.start, JSON.stringify(lines)).toBeLessThan(admitted);
     expect(line!.start! - line!.emit, JSON.stringify(lines)).toBeLessThanOrEqual(6);
-    expect(line?.endedBy).not.toBe('wache.k1.rennen');
+    expect(line?.showings.map(({ endedBy }) => endedBy)).not.toContain('wache.k1.rennen');
   }
   const bark = lines.find((entry) => entry.id === 'wache.k1.rennen')!;
   expect(bark.start === undefined || bark.start - bark.emit <= 0.4, JSON.stringify(lines)).toBe(true);
