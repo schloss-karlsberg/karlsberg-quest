@@ -853,3 +853,19 @@ it('listens to the König inside the Naturalienkabinett while the Küchenhof ech
   chronik.update(1, ctx);
   expect(started).toHaveBeenCalledExactlyOnceWith({ id });
 });
+
+it('still hears the Warnung through the Schreibkabinett door from the vestibule', () => {
+  const { ctx, state, pressed, events } = setup();
+  const id = 'clue.k2.warnung';
+  const clue = ctx.content.clues.get(id)!;
+  ctx.era.set('1793-02');
+  state.mutable.flags['interior.room'] = 'B01.1.eg-vestibuel';
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_5' };
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((clueId) => clueId !== id);
+  ctx.player.position.set(clue.where.x, 0, clue.where.z);
+  const started = vi.fn();
+  events.on('echo:start', started);
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1, ctx);
+  expect(started).toHaveBeenCalledExactlyOnceWith({ id });
+});

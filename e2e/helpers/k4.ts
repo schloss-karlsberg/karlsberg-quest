@@ -292,7 +292,7 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
     k.step(1);
   });
   expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBeNull();
-  await expect(prompt).toContainText('Lauschen');
+  await expect(prompt).toContainText('Länger halten.');
   await page.evaluate(() => window.kq!.press('KeyE', 60));
   expect(await page.evaluate(() => window.kq!.chronik!.echo().id)).toBe('clue.k4.karren');
   for (let i = 0; i < 12 && (await page.evaluate(() => window.kq!.chronik!.echo().id)); i++) {

@@ -442,12 +442,17 @@ function refreshTarget(ctx: GameContext): void {
   const nearby = ctx.content.cluesAt(x, z, ctx.era.current);
   if (!nearby.length) return;
   const e = env(ctx);
+  const localEcho = nearby.some(({ id }) => {
+    const clue = content.clues.get(id);
+    return clue?.kind === 'echo' && echoInRoom(ctx, clue) &&
+      ['available', 'needs-dark', 'needs-lantern', 'needs-scan'].includes(statusOf(ctx, clue, e));
+  });
   const running = runningChapter(ctx);
   // Active objectives come first, then current-chapter clues, then the closest relative distance.
   let best = Infinity;
   for (const raw of nearby) {
     const c = content.clues.get(raw.id);
-    if (!c || (c.kind === 'echo' && !echoInSpace(ctx, c)) || c.requires?.skill === 'kartograf:3' || npcOwnsTalk(ctx, c) || !echoFree(c)) continue;
+    if (!c || (localEcho && c.kind === 'echo' && !echoInRoom(ctx, c)) || c.requires?.skill === 'kartograf:3' || npcOwnsTalk(ctx, c) || !echoFree(c)) continue;
     const st = statusOf(ctx, c, e);
     if (st !== 'available' && st !== 'needs-lantern' && st !== 'needs-dark' && st !== 'needs-scan') continue;
     const other = running !== null && c.chapter !== undefined && c.chapter !== running ? 1 : 0;
@@ -535,9 +540,9 @@ function updatePrompt(ctx: GameContext): void {
 }
 
 /** An outdoor echo's listening radius can overlap several floors indoors. */
-function echoInSpace(ctx: GameContext, clue: ChronikClue): boolean {
+function echoInRoom(ctx: GameContext, clue: ChronikClue): boolean {
   const room = ctx.state.state.flags['interior.room'];
-  if (typeof room !== 'string' || !room) return true;
+  if (typeof room !== 'string' || !room) return false;
   const anchor = clue.where.anchor;
   const place = anchor ? ctx.world.roomAnchor?.(anchor) : null;
   return place ? place.roomId === room : anchor === room;
@@ -546,12 +551,16 @@ function echoInSpace(ctx: GameContext, clue: ChronikClue): boolean {
 function echoTargetNear(ctx: GameContext, objectiveOnly = false): ChronikClue | null {
   const p = ctx.player.position;
   const nearby = ctx.content.cluesAt(p.x, p.z, ctx.era.current);
+  for (const raw of nearby) {
+    const clue = content.clues.get(raw.id);
+    if (clue?.kind === 'echo' && echoInRoom(ctx, clue) && echoFree(clue) && statusOf(ctx, clue) === 'available') return clue;
+  }
   const preferred = target?.clue;
-  if (preferred?.kind === 'echo' && echoInSpace(ctx, preferred) && nearby.some((c) => c.id === preferred.id) &&
+  if (preferred?.kind === 'echo' && nearby.some((c) => c.id === preferred.id) &&
       echoFree(preferred) && statusOf(ctx, preferred) === 'available') return preferred;
   for (const raw of nearby) {
     const c = content.clues.get(raw.id);
-    if (c?.kind === 'echo' && echoInSpace(ctx, c) && (!objectiveOnly || ctx.questClueActive?.(c.id)) &&
+    if (c?.kind === 'echo' && (!objectiveOnly || ctx.questClueActive?.(c.id)) &&
         echoFree(c) && statusOf(ctx, c) === 'available') return c;
   }
   return null;
@@ -791,7 +800,7 @@ export default defineSystem({
     }
     if (holding) {
       const attempt = holding;
-      const stillNear = echoInSpace(ctx, attempt.clue) && clueDistance(attempt.clue, player.x, player.z) <= attempt.clue.where.radius &&
+      const stillNear = clueDistance(attempt.clue, player.x, player.z) <= attempt.clue.where.radius &&
         statusOf(ctx, attempt.clue) === 'available' && echoFree(attempt.clue);
       if (!stillNear || !clueHasInput(ctx, attempt.clue) || inp.wasCancelled('listen')) holding = null;
       else if (!inp.isDown('listen')) {
