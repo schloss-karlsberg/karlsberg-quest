@@ -2088,8 +2088,9 @@ html[data-kq-touch] .kqs-curtain {
   }
   /* Leave the whole reading lane clear of these fixed buttons. */
   html[data-kq-touch] .kq-t-btn.shift { right: 132px; }
+  html[data-kq-touch] .kq-t-btn.bannlicht { right: 70px; }
   html[data-kq-touch] .kq-t-btn.lantern {
-    right: 144px;
+    right: 128px;
     bottom: 56px;
   }
 }
