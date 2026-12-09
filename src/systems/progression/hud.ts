@@ -28,6 +28,23 @@ interface Float {
 
 const FEED_MS = 4200;
 
+export class TalentChipClock {
+  private hiddenFor = 0;
+  private reminderFor = 0;
+
+  update(dt: number, points: number, visible: boolean): boolean {
+    if (!points) {
+      this.hiddenFor = this.reminderFor = 0;
+    } else if (this.hiddenFor > 30) {
+      this.reminderFor = visible ? this.reminderFor + dt : 0;
+      if (this.reminderFor >= 5) this.hiddenFor = this.reminderFor = 0;
+    } else {
+      this.hiddenFor = visible ? 0 : this.hiddenFor + dt;
+    }
+    return this.hiddenFor > 30;
+  }
+}
+
 export class ProgressionHud {
   readonly xp: HTMLElement;
   readonly quick: HTMLElement;
@@ -54,6 +71,8 @@ export class ProgressionHud {
   private plusSum = 0;
   readonly history: FeedEntry[] = [];
 
+  private readonly talentClock = new TalentChipClock();
+  private talentSample = 0;
   private readonly talentCount = h('span.kqp-talent-count');
   private readonly talentLabel = h('span.kqp-talent-label');
 
@@ -165,6 +184,22 @@ export class ProgressionHud {
     this.talentCount.textContent = String(points);
     this.talentLabel.textContent = label.slice(String(points).length);
     this.talents.hidden = points <= 0;
+  }
+
+  tickTalentReminder(dt: number, points: number, touch: boolean): void {
+    if (!touch || !points) {
+      this.talentSample = 0;
+      this.talentClock.update(0, 0, false);
+      this.talents.removeAttribute('data-reminder');
+      return;
+    }
+    // Sample actual HUD visibility at 4 Hz, independently of rendering and wall time.
+    this.talentSample += dt;
+    if (this.talentSample < 0.25) return;
+    const visible = this.talents.checkVisibility?.({ visibilityProperty: true }) ?? this.talents.getClientRects().length > 0;
+    const remind = this.talentClock.update(this.talentSample, points, visible);
+    this.talents.toggleAttribute('data-reminder', remind);
+    this.talentSample = 0;
   }
 
   setQuick(key: string, item: string, name: string, count: number, icon: string): void {

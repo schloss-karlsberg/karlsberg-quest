@@ -17,6 +17,7 @@ vi.mock('../src/systems/progression/hud', () => ({
     clearFloats() {}
     setXp(...args: unknown[]) { setXp(...args); }
     setQuick() {}
+    tickTalentReminder() {}
     setTalentPoints(...args: unknown[]) { talentPoints(...args); }
     quickPulse() {}
     line(...args: unknown[]) { feed(...args); }

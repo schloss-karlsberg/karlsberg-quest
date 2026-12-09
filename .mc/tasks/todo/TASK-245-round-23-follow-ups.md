@@ -202,3 +202,53 @@ and the next key press.
   „Abgeprallt“ bounce follows; judge whether that reads, or whether the window should simply end.
 - [ ] After a fire catch on the escape, Q returns to a fresh palace fire (clock 0, the south stair
   smokes after about 18 s): check that the younger fire does not look odd.
+
+
+## Train 36b follow-up
+
+- [x] Lead from the Festsaal props, the Prunktreppe door and the upstairs
+  Kabinett down the south servants’ stairs. The walker in
+  `campaign-wayfinding-k3.test.ts` checks the ordered rooms and both stair landings.
+- [ ] Decide whether to join the gallery wing to the south escape route. The
+  real graph takes that start through the Sammlungsflügel and the north
+  passage. Walking that route gets outdoors without the Prunktreppe or either Kabinett.
+- [x] Teach Ducken on the climb with at least twenty seconds from an empty
+  gauge. `fx-fire.test.ts` starts the shipped Prunktreppe at fire time zero.
+- [x] Require a fresh press for each horn note and name the next step after
+  the third. `hunt-session.test.ts` covers both input modes and the post-horn
+  objective. The Festsaal unit tests confirm the 90-second choice stays untimed
+  while the explanation is locked.
+- [x] Check silent gaps at every chapter seam. The marked campaign includes
+  the actual Raureif and Morgengrauen transitions and checks the objective text node.
+- [x] Hold the authored Hinauf line for a pending payout and keep a mostly
+  read Jost line silent when it resumes. `dialogue-presenter.test.ts` uses both shipped lines.
+- [x] Identify where the Türgriff went and combine partly fitting balm and
+  overflow into one row. The progression and quest runtime tests use the
+  shipped Festsaal handle and Strohmann balm rewards.
+- [x] Give the touch talent chip a five-second window after a long hide.
+  `talent-chip.test.ts` checks the game-time clock and interruption by prompts.
+
+### First physical play session after train 36
+
+- [ ] July, follow the marker from each end of the Festsaal to the south
+  servants’ stair. Check turns and wall clearance, room names and fire, then
+  read the catch curtain and follow Q onto the retry landing. Check the first
+  upright climb and a crouched climb with combat and voice active.
+- [ ] Hear the Strohmann payout and Hinauf in order. At Jost’s July hand-in,
+  hold Q as early as allowed and listen for the handover once. Check the dark
+  return to the Quelle, the table receipt and the chapter change with clips installed.
+- [ ] Try the Festsaal handle with free and full slots, then take a partly
+  fitting balm award. Read the held and counting timer at 640 × 360.
+- [ ] At 667 × 375 and 568 × 320, read radio with unspent points. Watch the
+  chip resurface after 30 seconds, tap it, and drag the stick right beside it.
+  At the 1796 Zwinger, hold both E and Aktion across the breath between tones.
+- [ ] From PR #245, play the two Kisten pairs with the campaign kit, hand in
+  all three Gräben groups, read the Glutling burst and try late Garbe and
+  Quaderwurf dodges. Judge the capped Strohmann weak-point recovery and the
+  buffered light follow-up. Check the short hold prompts and the room names at
+  the 900 × 520 and 568 × 320 HUD sizes.
+- [ ] From PR #246, play all three endings with a real GPU, normal and reduced
+  motion. Inspect the Verbrennen flame and lift, the Behalten rime, prints and
+  eyes, and the Museum hounds and dawn exposure. At each party, read the
+  host from the new approach. Walk into the credits holding W, check skipping
+  and the last group picture at 640 × 360, then return to free exploration.

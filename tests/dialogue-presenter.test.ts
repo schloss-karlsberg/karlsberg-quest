@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DialoguePresenter, MAX_QUEUE, PAGE_CHARS, phoneSubtitlePages, subtitlePages, type DialogueItem, type PresenterOptions } from '../src/systems/story/dialogue/presenter';
 import hofPack from '../content/packs/kapitel-1.pack.json';
+import julyPack from '../content/packs/kapitel-3.pack.json';
 import fluchtPack from '../content/packs/kapitel-2.pack.json';
 import hofQuests from '../content/quests/01-kapitel-1.quests.json';
 import tour from '../content/story/00-tour.story.json';
@@ -47,7 +48,7 @@ const line = (id: string, extra: Partial<DialogueItem> = {}): DialogueItem => ({
   id, speaker: 'laub', text: `Weiter geht es. ${id}`, ...extra,
 });
 
-const briefings = [...hofPack.dialogue, ...fluchtPack.dialogue];
+const briefings = [...hofPack.dialogue, ...fluchtPack.dialogue, ...julyPack.dialogue];
 function authored(id: string): DialogueItem {
   const spoken = briefings.find((line) => line.id === id)!;
   return { id, speaker: spoken.speaker, text: spoken.text_de, required: true };
@@ -636,4 +637,31 @@ it('brings back a situational instruction put aside for a payout while its step 
   payout = false;
   for (let i = 0; i < 20; i++) presenter.update(0.1);
   expect(presenter.current).toBeNull();
+});
+
+it('does not start the authored Hinauf line while its entering payout is pending', () => {
+  let pending = true;
+  const { presenter, shown } = setup(false, undefined, { payoutPending: () => pending });
+  presenter.enqueue({ ...authored('laub.k3.hinauf'), authored: true, required: false });
+  presenter.update(1.4);
+  expect(shown).toEqual([]);
+  pending = false;
+  presenter.update(1 / 60);
+  expect(shown).toEqual(['laub.k3.hinauf']);
+});
+
+it('does not voice Jost again when the last part of the handover was already readable', () => {
+  const clip = { playing: true, done: false, progress: 0.4, pause: vi.fn(), start: vi.fn(), stop: vi.fn() };
+  const clips = {
+    preload: vi.fn(),
+    take: (id: string) => ({ id, seconds: 4, buffer: {} }),
+  } as unknown as PresenterOptions['clips'];
+  const playClip = vi.fn(() => clip);
+  const voice = { playClip } as unknown as PresenterOptions['voice'];
+  const { presenter } = setup(false, undefined, { voice, clips });
+  presenter.enqueue(authored('jost.k3.04'));
+  for (let i = 0; i < 3.2 * 60; i++) presenter.update(1 / 60);
+  presenter.deferForPayout();
+  presenter.update(1 / 60);
+  expect(playClip).toHaveBeenCalledTimes(1);
 });

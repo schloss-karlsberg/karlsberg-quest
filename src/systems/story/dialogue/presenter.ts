@@ -100,6 +100,8 @@ export interface PresenterOptions {
   valid?: (item: DialogueItem) => boolean;
   /** Must this line wait now (lore while a fight is on)? It stays queued; later lines go first. */
   held?: (item: DialogueItem) => boolean;
+  /** A payout is queued, even if its screen slot is still clearing. */
+  payoutPending?: () => boolean;
   /** Touch mode now (Settings → Touch-Steuerung can switch it at runtime): the hint says „Tippen“. */
   touch?: () => boolean;
 }
@@ -303,8 +305,9 @@ export class DialoguePresenter {
   }
 
   private putAside(line: Active): void {
-    const progress = line.clip ? (line.clip.done ? 1 : line.clip.progress) :
-      line.age / (line.hold + (this.o.reducedMotion() ? 0 : line.text.length / CHARS_PER_S));
+    const readingProgress = line.age / (line.hold + (this.o.reducedMotion() ? 0 : line.text.length / CHARS_PER_S));
+    const voiceProgress = line.clip?.done ? 1 : line.clip?.progress ?? 0;
+    const progress = Math.max(readingProgress, voiceProgress);
     line.clip?.stop();
     // A situational line whose step, place or phase has already passed is not brought back. One
     // that still applies restarts like any other line: it may carry the only instruction.
@@ -357,8 +360,14 @@ export class DialoguePresenter {
     return this.queue.clock - previous.at < gap;
   }
 
+  private awaitingPayout(item: DialogueItem): boolean {
+    return item.authored === true && !item.turninQuest && !item.awaited &&
+      item.priority !== 'now' && this.o.payoutPending?.() === true;
+  }
+
   private readonly held = (item: DialogueItem): boolean =>
-    (item.deferStart === true && item.queuedAt === this.queue.clock) || this.o.held?.(item) === true;
+    (item.deferStart === true && item.queuedAt === this.queue.clock) ||
+    this.awaitingPayout(item) || this.o.held?.(item) === true;
 
   /**
    * The next memory or clue retires optional comments on the previous one: waiting asides are
@@ -391,6 +400,7 @@ export class DialoguePresenter {
 
   enqueue(item: DialogueItem): void {
     if (item.expired?.() || this.repeated(item)) return;
+    if (this.awaitingPayout(item)) item.payoutDeferred = true;
     if (item.windup) {
       // The HUD already captions the attack. Keep required speech and never queue a dodge call
       // that could outlive the wind-up.

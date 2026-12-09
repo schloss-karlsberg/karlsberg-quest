@@ -455,6 +455,7 @@ class StoryRuntime {
       name: () => this.slice.name,
       touch: () => ctx.input.touchMode,
       valid: (item) => this.lineStillValid(item),
+      payoutPending: () => ctx.questRewardPending?.() === true && !ctx.ui.cards.climax,
       onShow: (item) => {
         if (!item.id) return;
         this.shownIds.push(item.id);

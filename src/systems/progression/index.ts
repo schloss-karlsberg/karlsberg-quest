@@ -495,6 +495,7 @@ class Progression {
     const points = this.core.slice().points;
     if (this.ctx.input.wasPressed('inventory')) this.openGear(points > 0);
     this.hud.setTalentPoints(points, this.ctx.input.touchMode ? '' : this.key('inventory'));
+    this.hud.tickTalentReminder(this.ctx.pause.paused ? 0 : dt, points, this.ctx.input.touchMode);
     this.pickupTick();
     this.tickCard(this.ctx.pause.paused ? 0 : dt);
   }
