@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.16.2](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.16.1...v0.16.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **story:** keep the burning palace escape open ([ff39120](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ff39120617676b57ea17a7dd25128a90f2c5ea2c))
+* **story:** keep the burning palace escape open ([#255](https://github.com/schloss-karlsberg/karlsberg-quest/issues/255)) ([ff39120](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ff39120617676b57ea17a7dd25128a90f2c5ea2c))
+* **story:** let overdue route collapses follow one by one after the escape ([0c1a591](https://github.com/schloss-karlsberg/karlsberg-quest/commit/0c1a591e32b2d4778a7ccfda2b398089c0c6fd8c))
+* **story:** warn a still crouched visitor truthfully before the idle catch ([212c8eb](https://github.com/schloss-karlsberg/karlsberg-quest/commit/212c8ebfe11086b79fb1f67ec760097ca6290746))
+
 ## [0.16.1](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.16.0...v0.16.1) (2026-12-09)
 
 
