@@ -641,6 +641,7 @@ class QuestRuntime {
     const hist = spokenLines(q.history, flags);
     const view: RewardView = {
       title: p.title,
+      duringClimax: p.id === 'q.k4.stellen',
       ready: () => this.ctx.storySpeech?.payoutReady !== false && !this.ctx.storySpeech?.turninPending?.(p.id),
       xp: p.quiet ? 0 : p.xp,
       items: p.items.map((i) => ({ name: this.itemName(i.item), count: i.count })),

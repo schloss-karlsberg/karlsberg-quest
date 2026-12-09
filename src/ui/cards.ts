@@ -355,8 +355,8 @@ export class CardDirector {
    * A card that already owns the slot keeps it while held (it steps aside itself).
    * Quest notices and unlock cards can take the slot from a routine toast.
    */
-  claim(token: string, dismiss?: () => void, levelOverdue = false): boolean {
-    if (this.climax && this.owner !== token && (token === 'level' || token === 'reward' || token === 'skill')) return false;
+  claim(token: string, dismiss?: () => void, levelOverdue = false, payoutInClimax = false): boolean {
+    if (this.climax && this.owner !== token && (token === 'level' || (token === 'reward' && !payoutInClimax) || token === 'skill')) return false;
     const priority = token === 'skill' || token === 'level' || token === 'reward' || token === 'quest-banner';
     if (priority) this.requestedCards.add(token);
     if (token === 'level' && this.owner !== 'level') {

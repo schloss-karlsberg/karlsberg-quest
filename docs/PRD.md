@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-09 | **At the Zwinger.** The payout can show once Jost’s conversation closes. Each of the three horn tones takes a fresh hold. Laub’s comment about the Zwingerhaus expires on leaving the site. |
 | unreleased | 2026-12-09 | **Boss openings.** The Strohmann’s first phase takes two attack cycles. A roll in the last four tenths of the Garbe tell clears the sweep. The Steinbrecher commits his throw before the late dodge cue, and a light click after a Wuchthieb waits for recovery. |
 | unreleased | 2026-12-09 | **The Prunktreppe.** A caption explains when Glutlinge burst. Laub’s warning expires with the encounter, and his praise follows an actual clear by the player. |
 | unreleased | 2026-12-09 | **Festsaal instructions.** The tracker asks the visitor to listen until the explanation unlocks the three props. Their prompts say what the item represents. Stair loot drops downstairs. |

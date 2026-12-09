@@ -643,11 +643,15 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   const listening = await page.evaluate(() => window.kq!.hunt!.tableau());
   expect(listening?.kind).toBe('rest');
   expect(Math.max(...listening!.lie)).toBeLessThan(0.75);
-  // the first note held to its end, mid-way through the second for the picture
+  // An extended hold counts one note. Release and press again to show the second note.
   await page.evaluate(() => {
     const k = window.kq!;
     k.ctx.input.simulate('KeyE', true);
     k.step(Math.round(60 * 3.6));
+    k.ctx.input.simulate('KeyE', false);
+    k.step(5);
+    k.ctx.input.simulate('KeyE', true);
+    k.step(48);
   });
   expect(await page.evaluate(() => window.kq!.hunt!.blow())).toMatchObject({ done: 1, sounding: true });
   await expect(prompt).toContainText('Horn blasen');
@@ -657,10 +661,14 @@ export async function playK4(page: Page, o: PlayOptions & { stopAtChoice?: boole
   expect(progress).toBeLessThan(100);
   await shot(page, 'horn-second-note');
   await expect(page.getByTestId('hunt-horn-notes')).toHaveAttribute('data-done', '1');
-  // keep holding: the third note ends, the hounds are down and dark, the prompt is gone
+  // Finish the second note, then take a breath and press for the third.
   await page.evaluate(() => {
     const k = window.kq!;
-    k.step(Math.round(60 * 4.6));
+    k.step(100);
+    k.ctx.input.simulate('KeyE', false);
+    k.step(42);
+    k.ctx.input.simulate('KeyE', true);
+    k.step(140);
     k.ctx.input.simulate('KeyE', false);
   });
   expect((await events(page, 'hunt:blow')).at(-1)).toEqual({ phase: 'done', n: 3 });

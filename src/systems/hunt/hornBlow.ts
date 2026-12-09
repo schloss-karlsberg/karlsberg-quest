@@ -6,8 +6,7 @@
  *  - A note sounds while the key is down and counts once it was held for `note` seconds.
  *  - Letting go early breaks that note off. It does not count and is blown again; the notes
  *    already finished stay.
- *  - After a finished note comes a breath. A key kept down starts the next note after it, so one
- *    long hold blows all three; pressing again for each note works as well.
+ *  - After a finished note comes a breath. Each new note needs another press.
  *  - Nobody is stuck: after `nudge` seconds without the key Jost says how, and `auto` seconds after
  *    his line finishes the horn sounds by itself. The idle clock restarts whenever the key goes down and waits
  *    while a line is spoken.
@@ -49,6 +48,7 @@ export class HornBlow {
   auto = false;
   finished = false;
   private breath = 0;
+  private needsRelease = false;
 
   /** 0..1 of the sounding note (the prompt's ring). */
   get noteProgress(): number {
@@ -67,6 +67,7 @@ export class HornBlow {
   step(dt: number, down: boolean, spoken = false): HornBlowEvent[] {
     const out: HornBlowEvent[] = [];
     if (this.finished) return out;
+    if (!down) this.needsRelease = false;
     if (!this.auto) {
       if (down) this.idle = 0;
       else if (!this.sounding && !spoken) {
@@ -95,6 +96,7 @@ export class HornBlow {
         this.held = 0;
         this.done++;
         this.breath = HORN_BLOW.breath;
+        this.needsRelease = down;
         out.push({ type: 'end', n: this.done });
         if (this.done >= HORN_BLOW.notes) {
           this.finished = true;
@@ -102,7 +104,7 @@ export class HornBlow {
         }
       }
     } else if (this.breath > 0) this.breath -= dt;
-    else if (blowing) {
+    else if (this.auto || (down && !this.needsRelease)) {
       this.sounding = true;
       this.held = dt;
       out.push({ type: 'start', n: this.done + 1 });

@@ -165,6 +165,7 @@ export function questBanner(kicker: string, title: string, main: boolean, sub: s
 export interface RewardView {
   ready?: () => boolean;
   onRead?: () => void;
+  duringClimax?: boolean;
   title: string;
   xp: number;
   items: { name: string; count: number }[];
@@ -225,7 +226,7 @@ export class RewardNotice {
   /** Count only visible game time. */
   tick(dt: number): void {
     if (!this.el) {
-      if (dt > 0 && this.ready && this.cards.claim('reward', this.close)) this.show(this.waiting.shift()!);
+      if (dt > 0 && this.ready && this.cards.claim('reward', this.close, false, this.waiting[0]?.duringClimax)) this.show(this.waiting.shift()!);
       return;
     }
     const held = this.cards.held;

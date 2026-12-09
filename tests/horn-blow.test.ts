@@ -27,13 +27,12 @@ function run(blow: HornBlow, seconds: number, down: boolean, spoken = false): st
 }
 
 describe('the hold: three long notes', () => {
-  it('one long hold blows all three, with a breath between them', () => {
+  it('counts exactly one note while the listen key remains down', () => {
     const blow = new HornBlow();
-    const total = HORN_BLOW.notes * HORN_BLOW.note + (HORN_BLOW.notes - 1) * HORN_BLOW.breath;
-    expect(run(blow, total + 0.1, true)).toEqual(['start1', 'end1', 'start2', 'end2', 'start3', 'end3', 'done']);
-    expect(blow.finished).toBe(true);
-    expect(total).toBeCloseTo(7.8, 5);
-    expect(blow.step(DT, true)).toEqual([]);
+    expect(run(blow, 8, true)).toEqual(['start1', 'end1']);
+    expect(blow).toMatchObject({ done: 1, sounding: false, finished: false });
+    expect(run(blow, 0.1, false)).toEqual([]);
+    expect(run(blow, HORN_BLOW.note + 0.05, true)).toEqual(['start2', 'end2']);
   });
 
   it('a press per note works as well', () => {
@@ -49,7 +48,8 @@ describe('the hold: three long notes', () => {
     const blow = new HornBlow();
     expect(run(blow, HORN_BLOW.note + 0.05, true)).toEqual(['start1', 'end1']);
     // the second note, let go after 2 of its 2.2 s
-    expect(run(blow, HORN_BLOW.breath + 2, true)).toEqual(['start2']);
+    expect(run(blow, HORN_BLOW.breath + 0.1, false)).toEqual([]);
+    expect(run(blow, 2, true)).toEqual(['start2']);
     expect(blow.noteProgress).toBeGreaterThan(0.85);
     expect(run(blow, 0.1, false)).toEqual(['broken2']);
     expect(blow).toMatchObject({ done: 1, sounding: false, noteProgress: 0, finished: false });
@@ -263,8 +263,10 @@ describe('Kapitel 4: Jost hands over the horn and the player blows it', () => {
     expect(blow.done).toBe(1);
     expect(game.slice.beat).toBe('k4_13b');
     expect(game.said).not.toContain('jost.k4.08');
-    // the last two notes in one hold
-    blowInto(game, blow, 2 * HORN_BLOW.note + 2 * HORN_BLOW.breath + 0.1, true);
+    // two fresh presses for the remaining notes
+    blowInto(game, blow, 2.3, true);
+    blowInto(game, blow, 0.7, false);
+    blowInto(game, blow, 2.3, true);
     expect(blow.finished).toBe(true);
     expect(game.slice.beat).toBe('k4_13b');
     // Jost's last line is heard out, then the dawn
@@ -304,7 +306,10 @@ describe('Kapitel 4: Jost hands over the horn and the player blows it', () => {
     expect(resumed.slice.beat).toBe('k4_13b');
     expect(resumed.cues).toEqual([{ id: 'hunt:blow', resume: true }]);
     const again = new HornBlow();
-    blowInto(resumed, again, 8, true);
+    for (let note = 0; note < 3; note++) {
+      blowInto(resumed, again, 2.3, true);
+      blowInto(resumed, again, 0.7, false);
+    }
     blowInto(resumed, again, 14, false);
     expect(resumed.slice.beat).toBe('k4_14');
   });
