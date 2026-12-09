@@ -378,8 +378,9 @@ takes the line whose `value` equals the flag (reading flags: `n.r_x` ≡ `x`), e
 line (`nichts` for the object). Without such lines the story file's `epilogue` data is used.
 Continuing from `enden/e2` restores the chosen epilogue from the saved ending and deeds while
 `story.party` is pending. Boot checks the modal count after `game:start` handlers run, so the mouse
-stays free to click Abspann. Abspann sets `story.party` to start `e3`. The `ending` save slot holds
-the pre-choice state for Ende noch einmal wählen.
+stays free to click Zum Fest. Zum Fest (the epilogue's button, `ending-credits`) sets
+`story.party` to start `e3`. The `ending` save slot holds the pre-choice state for Ende noch
+einmal wählen.
 
 The saved `flag.end` completes `e1`. Continue opens the confirmed scene card if the save was
 taken before `e1` advanced. In `e2`, a party handoff that matches the confirmed ending advances

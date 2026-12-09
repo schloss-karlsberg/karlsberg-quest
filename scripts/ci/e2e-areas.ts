@@ -36,7 +36,7 @@ const k1 = [handoffs, 'chapter-k1', 'chapter-k1-quelle', 'chapter-k1-disguise', 
 const k2 = [handoffs, 'chapter-k2', 'pikeur-credit', 'stage-k2k4', 'twins-echo', 'readability', 'pilot'];
 const k3 = [handoffs, 'chapter-k3', 'chapter-k3-autosave', 'festsaal-choice', 'k3-stage', 'jaguar-quest', 'setpieces'];
 const k4 = [handoffs, 'chapter-k4', 'enge-save', 'stage-k2k4', 'setpieces', 'touch'];
-const endings = [handoffs, 'campaign-endings', 'epilogue-resume', 'party', 'story', 'chapter-k4', 'pol-flow', 'stage-k2k4', 'setpieces'];
+const endings = [handoffs, 'campaign-endings', 'endings-pictures', 'epilogue-resume', 'party', 'story', 'chapter-k4', 'pol-flow', 'stage-k2k4', 'setpieces'];
 /** Every chapter playthrough and story check except the campaign. */
 const playthroughs = [...tour, ...k1, ...k2, ...k3, ...k4, ...endings, 'quests', 'npc', 'voice'];
 /** The placeholder story, quests and packs that feature specs boot instead of the real chapters. */

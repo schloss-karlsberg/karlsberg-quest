@@ -273,6 +273,14 @@ Zufällig beim Laden. Keine Lösungen, keine echten Fundstellen.
 
 Engineers: Die genauen Attributionstexte für Daten kommen aus den `manifest.json`-Dateien der Datenaufbereitung (so hält es auch das Schwesterprojekt). Die Liste oben ist die Mindestfassung.
 
+**Schlusskarte (nach dem Abspann, über dem letzten Bild des Festes):**
+
+- „Ende“ (klein, in Handschrift), darunter der Titel „Karlsberg Quest“.
+- „Karlsberg bei Homburg · 1777–1793 · heute“. 1777 kaufte der Herzog den Louisenhof (`cx.02`), am 28. Juli 1793 brannte das Schloss; „heute“ ist die Führung.
+- Die Widmung und der Dank aus dem Abspann, wörtlich: „Den Toten von 1785, den unbezahlten Bauleuten und allen, deren Namen in keiner Rechnung stehen.“ und „Danke fürs Spielen“ (`content/party/credits.json`, `end`).
+- Knöpfe: „Frei erkunden“ (vorgewählt) und „Zum Titel“.
+- Der Knopf am Ende des Epilogs heißt „Zum Fest“: Er führt zum Fest, der Abspann läuft dort.
+
 ## 14. Sonstiges
 
 | id | Text |

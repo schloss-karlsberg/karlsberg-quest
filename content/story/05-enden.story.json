@@ -121,7 +121,7 @@
       "id": "e3",
       "title_de": "Das Fest",
       "climax": true,
-      "wake": { "x": 1200, "z": -1095, "yaw": 40 },
+      "wake": { "x": 1212.5, "z": -1107.7, "yaw": 14 },
       "enter": [
         {
           "do": "flag",
@@ -141,9 +141,19 @@
       "on": [
         {
           "id": "fest-ankunft",
-          "when": { "all": [{ "timer": 0.4 }, { "not": { "flag": "story.party.arrived" } }, { "not": { "flag": "story.credits" } }] },
+          "when": { "all": [{ "timer": 0.4 }, { "not": { "flag": "flag.end", "eq": "verbrennen" } }, { "not": { "flag": "story.party.arrived" } }, { "not": { "flag": "story.credits" } }] },
           "do": [
-            { "do": "teleport", "x": 1200, "z": -1095, "yaw": 40 },
+            { "do": "teleport", "x": 1212.5, "z": -1107.7, "yaw": 14 },
+            { "do": "flag", "set": { "story.party.arrived": true } },
+            { "do": "card", "title": "Das Fest", "sub": "heute · Dämmerung, oben auf dem Plateau", "seconds": 2.6 },
+            { "do": "autosave" }
+          ]
+        },
+        {
+          "id": "fest-ankunft-verbrennen",
+          "when": { "all": [{ "timer": 0.4 }, { "flag": "flag.end", "eq": "verbrennen" }, { "not": { "flag": "story.party.arrived" } }, { "not": { "flag": "story.credits" } }] },
+          "do": [
+            { "do": "teleport", "x": 1217, "z": -1113.4, "yaw": 2 },
             { "do": "flag", "set": { "story.party.arrived": true } },
             { "do": "card", "title": "Das Fest", "sub": "heute · Dämmerung, oben auf dem Plateau", "seconds": 2.6 },
             { "do": "autosave" }
@@ -158,7 +168,7 @@
         },
         {
           "id": "fest-museum",
-          "when": { "all": [{ "flag": "story.party.arrived" }, { "flag": "flag.end", "eq": "museum" }, { "any": [{ "enter": { "x": 1216, "z": -1114, "r": 8, "era": "today" } }, { "timer": 14 }] }, { "not": { "flag": "story.credits" } }] },
+          "when": { "all": [{ "flag": "story.party.arrived" }, { "flag": "flag.end", "eq": "museum" }, { "timer": 3.4 }, { "not": { "flag": "story.credits" } }] },
           "do": [
             { "do": "say", "id": "imhoff.end.ankunft", "speaker": "imhoff", "text": "Da ist ja unser Nachzügler! Fünfzehn. Jetzt stimmt’s wieder.", "delay": 0.4 },
             { "do": "say", "id": "imhoff.end.museum_1", "speaker": "imhoff", "text": "Leute, guckt euch das an. Das hat unser Nachzügler da unten gefunden. Eine Liste: wem der Hof was schuldig geblieben ist. Löhne. Namen.", "delay": 0.6 },
@@ -176,7 +186,7 @@
         },
         {
           "id": "fest-verbrennen",
-          "when": { "all": [{ "flag": "story.party.arrived" }, { "flag": "flag.end", "eq": "verbrennen" }, { "any": [{ "enter": { "x": 1216, "z": -1114, "r": 8, "era": "today" } }, { "timer": 14 }] }, { "not": { "flag": "story.credits" } }] },
+          "when": { "all": [{ "flag": "story.party.arrived" }, { "flag": "flag.end", "eq": "verbrennen" }, { "timer": 3.4 }, { "not": { "flag": "story.credits" } }] },
           "do": [
             { "do": "say", "id": "imhoff.end.ankunft", "speaker": "imhoff", "text": "Da ist ja unser Nachzügler! Fünfzehn. Jetzt stimmt’s wieder.", "delay": 0.4 },
             { "do": "say", "id": "imhoff.end.verbrennen_1", "speaker": "imhoff", "text": "Feuer zum Schluss. Passt ja irgendwie. Das Schloss ist auch so zu Ende gegangen.", "delay": 0.6 },
@@ -194,7 +204,7 @@
         },
         {
           "id": "fest-behalten",
-          "when": { "all": [{ "flag": "story.party.arrived" }, { "flag": "flag.end", "eq": "behalten" }, { "any": [{ "enter": { "x": 1216, "z": -1114, "r": 8, "era": "today" } }, { "timer": 14 }] }, { "not": { "flag": "story.credits" } }] },
+          "when": { "all": [{ "flag": "story.party.arrived" }, { "flag": "flag.end", "eq": "behalten" }, { "timer": 3.4 }, { "not": { "flag": "story.credits" } }] },
           "do": [
             { "do": "say", "id": "imhoff.end.ankunft", "speaker": "imhoff", "text": "Da ist ja unser Nachzügler! Fünfzehn. Jetzt stimmt’s wieder.", "delay": 0.4 },
             { "do": "say", "id": "jostd.end.behalten", "speaker": "jostd", "text": "Das machen die sonst nie. Bei keinem. Die mögen dich. Oder sie passen auf dich auf.", "delay": 1.2 },

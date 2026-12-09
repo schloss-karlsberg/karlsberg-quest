@@ -3,21 +3,27 @@
  * frame"): before the text card, the camera leaves the player's eyes and the world itself plays
  * the picture, then the card opens.
  *
- *  museum  dawn in the present: the camera rises over the clearing, the horn sounds
- *          the falling signal, five hounds lie down one after another and their eyes go out, the fog lifts
- *          and the sun comes up.
- *  burn    the pages burn in the air before you: they curl, glow at the edges and fall apart into
- *          embers. Then, through the hole the flame eats into one page after another, three
- *          memories played by the world (fx/stage/end-memories): the Ehrenhof in the light of 1789,
- *          fireworks over the palace, the pack in the frost fog of the Apfelallee. Back in the
- *          present the embers rise as points of light and the camera follows them up.
- *  keep    the dark closes in (dusk to night in seconds, the fog goes black), the camera turns
- *          slowly round — and behind you, one pair after another, the eyes open.
+ *  museum  dawn in the present: the horn sounds the falling signal, five hounds on the terrace
+ *          between the wall and the spring house lie down one after another and their eyes go
+ *          out; the camera lifts a little over the trough, the fog thins and the sun comes up.
+ *          The Bussole's needle settles north in the corner of the picture.
+ *  burn    the last page before you in the dim morning; a match flares up, comes to the page's
+ *          corner and sets it alight (endings/match.ts: the flame is the only light). Then the
+ *          pages burn in the air: they curl, glow at the edges and fall apart into embers, and
+ *          through the hole the flame eats into one page after another, three memories played by
+ *          the world (fx/stage/end-memories): the Ehrenhof in the light of 1789, fireworks over
+ *          the palace, the pack in the frost fog of the Apfelallee. Back in the present the embers
+ *          rise as points of light and the camera follows them up.
+ *  keep    the dark closes in (dusk to night in seconds), the camera turns round and comes down:
+ *          behind you five prints lie in the hoarfrost, up to where you stand and no further
+ *          (fx/stage/end-prints). Then it lifts along them, and in the dark they came out of, one
+ *          pair after another, the eyes open.
  *
- * ~11 s, real time (it plays behind no modal; a slow software renderer does not stretch it). Any
- * key / click / the button skips. Reduced motion: no camera flight — two calm still shots with a
- * cross-fade; reduced flashing: the eras cross-fade instead of flashing. The look and the camera
- * are restored before the card opens.
+ * 9 to 18 s on game time. Any key / click / the button skips. The camera is taken through
+ * `ctx.cinematic` (the character is not drawn: the view is the player's own), the HUD is out of
+ * the picture (`html[data-kq-stage]`). Reduced motion: no camera flight, two calm still shots (the
+ * burn: the match's still first, a steady flame); reduced flash: the eras cross-fade instead of
+ * flashing. The look and the camera are restored before the card opens.
  */
 import {
   AdditiveBlending,
@@ -29,6 +35,7 @@ import {
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
+  type PerspectiveCamera,
   PlaneGeometry,
   Points,
   Quaternion,
@@ -42,10 +49,35 @@ import { h } from '../../../ui/dom';
 import { type EraLook } from '../../../world/eraPresets';
 import { MEMORY_SHOTS, MemoryShots } from '../../fx/stage/end-memories';
 import type { EndingId } from '../types';
+import { MatchPicture } from './match';
 
 /** Seconds of each staged ending (normal / reduced motion). */
-export const STAGE_SECONDS: Record<EndingId, number> = { museum: 7.5, burn: 15.5, keep: 11 };
+export const STAGE_SECONDS: Record<EndingId, number> = { museum: 8.6, burn: 17.5, keep: 12.6 };
 export const STAGE_SECONDS_REDUCED = 7;
+/** The burn ending's match picture comes before the flying pages (normal / its still with reduced motion). */
+export const BURN_MATCH = 2;
+export const BURN_MATCH_REDUCED = 1.6;
+/** The camera owner of a staged ending (`ctx.cinematic`). */
+export const STAGE_CAMERA = 'ending-stage';
+/** The lens of the match close-up (degrees). */
+const CLOSE_FOV = 44;
+
+/** Mark the page while a stage plays (the HUD's CSS reads it); a document without a root element has none. */
+function rootAttr(name: string, value: string | null): void {
+  const root = typeof document === 'undefined' ? undefined : (document.documentElement as HTMLElement | undefined);
+  if (value === null) root?.removeAttribute?.(name);
+  else root?.setAttribute?.(name, value);
+}
+
+/** Length of ending `id` (s). */
+export function stageSeconds(id: EndingId, reduced: boolean): number {
+  return reduced ? STAGE_SECONDS_REDUCED + (id === 'burn' ? BURN_MATCH_REDUCED : 0) : STAGE_SECONDS[id];
+}
+
+/** When the keep ending's eyes open in the dark beyond the prints (s). */
+export function keepEyesAt(reduced: boolean): number {
+  return reduced ? STAGE_SECONDS_REDUCED / 2 : 7.2;
+}
 
 const smooth = (v: number) => {
   const c = Math.max(0, Math.min(1, v));
@@ -54,32 +86,44 @@ const smooth = (v: number) => {
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const mixHex = (a: string, b: string, k: number) => '#' + new Color(a).lerp(new Color(b), Math.max(0, Math.min(1, k))).getHexString();
 
-/** Pure timeline of an ending (tests): camera offsets and the world's look at time t. */
-export function stageAt(id: EndingId, t: number, reduced: boolean): { rise: number; back: number; turn: number; pitch: number; fade: number; fog: number; sun: number; dark: number } {
-  const T = reduced ? STAGE_SECONDS_REDUCED : STAGE_SECONDS[id];
+/**
+ * Pure timeline of an ending (tests): camera offsets and the world's look at time t. `rise` /
+ * `down` metres above / below the eye, `back` metres behind it, `turn` and `pitch` radians, `zoom`
+ * 0..1 towards the close-up lens, `dim` 0..1 the surroundings darkened round the match.
+ */
+export function stageAt(id: EndingId, t: number, reduced: boolean): { rise: number; down: number; back: number; turn: number; pitch: number; zoom: number; fade: number; fog: number; sun: number; dark: number; dim: number } {
+  const T = stageSeconds(id, reduced);
   const fade = smooth((t - (T - 1.2)) / 1.0) + (1 - smooth(t / 0.6)) * 0.85;
+  const still = t < T / 2 ? 0 : 1;
   if (id === 'museum') {
-    const k = reduced ? (t < T / 2 ? 0 : 1) : smooth(t / 5);
-    return { rise: 6 * k, back: 4 * k, turn: 0, pitch: -0.2 * k, fade, fog: 1 - 0.75 * smooth((t - 2) / 4.5), sun: smooth((t - 2.5) / 4.5), dark: 0 };
+    // a small crane over the trough: the hounds on the terrace stay large in the picture
+    const k = reduced ? still : smooth((t - 0.4) / 4.6);
+    return { rise: 1.1 * k, down: 0, back: 1.6 * k, turn: 0, pitch: -0.1 * k, zoom: 0, fade, fog: 1 - 0.75 * smooth((t - 2) / 4.5), sun: smooth((t - 2.5) / 4.5), dark: 0, dim: 0 };
   }
   if (id === 'burn') {
-    const k = reduced ? 0 : smooth((t - 12.1) / 2.4);
-    return { rise: 0, back: 0, turn: 0, pitch: lerp(-0.05, 0.85, k), fade, fog: 1, sun: 0, dark: 0 };
+    // the close-up on the page and the match, then up to the flying pages; at the end the embers
+    const lift = reduced ? (t < burnShotAt(0, true).t0 ? 0 : 1) : smooth((t - 2.3) / 1.1);
+    const k = reduced ? 0 : smooth((t - (12.1 + BURN_MATCH)) / 2.4);
+    return { rise: 0, down: 0, back: 0, turn: 0, pitch: lerp(lerp(-0.5, -0.05, lift), 0.85, k), zoom: 1 - lift, fade, fog: 1, sun: 0, dark: 0, dim: 1 - lift };
   }
-  const k = reduced ? (t < T / 2 ? 0 : 1) : smooth((t - 3.2) / 3.6);
-  return { rise: 0, back: 0, turn: Math.PI * k, pitch: -0.04 * k, fade, fog: 1 + 2.2 * smooth(t / 3.5), sun: 0, dark: smooth(t / 3.5) };
+  // round to the prints behind you and down to them; then up along them to where they came from
+  const k = reduced ? still : smooth((t - 2.4) / 3.0);
+  const up = reduced ? 0 : smooth((t - 7.8) / 2.6);
+  // (a lower eye and a longer lens: the prints are a hand wide and must read at 640 × 360)
+  return { rise: 0, down: 0.67 * k - 0.2 * up, back: 0, turn: Math.PI * k, pitch: (reduced ? -0.5 : -0.62) * k + 0.5 * up, zoom: (reduced ? 0.35 : 0.5) * k - 0.3 * up, fade, fog: 1 + 2.2 * smooth(t / 3.5), sun: 0, dark: smooth(t / 3.5), dim: 0 };
 }
 
 /**
- * Which memory of the burn ending shows at time t (−1: none) and how far through it (0..1).
- * Normal: three pages of 3 s from 3.0 s; reduced motion: three still shots of 1.6 s from 1.2 s.
+ * Which memory of the burn ending shows at time t (−1: none) and how far through it (0..1); `t0`
+ * when the first one opens. Normal: three pages of 3 s after the match and the first flying pages;
+ * reduced motion: three still shots of 1.6 s after the match's still.
  */
-export function burnShotAt(t: number, reduced: boolean): { i: number; u: number } {
-  const t0 = reduced ? 1.2 : 3.0;
+export function burnShotAt(t: number, reduced: boolean): { i: number; u: number; t0: number } {
+  const t0 = reduced ? 1 + BURN_MATCH_REDUCED : 3.0 + BURN_MATCH;
   const d = reduced ? 1.6 : 3.0;
   const k = (t - t0) / d;
   const i = Math.floor(k);
-  return i >= 0 && i < MEMORY_SHOTS.length ? { i, u: k - i } : { i: -1, u: 0 };
+  return i >= 0 && i < MEMORY_SHOTS.length ? { i, u: k - i, t0 } : { i: -1, u: 0, t0 };
 }
 
 const PAGE_VERT = /* glsl */ `
@@ -163,7 +207,7 @@ class Pages {
   private seed = 7;
   private rnd = () => ((this.seed = (this.seed * 16807) % 2147483647) / 2147483647);
 
-  constructor(origin: Vector3, fwd: Vector3) {
+  constructor(origin: Vector3, fwd: Vector3, t0: number) {
     this.group.name = 'ending-pages';
     const g = new PlaneGeometry(0.21, 0.3, 6, 8);
     const seeds = new Float32Array(PAGES);
@@ -179,7 +223,7 @@ class Pages {
       const p = origin.clone().addScaledVector(fwd, 2.2 + this.rnd() * 1.2).addScaledVector(right, (this.rnd() - 0.5) * 1.6);
       p.y += -0.4 + this.rnd() * 0.3;
       const v = new Vector3((this.rnd() - 0.5) * 0.25, 0.35 + this.rnd() * 0.35, (this.rnd() - 0.5) * 0.25);
-      this.page.push({ p, v, rot: this.rnd() * 6, spin: (this.rnd() - 0.5) * 2, start: i * 0.13, burnAt: 1.2 + i * 0.12 + this.rnd() * 0.8, done: false });
+      this.page.push({ p, v, rot: this.rnd() * 6, spin: (this.rnd() - 0.5) * 2, start: t0 + i * 0.13, burnAt: 1.2 + i * 0.12 + this.rnd() * 0.8, done: false });
     }
     const eg = new BufferGeometry();
     eg.setAttribute('position', new BufferAttribute(this.pos, 3));
@@ -299,6 +343,15 @@ export class EndingStage {
     }
   };
   private eraIdx = -1;
+  private match: MatchPicture | null = null;
+  private eyes = false;
+  /** The camera is ours through `ctx.cinematic` (the character is not drawn); false: refused or taken away. */
+  private took = false;
+  private fov0 = 0;
+  private readonly poseP = new Vector3();
+  private readonly poseQ = new Quaternion();
+  private poseFov = 0;
+  private posed = false;
   /** Tests / screenshots: hold the picture at this time (null: run). */
   holdAt: number | null = null;
 
@@ -327,6 +380,13 @@ export class EndingStage {
     this.eraIdx = -1;
     const pl = ctx.player;
     this.eye = { x: pl.position.x, y: pl.position.y, z: pl.position.z, yaw: pl.yaw, pitch: pl.pitch };
+    this.eyes = false;
+    this.posed = false;
+    this.fov0 = ctx.camera.fov;
+    // the view is the player's own: the camera slot hides the character (the lens stands inside
+    // its head) and holds the pose this stage wrote in its last frame
+    // (a headless context without the camera slot plays the stage as before, by writing the camera)
+    this.took = ctx.cinematic?.takeCamera?.(STAGE_CAMERA, (cam) => this.shoot(cam), { showAvatar: false, freeze: false, onRelease: () => (this.took = false) }) === true;
     pl.frozen = true;
     pl.lookLocked = true;
     // the mouse belongs to „Überspringen“ and the picture (a click skips): free it from pointer lock,
@@ -334,6 +394,8 @@ export class EndingStage {
     ctx.input.releaseLock();
     this.look0 = structuredClone(ctx.world.look);
     ctx.ui.hud.show(false);
+    // nothing of the HUD over the picture (the Bussole and the tracker fade too slowly on their own)
+    rootAttr('data-kq-stage', id);
     // letterbox, the skip button and the fade (DOM); the picture itself is the world
     this.fadeEl = h('div.kqs-stage-fade');
     this.eraEl = h('div.kqs-stage-era', { 'aria-live': 'polite' });
@@ -355,9 +417,10 @@ export class EndingStage {
     document.addEventListener('keydown', this.onKey, true);
     const fwd = new Vector3(-Math.sin(pl.yaw), 0, -Math.cos(pl.yaw));
     if (id === 'museum') {
-      // the pack lies down in the clearing before you (an arc 7 m ahead, facing you)
-      const c = { x: this.eye.x + fwd.x * 3, z: this.eye.z + fwd.z * 3 };
-      ctx.events.emit('story:cue', { id: 'hunt:tableau', data: { kind: 'lie', n: 5, x: c.x, z: c.z, r: 4.5, face: (pl.yaw * -180) / Math.PI } });
+      // the pack lies down before you: an arc on the terrace between the low wall and the spring
+      // house, 3.5 to 5 m ahead and facing you (further out the middle hound stood behind the house)
+      const c = { x: this.eye.x + fwd.x * 2.4, z: this.eye.z + fwd.z * 2.4 };
+      ctx.events.emit('story:cue', { id: 'hunt:tableau', data: { kind: 'lie', n: 5, x: c.x, z: c.z, r: 2.6, face: (pl.yaw * -180) / Math.PI } });
       // the Bussole in the corner of the picture: for the first time its needle settles north
       const svg = document.querySelector('[data-testid="bussole"] svg');
       if (svg) {
@@ -368,13 +431,15 @@ export class EndingStage {
         this.needle = { a: 70, v: 0 };
       }
     } else if (id === 'keep') {
-      // behind you, in the dark
-      ctx.events.emit('story:cue', { id: 'hunt:tableau', data: { kind: 'eyes', n: 5, x: this.eye.x, z: this.eye.z, r: 8, face: (pl.yaw * -180) / Math.PI + 180 } });
-      // and before you, five prints in the hoarfrost that lead up to you and not away (they stay)
-      ctx.events.emit('story:cue', { id: 'end-prints', data: { x: this.eye.x + fwd.x * 1.4, z: this.eye.z + fwd.z * 1.4, n: 5, r: 1.2, ring: false } });
+      // behind you, on the floor of the ravine: five prints in the hoarfrost that come up to where
+      // you stand and do not lead away (they stay); the eyes open later, where the prints came from
+      ctx.events.emit('story:cue', { id: 'end-prints', data: { x: this.eye.x, z: this.eye.z, n: 5, r: 0.85, ring: false, heading: pl.yaw + Math.PI, size: 0.3, step: 0.52, glow: 0.1 } });
     } else {
-      this.pages = new Pages(new Vector3(this.eye.x, this.eye.y + 1.55, this.eye.z), fwd);
+      const reduced = this.reduced();
+      this.pages = new Pages(new Vector3(this.eye.x, this.eye.y + 1.55, this.eye.z), fwd, reduced ? BURN_MATCH_REDUCED - 0.6 : BURN_MATCH);
       ctx.scene.add(this.pages.group);
+      this.match = new MatchPicture();
+      this.match.addTo(ctx.scene);
       this.memories = new MemoryShots(ctx);
     }
   }
@@ -392,6 +457,9 @@ export class EndingStage {
     this.soundCaption = null;
     this.pages?.dispose();
     this.pages = null;
+    this.match?.dispose();
+    this.match = null;
+    rootAttr('data-kq-stage', null);
     this.holeEl = null;
     this.needleEl = null;
     // the world's era back before the look (setEra sets the era's look)
@@ -402,6 +470,15 @@ export class EndingStage {
       ctx.world.applyLook();
     }
     this.look0 = null;
+    // the lens and the camera back (the slot eases the last picture into the player's view)
+    const cam = ctx.camera;
+    if (!this.took && this.fov0 > 0 && Math.abs(cam.fov - this.fov0) > 1e-4) {
+      cam.fov = this.fov0;
+      cam.updateProjectionMatrix();
+    }
+    if (this.took) ctx.cinematic.releaseCamera(STAGE_CAMERA);
+    this.took = false;
+    this.posed = false;
     // the museum's hounds stay down behind the card; the keep ending's eyes too (the card is the
     // same night) — the burn leaves nothing
     if (id === 'burn' || !showCard) ctx.events.emit('story:cue', { id: 'hunt:tableau', data: { kind: 'off' } });
@@ -420,6 +497,24 @@ export class EndingStage {
     if (this.id && this.holdAt === null) this.t += dt;
   }
 
+  /** The camera slot's shot: the pose of the stage's last frame (the slot runs before `frame`). */
+  private shoot(cam: PerspectiveCamera): void {
+    if (!this.posed) return;
+    cam.position.copy(this.poseP);
+    cam.quaternion.copy(this.poseQ);
+    if (Math.abs(cam.fov - this.poseFov) > 1e-4) {
+      cam.fov = this.poseFov;
+      cam.updateProjectionMatrix();
+    }
+  }
+
+  private keepPose(cam: PerspectiveCamera): void {
+    this.poseP.copy(cam.position);
+    this.poseQ.copy(cam.quaternion);
+    this.poseFov = cam.fov;
+    this.posed = true;
+  }
+
   /** Per rendered frame (after the camera followed the player). */
   frame(): void {
     if (!this.id) return;
@@ -430,7 +525,7 @@ export class EndingStage {
     if (this.soundCaption) this.soundCaption.hidden = this.t >= this.captionUntil;
     const id = this.id;
     const reduced = this.reduced();
-    const T = reduced ? STAGE_SECONDS_REDUCED : STAGE_SECONDS[id];
+    const T = stageSeconds(id, reduced);
     const s = stageAt(id, this.t, reduced);
     // ---- camera
     const cam = ctx.camera;
@@ -442,12 +537,18 @@ export class EndingStage {
     const x = e.x - fx * s.back;
     const z = e.z - fz * s.back;
     const ground = ctx.world.heightAt(x, z);
-    const y = Math.max(ground + 1.2, e.y + eyeH + s.rise);
+    const y = Math.max(ground + 0.9, e.y + eyeH + s.rise - s.down);
     cam.position.set(x, y, z);
     cam.rotation.set(0, 0, 0, 'YXZ');
     cam.rotation.y = yaw;
     cam.rotation.x = e.pitch * (1 - Math.min(1, Math.abs(s.pitch) * 3)) + s.pitch;
+    const fov = lerp(this.fov0 || cam.fov, CLOSE_FOV, s.zoom);
+    if (Math.abs(cam.fov - fov) > 1e-4) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
     cam.updateMatrixWorld();
+    this.keepPose(cam);
     // ---- the world's look
     const L0 = this.look0!;
     const L = structuredClone(L0);
@@ -474,22 +575,39 @@ export class EndingStage {
       L.sun.elevation = lerp(L0.sun.elevation, 14, s.sun);
       L.sun.color = mixHex(L0.sun.color, '#ffd9a8', s.sun);
       L.sky.horizon = mixHex(L0.sky.horizon, '#f0c7a0', s.sun * 0.6);
-      L.grade.exposure = L0.grade.exposure * (1 + 0.12 * s.sun);
+      // the dawn look is dim under the trees: the sunrise has to be seen on the hounds
+      L.grade.exposure = L0.grade.exposure * (1 + 0.35 * s.sun);
+      L.ambient.intensity = L0.ambient.intensity * (1 + 0.3 * s.sun);
     } else if (id === 'keep') {
+      // night, but a night you can see the ground in: the rime carries the picture
       L.fog.color = mixHex(L0.fog.color, '#0b0e16', s.dark);
       L.fog.sunColor = mixHex(L0.fog.sunColor, '#05060a', s.dark);
-      L.fog.density = L0.fog.density * s.fog;
-      L.fog.ground = L0.fog.ground * s.fog;
+      L.fog.density = L0.fog.density * (1 + (s.fog - 1) * 0.5);
+      L.fog.ground = L0.fog.ground * (1 + (s.fog - 1) * 0.5);
       L.sky.zenith = mixHex(L0.sky.zenith, '#010204', s.dark);
       L.sky.horizon = mixHex(L0.sky.horizon, '#10131c', s.dark);
-      L.sun.intensity = L0.sun.intensity * (1 - 0.6 * s.dark);
-      L.ambient.intensity = L0.ambient.intensity * (1 - 0.5 * s.dark);
-      L.grade.exposure = L0.grade.exposure * (1 + 0.15 * s.dark);
-      L.grade.vignette = Math.min(0.9, L0.grade.vignette + 0.35 * s.dark);
+      L.sun.color = mixHex(L0.sun.color, '#9fb4dc', s.dark);
+      L.sun.intensity = L0.sun.intensity * (1 - 0.5 * s.dark);
+      L.ambient.intensity = L0.ambient.intensity * (1 - 0.35 * s.dark);
+      L.grade.exposure = L0.grade.exposure * (1 + 0.3 * s.dark);
+      L.grade.vignette = Math.min(0.9, L0.grade.vignette + 0.3 * s.dark);
+      if (!this.eyes && this.t >= keepEyesAt(reduced)) {
+        this.eyes = true;
+        // where the prints came from: five pairs of eyes at the rim of the frost, close enough
+        // to read and in an arc narrow enough to stand in one picture
+        ctx.events.emit('story:cue', { id: 'hunt:tableau', data: { kind: 'eyes', n: 5, x: e.x, z: e.z, r: 3.8, spread: 1.5, face: (e.yaw * -180) / Math.PI + 180, stagger: 0.45 } });
+      }
     } else {
       // the memories, each through the hole the flame eats into a page
       const m = this.memories;
       const shot = burnShotAt(this.t, reduced);
+      // the match and the page it lights: only in the present, until the first memory opens
+      const match = this.match;
+      if (match) {
+        match.group.visible = shot.i < 0 && this.t < shot.t0;
+        if (match.group.visible) match.frame(this.t, dt, reduced || ctx.settings.state.reducedFlash === true, cam, ctx.renderer.domElement.height / (2 * Math.tan(((cam.fov * Math.PI) / 180) / 2)));
+        else match.hide();
+      }
       m?.show(shot.i);
       if (m && shot.i >= 0) {
         if (shot.i !== this.eraIdx) {
@@ -503,6 +621,7 @@ export class EndingStage {
           }
         }
         m.camera(shot.u, reduced);
+        this.keepPose(cam);
         m.frame(dt);
         const ML = m.look();
         if (ML) {
@@ -522,13 +641,20 @@ export class EndingStage {
         if (this.t >= T) this.finish();
         return;
       }
-      // fire light from the pages
-      L.glow = { color: '#ff8a3a', intensity: Math.max(0, Math.min(1, (this.t - 1) / 1.5)) * 0.7 * (1 - smooth((this.t - 8) / 2)) };
+      // fire light from the pages (they fly once the match has done its work)
+      const pt = this.t - (reduced ? BURN_MATCH_REDUCED - 0.6 : BURN_MATCH);
+      L.glow = { color: '#ff8a3a', intensity: Math.max(0, Math.min(1, (pt - 1) / 1.5)) * 0.7 * (1 - smooth((pt - 8) / 2)) };
+      // the close-up: the morning held back, so the flame is the light in the picture
+      L.sun.intensity = L0.sun.intensity * (1 - 0.7 * s.dim);
+      L.ambient.intensity = L0.ambient.intensity * (1 - 0.6 * s.dim);
+      L.grade.vignette = Math.min(0.9, L0.grade.vignette + 0.3 * s.dim);
       const scale = ctx.renderer.domElement.height / (2 * Math.tan(((cam.fov * Math.PI) / 180) / 2));
       this.pages?.frame(this.t, dt, scale);
     }
     ctx.world.look = L;
     ctx.world.applyLook();
+    // the match's warm pool on the trough and the ground (after the look: the lantern light is the world's)
+    if (this.match?.group.visible) this.match.light();
     if (this.fadeEl) this.fadeEl.style.opacity = String(Math.min(1, s.fade));
     if (this.t >= T) this.finish();
   }

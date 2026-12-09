@@ -66,11 +66,16 @@ in the shipped Chapter 1 story and the Bleiche runtime tests.
 
 ## Round 24 follow-up
 
-- [ ] Review the opening match shot of ending stage `burn` (Verbrennen), at the
+- [x] Review the opening match shot of ending stage `burn` (Verbrennen), at the
   Quelle under the caption „[Ein Streichholz flammt auf]“. The frame is very dark
   and two thick black loops fill the centre over the spring, obscuring the
   match and page. Check for the visitor's glasses intersecting the camera before
   adjusting the framing or lighting. Round 24 screenshot 06 shows the issue.
+  The staged endings now take the camera slot with the character hidden (the
+  lens stood inside the head, so the loops were most likely the glasses; not
+  reproduced), and the scene opens on a close-up of the last page with a match
+  whose flame lights it (`endings/match.ts`). `e2e/endings-pictures.spec.ts`
+  attaches the frames.
 - [ ] Hand-play Behalten from the choice through the party and credits into
   free exploration. Round 24 played Verbrennen and verified its recap and
   credits, leaving Behalten for a separate run.
@@ -265,3 +270,26 @@ and the next key press.
   eyes, and the Museum hounds and dawn exposure. At each party, read the
   host from the new approach. Walk into the credits holding W, check skipping
   and the last group picture at 640 × 360, then return to free exploration.
+
+## Round 26 follow-up (the endings' pictures)
+
+- [x] Verbrennen: a visible match flame with its own warm light on the paper, the
+  surroundings held dark, the paper catching (round 26 shot 12 was dark).
+- [x] Behalten: the camera turns round and comes down to five prints in the hoarfrost
+  that end where the player stands, then lifts along them to the eyes (the prints of
+  round 26 lay under the trough and behind the wall, out of every shot).
+- [x] Ins Museum: all five hounds before the lens (the middle one stood behind the
+  spring house, and the camera flew 6 m up into the fog).
+- [x] The epilogue's button says „Zum Fest“.
+- [x] The player arrives at the party four and a half to seven metres from the host, who faces
+  them; Hanne and Jost stand next to him when they speak (round 26: 22 to 27 m).
+- [x] The credits camera takes the game; a key held from the walk in does not cancel it.
+- [x] A last picture (the group in two rows, the player in the middle) and a closing
+  card with „Ende“, the title, the years, the dedication and the thanks.
+- [ ] On a real GPU, judge what the hosted frames cannot show: the flame's size and
+  glow under bloom, the rime and the prints at night on Mittel and Hoch, the eyes on
+  the bank, the faces in the group picture behind the card at 640 × 360 and on a
+  phone, and whether 148 seconds without control during the credits feel right
+  (holding Enter skips). The pull request lists the moments to look at.
+- [ ] The party has no group photo of its own to take; the tour's group pose
+  (TASK-243) is still open.

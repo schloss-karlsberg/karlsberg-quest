@@ -545,10 +545,11 @@ map and to the left of the unlocked skills. `e2e/minimap.spec.ts` checks the liv
 ### 8.5 Phone credits and standalone skill unlocks (2026-11-26)
 
 **Credits (MR 13).** Both credit modes hide the visible gameplay controls on phones and keep the
-strip and Skip button within the safe width. The crawl clears the lower letterbox. A drag on the
-play surface outside the strip and Skip button hands the camera back while the crawl continues.
-The cinematic marks whether it locks input, so the unlocked credits orbit leaves that surface
-available. The party spec checks the hit targets and that the track keeps moving after hand-back.
+strip and Skip button within the safe width. The crawl clears the lower letterbox. Since round
+26 the credits' camera way locks input like every cinematic (a held stick or key cancelled it at
+its start): the play surface is hidden while it plays and a drag does nothing. The party spec
+checks the hit targets of the strip and Skip, and that a drag leaves the camera way and the
+crawl running.
 The reduced-motion list sits above the home indicator and scrolls natively. Controls return when
 the credits end. The portrait phone keeps the rotate overlay in front, and tablets retain the side
 gutter for controls.

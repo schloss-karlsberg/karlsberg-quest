@@ -455,7 +455,8 @@ test('story: ending, epilogue and credits', async ({ page }) => {
     const after = k.ctx.save.peek();
     return { beat: before?.systems.story?.beat, arrived: before?.flags['story.party.arrived'], loaded, x: after?.player.x, z: after?.player.z };
   });
-  expect(arrival).toEqual({ beat: 'e3', arrived: undefined, loaded: true, x: 1200, z: -1095 });
+  // the arrival by the host's table (src/systems/party/placements.ts PARTY_ARRIVAL.museum)
+  expect(arrival).toEqual({ beat: 'e3', arrived: undefined, loaded: true, x: 1212.5, z: -1107.7 });
   // the party (bible 06-enden §8): Gerold's speech, then the credits strip over the party
   await page.evaluate(() => {
     const k = window.kq!;
