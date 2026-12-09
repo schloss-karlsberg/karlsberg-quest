@@ -4,7 +4,7 @@ aliases:
 - TASK-243
 title: Round 22 follow-ups
 slug: round-22-follow-ups
-status: todo
+status: in-progress
 priority: 2
 owner: ''
 projects: []
@@ -118,3 +118,67 @@ recorded-audio timing remain in the checklist above.
   repeated lines in both directions. The review reached only the February approach.
 - [ ] Fight the Steinbrecher with combat enabled and read the first Quaderwurf prompt
   at the actual wind-up. The debug jump at the horn left combat disabled.
+
+## Plan
+_Status: approved 2026-12-09 (Gerold waves too)_
+
+Scope of this slice: the item "Give the tour group a pose for the group photo and verify it
+through the viewfinder". The other items are hand-play checks or separate design work and stay
+open. On Ship this item is ticked and the task goes back to `todo` for them.
+
+**Approach:** The people bodies already have a native one-shot `wave` and a head `lookAt`, but
+the walk system's bodies pass on nothing except locomotion (R21-5: "the walk bodies have no clip
+for it yet"). The walk runtime makes a gather that faces the player (`gather … face: player`,
+today only `t2b`) pose while the phone is up (`photo:open` until `photo:close`). Every still figure
+of that group within 40 m looks into the lens and waves now and then: first after a staggered
+0.3–1.5 s, then every 3.5–6 s, seeded per figure. They never wave in unison, and about a third
+wave at any moment. The pose ends when the phone goes down, the group moves off or a conversation
+takes the body. Reduced motion keeps the look and drops the waves, like the warm NPC greeting.
+
+**Files to touch:**
+- `src/systems/walk/runtime.ts` - `BodyClip` gains `wave`; optional `Body.look`; lens state from `photo:open` / `photo:close`; the pose schedule in `sync()`; optional `WalkWorld.lens()`.
+- `src/systems/walk/bodies.ts` - `personBody` passes `wave` to `person.play('wave')` and `look` to `person.lookAt`.
+- `src/systems/walk/index.ts` - the lens position (the camera while the phone is up).
+- `tests/walk-system.test.ts` - pose cases with the fake bodies.
+- `e2e/walk.spec.ts` - the group photo at `t2b` through the viewfinder.
+- `docs/design/tour/README.md` (the R21-5 note), `docs/ACTION-RPG.md` §14, `docs/PRD.md` changelog - behaviour change.
+
+**Steps:**
+- [x] 1. Runtime: the `wave` clip, the optional look, the lens state, the seeded pose schedule, the end rules, reduced motion.
+- [x] 2. Wiring: `personBody` (wave, look) and the lens position in `index.ts`.
+- [x] 3. Unit tests (`tests/walk-system.test.ts`): a pose only with the phone up and only for a gather facing the player; staggered first waves; repeats; the pose ends on close, release and a conversation; reduced motion looks without waving; no pose beyond 40 m.
+- [ ] 4. E2E (`e2e/walk.spec.ts`): `story.goto('tour', 't2b')`, stand in front of the group, open the viewfinder; visitors wave (`kq.people` shot `wave`) and turn their heads; a screenshot through the viewfinder; the shot still scores `tour.gruppe`; phone down, heads forward.
+- [ ] 5. Docs: tour README (R21-5 note), `docs/ACTION-RPG.md` §14 row, `docs/PRD.md` changelog row.
+- [ ] 6. Four gates, the e2e specs below, after screenshots.
+
+**Test plan:** `pnpm exec vitest run tests/walk-system.test.ts`; `pnpm typecheck`, `pnpm test`,
+`pnpm validate`, `pnpm build`; `pnpm exec playwright test e2e/walk.spec.ts --workers=1`, then
+`e2e/tour-slice.spec.ts` and `e2e/photo.spec.ts` (t2b and the viewfinder). CI selects handoffs,
+walk, tour-slice, integration, animals, party and chapter-prolog for `src/systems/walk/**`.
+Manual: `http://localhost:5280/?nosave&fresh&debug`, start the tour, `kq.story.goto('tour', 't2b')`,
+stand in front of Gerold, press N: the group looks into the lens and waves now and then.
+Screenshots (before / after): the viewfinder at `t2b` from in front of the group, same script both
+times (`test-results/contribute/TASK-243/`).
+
+**Risks:** A wave while a member still walks into its slot would blend on the upper body (the pose
+waits for speed < 0.05). The npc system turns Gerold's head in a conversation (the walk runtime
+already keeps its hands off a talking body). People animation freezes beyond 40 m (the pose limit
+matches). The photo judge scores positions, not clips, so the stars do not change.
+
+**Open questions:** Gerold waves too (he asked for the photo), or only the visitors? Default: he
+waves too. Is a wave every 3.5–6 s per figure the right rhythm?
+
+## Progress
+- Branch: `fix/task-243-round-22`
+- 2026-12-09: before screenshot `test-results/contribute/TASK-243/before-1.jpg` (the viewfinder at
+  `t2b` at 2×, taken in the app's browser pane on the real GPU: `scripts/dev/shot.mjs` timed out
+  under SwiftShader on this machine, also with `?manual&q=low`).
+- 2026-12-09: step 1 done - `POSE` and the pose in `WalkRuntime.sync()`; `BodyClip` gains `wave`,
+  `Body.look` is optional (other test fakes stay valid). Plan change after the live check: with the
+  planned first wave at 0.3–1.5 s all fifteen waved together for a second (a wave lasts 1.7–2.1 s),
+  so the first wave is spread over 0.2–4.7 s and the repeat is every 4–7 s. In real time over 12 s:
+  4.8 of 15 waving on average, 9 at most.
+- 2026-12-09: step 2 done - `personBody` plays `wave` (fade 0.3) and passes `look` to `lookAt`;
+  the lens is `ctx.camera.position`; `kq.walk.list()` reports `posing` and `waves`.
+- 2026-12-09: step 3 done - five cases in `tests/walk-system.test.ts` (41 pass); breaking the
+  reduced-motion or the 40 m rule fails two of them.
