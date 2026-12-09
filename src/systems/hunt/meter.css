@@ -76,7 +76,8 @@ html[data-kq-contrast] .kq-hunt-meter .kq-court-eye svg path {
   }
   /* Keep the full chip to the left of Kastanie. */
   html[data-kq-touch] .kq-hunt-meter {
-    translate: calc(-26px / var(--kq-t-hud-zoom));
+    margin-left: 32px;
+    translate: calc(20px / var(--kq-t-hud-zoom));
   }
 }
 

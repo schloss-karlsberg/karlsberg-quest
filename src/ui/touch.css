@@ -107,9 +107,6 @@ html[data-kq-touch] .kq-root:has(.kq-prompt.show):not(:has(.kq-t-btn.interact.li
   html[data-kq-touch] .kq-root:has(.kq-subtitles:not(:empty)) .kq-t-stick-ghost {
     display: none;
   }
-  html[data-kq-touch] .kq-root:has(:is(.kq-t-btn.interact.lit, .kq-toasts > .kq-notice:not([hidden], .kq-notice-out), .kq-action-notice:not([hidden]), .kqp-card.kqp-in:not(.kqp-held, .kqp-out))) .kq-t-stick-ghost {
-    visibility: hidden;
-  }
   /* A story timer chip (the Festsaal's „Hanne wartet“) is wider than the patrol chip and sits in
      the same bottom band: after a Continue inside the hall the resting hint reached its left edge. */
   html[data-kq-touch] body:has(.kq-dock-boss > .kqs-wait) .kq-t-stick-ghost {

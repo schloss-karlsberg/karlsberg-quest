@@ -732,7 +732,7 @@ html[data-kq-contrast] .kq-wm-dist {
     max-width: min(185px, 24vw);
   }
   /* The compass band stays available while a prompt, notice or receipt uses this corner. */
-  html:not([data-kq-touch]) .kq-root:has(:is(.kq-prompt.show, .kq-toasts .kq-notice:not(.kq-notice-out, [hidden]), .kq-dock-feed > * > :not(.kqq-out))) .kqs-bussole {
+  html:not([data-kq-touch]) .kq-root:has(.kq-hud .kq-toasts .kq-notice:not(.kq-notice-out, [hidden])) .kqs-bussole {
     opacity: 0;
     transition: none;
   }
