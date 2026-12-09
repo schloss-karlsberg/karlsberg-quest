@@ -2,6 +2,7 @@ import { Scene, Sprite, Vector3 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/core/context';
 import { createInitialState, GameStateStore } from '../src/core/state';
+import { createStorySlice } from '../src/systems/story/engine';
 import { FESTSAAL_FLAG, FestsaalObjects, type FestsaalSpot } from '../src/systems/interiors/festsaal';
 import { disposalCounts } from './disposal-counts';
 
@@ -70,4 +71,19 @@ it('releases Festsaal props on every re-entry or clear, and keeps one texture un
   expect(batches.map((batch) => ({ live: batch.live(), repeated: batch.repeated() }))).toEqual(
     Array.from({ length: 4 }, () => ({ live: 0, repeated: [] })),
   );
+});
+
+it('keeps every choice out of reach until the hall explanation is credited', () => {
+  const { state, props } = setup();
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_4' };
+  const keys = ['tuergriff', 'dukat', 'uhr'] as const;
+  props.show(keys.map((key, index) => ({ key, x: index * 6, y: 1.1, z: -1, yaw: 0, floor: 0 })));
+  props.update();
+  expect(props.offered).toBeNull();
+  expect(keys.map((key) => props.take(key))).toEqual([false, false, false]);
+  expect(state.state.flags[FESTSAAL_FLAG]).toBeUndefined();
+  state.mutable.flags['festsaal.erklaert'] = true;
+  props.update();
+  expect(props.offered).toBe('tuergriff');
+  expect(props.take('tuergriff')).toBe(true);
 });

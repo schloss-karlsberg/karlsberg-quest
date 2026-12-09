@@ -866,7 +866,8 @@ class QuestRuntime {
       else if (this.banner.left <= 0.8) this.banner.el.classList.add('kqq-out');
     } else if (this.bannerQ.length && !held && !payout && cards.claim('quest-banner')) {
       while (!this.banner) {
-        const next = this.bannerGap === 0 ? (this.bannerQ.length ? 0 : -1) : this.bannerQ.findIndex((entry) => entry.side);
+        const side = this.bannerQ.findIndex((entry) => entry.side);
+        const next = side < 0 && this.bannerGap === 0 && this.bannerQ.length ? 0 : side;
         if (next < 0) break;
         this.banner = this.bannerQ.splice(next, 1)[0]!.make();
       }

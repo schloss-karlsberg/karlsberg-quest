@@ -1152,8 +1152,14 @@ test.describe('production phone layout', () => {
     // the same pass over the sizes (each resize costs a software-rendered frame on CI).
     // Round thirteen: at 640×360 the refusal under Laub's radio lay over the Epoche button.
     await fits('boss, Laub lesson and refusal', [boss, compass, id('combat-vitals'), notice, lesson, prompt], [...combatControls, id('touch-shift')], true, async (width, height) => {
-      await expect(id('dialogue-goal'), `goal in the fight's radio at ${width}×${height}`).toBeVisible();
-      await expect(id('dialogue-goal')).not.toBeEmpty();
+      const goal = id('dialogue-goal');
+      await expect(goal).not.toBeEmpty();
+      if (await id('dialogue').evaluate((el) => el.classList.contains('kqs-two-rows'))) {
+        // At this width both caption rows own the card. The overlap check still checks their glyphs.
+        await expect(goal).toBeHidden();
+      } else {
+        await expect(goal, `goal in the fight's radio at ${width}×${height}`).toBeVisible();
+      }
     });
     // Round thirteen (R13-3): with the radio up at 640×360 the telegraph caption covered the bar's
     // „Phase 1 von 3“ line. It sits under the bar and the card, clear of the Epoche button.

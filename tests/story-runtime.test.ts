@@ -4897,3 +4897,47 @@ it('drops the real Jaguar briefing once the player calms it behind a busy radio'
   expect(radio.shown()).toContain('marlene.test.backlog');
   expect(radio.shown()).not.toContain('laub.k3.jaguar');
 });
+
+it('announces an accepted February side quest in its first free slot and ages out a blocked one', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_5' };
+  const game = await boot(initial, { reducedMotion: true });
+  let free = false;
+  Object.assign(game.ctx.ui.cards, { claim: (slot: string) => slot === 'quest-banner' && free });
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('quest:command', { op: 'start', id: 'q.k2.lichter' });
+  for (let i = 0; i < 20; i++) game.tick(0.1);
+  const dock = game.ctx.ui.hud.questBannerDock as unknown as Element;
+  const lights = 'Lichter im Wald';
+  expect(dock.textContent).not.toContain(lights);
+  free = true;
+  game.tick(0.1);
+  expect(dock.textContent).toContain(lights);
+  for (let i = 0; i < 50; i++) game.tick(0.1);
+  free = false;
+  game.events.emit('quest:command', { op: 'start', id: 'q.k2.kisten' });
+  for (let i = 0; i < 110; i++) game.tick(0.1);
+  free = true;
+  game.tick(0.1);
+  expect(dock.textContent).not.toContain('Nebenaufgabe');
+});
+
+it('expires an unshown chapter completion at ten seconds and does not announce a replay', async () => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_13b' };
+  const game = await boot(initial, { withK3: true, reducedMotion: true });
+  const queued = vi.fn();
+  game.ctx.ui.toast = queued;
+  game.events.emit('game:start', { resumed: true });
+  for (let i = 0; i < 80; i++) game.tick(0.1);
+  const text = 'Abgeschlossen: Die Flucht';
+  const notice = queued.mock.calls.find(([value]) => value === text);
+  expect(notice?.[2]?.()).toBe(text);
+  for (let i = 0; i < 110; i++) game.tick(0.1);
+  expect(notice?.[2]?.()).toBeNull();
+  game.dialogue().goto('k2', 'k2_13b');
+  for (let i = 0; i < 150; i++) game.tick(0.1);
+  expect(queued.mock.calls.filter(([value]) => value === text)).toHaveLength(1);
+});
