@@ -10,7 +10,6 @@ import k3Story from '../content/story/03-kapitel-3.story.json';
 import k2Story from '../content/story/02-kapitel-2.story.json';
 import { PICKUP_REACH } from '../src/systems/progression';
 import type { Era } from '../src/core/era';
-import { ERA_INFO } from '../src/core/era';
 import { PLAYER_RADIUS } from '../src/player/player';
 import { roomForGoal } from './campaign-wayfinding-fixture';
 import type { Beat } from '../src/systems/story/types';
@@ -87,6 +86,18 @@ function authoredActions(node: unknown): Record<string, unknown>[] {
   return [...('do' in obj && typeof obj.do === 'string' ? [obj] : []), ...Object.values(obj).flatMap(authoredActions)];
 }
 
+function nearestExterior(world: ReturnType<typeof grounds>, point: Point) {
+  for (let distance = 1; distance <= 64; distance++) {
+    for (let i = 0; i < 16; i++) {
+      const angle = i * Math.PI / 8;
+      const x = point.x + distance * Math.cos(angle), z = point.z + distance * Math.sin(angle);
+      const y = world.heightAt(x, z);
+      if (world.spaceAt?.(x, z, y) === -1 && !world.collider.hits(x, z, PLAYER_RADIUS, y)) return { x, z, y };
+    }
+  }
+  return null;
+}
+
 it('audits authored campaign placements against the shipped rooms and footprint collision', () => {
   const points: Placement[] = [];
   for (const [story, file] of [[tourStory, null], [k1Story, k1], [k2Story, k2], [k3Story, k3], [k4Story, k4]] as const) {
@@ -118,9 +129,19 @@ it('audits authored campaign placements against the shipped rooms and footprint 
     }
   }
 
+  for (const clue of clues.values()) {
+    const { anchor, era, x, z } = clue.where;
+    if (anchor === 'portable') continue;
+    const room = anchor?.match(/B\d+[a-z]?\.\d+\.[\w-]+$/)?.[0];
+    for (const when of Array.isArray(era) ? era : [era]) {
+      if (!points.some((point) => point.type === 'clue' && point.era === when && point.x === x && point.z === z)) {
+        points.push({ x, z, era: when, room, id: clue.id, type: 'clue' });
+      }
+    }
+  }
+
   const findings = new Set<string>();
   for (const era of new Set(points.map((point) => point.era!))) {
-    if (ERA_INFO[era].palace === 'hidden') continue;
     const world = grounds(era, true);
     for (const point of points.filter((point) => point.era === era)) {
       const footprint = world.collider.footprintAt(point.x, point.z);
@@ -138,8 +159,9 @@ it('audits authored campaign placements against the shipped rooms and footprint 
         findings.add(`${label}: outdoor instruction in ${room.roomId}`);
       }
       if (world.walkingPlan?.rooms.some((entry) => entry.index === room.index && entry.kind === 'passage')) continue;
-      const door = world.routeTo?.(point.x, point.z, 1330, -1080, world.heightAt(1330, -1080), room.roomId);
-      if (!door) findings.add(`${label}: no exterior approach to ${room.roomId}`);
+      const exterior = nearestExterior(world, point);
+      const door = exterior && world.routeTo?.(point.x, point.z, exterior.x, exterior.z, exterior.y, room.roomId);
+      if (!door?.door) findings.add(`${label}: no exterior approach to ${room.roomId}`);
     }
   }
   // Follow-up approaches needing a hand check are kept with their coordinates in TASK-245.
@@ -148,6 +170,8 @@ it('audits authored campaign placements against the shipped rooms and footprint 
     '1789 clue q.k1.karlslust.rund (1935, 87): footprint without a room',
     '1789 lead k1.zaehlen (1918, 72): footprint without a room',
     '1789 spawn mahnbrief (1935, 87): footprint without a room',
+    // The Baumagazin location entry is also granted on reaching the yard's 30 m approach.
+    '1796 clue clue.k4.baumagazin (503, -836): footprint without a room',
     '1796 clue q.k4.baumagazin.pacht (495, -845): overlaps a solid',
     '1796 clue q.k4.baumagazin.stein (496.5, -822): overlaps a solid',
     '1796 lead q.k4.baumagazin.pacht (495, -845): overlaps a solid',

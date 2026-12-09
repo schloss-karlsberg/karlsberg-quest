@@ -131,6 +131,6 @@ and the next key press.
 - [x] Keep thrown chestnuts short of both tour deer. The forage tests use the authored stop and the camera tests score both deer from the marked approach.
 - [x] Open Pause on the first pointer-lock release, remove the coat’s promise of stealth and move the first courtyard ambush away from the door. Unit coverage uses the unlock event and the shipped quest positions.
 - [ ] Rewalk the Bleiche head-on and with a short stop before each drying line with voice on. Rewalk the July vestibule from the south with fire and speech active.
-- [ ] Hand-check these audit points before moving them. The 1789 Rund clue and Mahnbriefe (1935, 87) and lead (1918, 72) overlap footprints in the park. In 1796 the Baumagazin pact (495, −845) and cart stone (496.5, −822) overlap their scenery. Check the chronicle page (1236, −1186) and trench pack (1240, −1105) against the 1796 ruin geometry.
+- [ ] Hand-check these audit points before moving them. The 1789 Rund clue and Mahnbriefe (1935, 87) and lead (1918, 72) overlap footprints in the park. In 1796 the Baumagazin location entry (503, −836) is also credited on approach, and its pact (495, −845) and cart stone (496.5, −822) overlap their scenery. Check the chronicle page (1236, −1186) and trench pack (1240, −1105) against the 1796 ruin geometry.
 - [ ] Hand-play Behalten and the credits, the Steinfresser stoop, the first Steinfresser group and the first Strohmann phase.
 - [ ] Hand-play Kisten, Lehnstuhl, Kabinett and Gruslinge, then take a fresh look at the Kasuar.
