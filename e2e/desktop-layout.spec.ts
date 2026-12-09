@@ -134,18 +134,24 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page },
 
   await waitForHooks(page, ['interiors', 'skills']);
   await page.setViewportSize({ width: 900, height: 520 });
-  await page.evaluate(() => {
+  const entered = await page.evaluate(() => {
     const k = window.kq!;
     k.setEra('1793-07');
     k.skills!.grant('baumeister', 1, true);
-    k.interiors!.enter('B01.1.eg-vestibuel', { x: 1260, z: -1125 });
-    k.step(30);
+    const entered = k.interiors!.enter('B01.1.eg-vestibuel');
+    k.step(2);
+    // The room label samples player position on a presentation clock.
+    k.ctx.loop.prepareOnce(0.25);
+    k.ctx.loop.prepareOnce(0.25);
+    return entered;
   });
+  expect(entered).toBe(true);
   await drawOnce(page);
   const room = page.getByTestId('room-tag');
   await info.attach('vestibule-room-name-900x520', { body: await page.screenshot(), contentType: 'image/png' });
   await expect(room).toBeVisible();
-  await expect(room).toContainText('Vestibül');
+  await expect(room).toHaveAttribute('data-room', 'B01.1.eg-vestibuel');
+  await expect(room).toContainText('Durchgang Hof');
   const roomText = await room.locator('.kqt-room-full').evaluate((el) => {
     const style = getComputedStyle(el);
     return { ellipsis: style.textOverflow, wraps: style.whiteSpace !== 'nowrap' };

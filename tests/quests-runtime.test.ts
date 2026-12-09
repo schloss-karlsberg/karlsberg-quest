@@ -119,6 +119,43 @@ function setup(stranded = false) {
   };
 }
 
+it('keeps the active Mannheim step ahead of the campaign lead while working in the loading yard', () => {
+  const { events, state, era, position, progression } = setup();
+  const kq = {} as KqHooks;
+  const tracker = vi.spyOn(Tracker.prototype, 'render');
+  vi.stubGlobal('document', { querySelector: () => null });
+  vi.stubGlobal('window', { kq });
+  const id = 'q.k2.kisten';
+  const def = loadBundledQuests().flatMap(({ data }) => data.quests).find((quest) => quest.id === id)!;
+  const [dogs, crates] = def.objectives;
+  const objective = { id: 'k2.wachhaus', text: 'Zum Wachhaus', x: 1182, z: -1122 };
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_4', objective };
+  era.current = '1793-02';
+  Object.assign(position, dogs!.where);
+  events.on('loot:place', (pickup) => { progression.place(pickup); });
+  quests.attachDebug(kq);
+  events.emit('quest:command', { op: 'start', id });
+  quests.frame(0.11);
+  expect(kq.quests?.lead()).toMatchObject({ quest: id, objective: dogs!.id });
+  expect(tracker.mock.lastCall?.[0][0]?.objectives).toEqual([
+    expect.objectContaining({ id: dogs!.id, count: 0, need: 4, lead: true }),
+  ]);
+
+  for (let i = 0; i < need(dogs!); i++) {
+    events.emit('enemy:killed', { id: `hounds-${i}`, kind: 'streuner', era: '1793-02', x: position.x, z: position.z, boss: false, by: 'light', group: dogs!.group!, quest: id, objective: dogs!.id });
+  }
+  quests.frame(0.11);
+  expect(kq.quests?.lead()).toMatchObject({ quest: id, objective: crates!.id });
+  expect(tracker.mock.lastCall?.[0][0]?.objectives).toContainEqual(
+    expect.objectContaining({ id: crates!.id, count: 0, need: 4, lead: true }),
+  );
+
+  Object.assign(position, { x: 1260, z: -945 });
+  quests.frame(0.11);
+  expect(kq.quests?.lead()).toMatchObject({ x: objective.x, z: objective.z });
+  expect(tracker.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ id }));
+});
+
 it('warns once before the February hunt and groups the two missed past-era quests at July', () => {
   const { events, state, toast } = setup();
   const ids = ['q.k2.bodenbrett', 'q.k2.lichter'];

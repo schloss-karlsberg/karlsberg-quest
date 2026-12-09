@@ -998,7 +998,7 @@ class QuestRuntime {
           // (playtest: three quests ran 9+ lines into the vitals)
           .filter((o, _i, all) => first || (!o.done && o === all.find((x) => !x.done))),
         hint: this.hint?.quest === id ? this.hint.text : undefined,
-        here: this.here === id,
+        here: this.here === id || (id === 'q.k2.kisten' && this.lead?.quest === q),
         // the story's own step leads (its place, its words): say it under the quest's goal, unless
         // it only rewords that goal (a „Q …“ line the story shows above the tracker itself: story/objectives.ts)
         via: this.lead?.quest === q && !STORY_TRACKER_STEPS.has(this.lead.story?.id ?? '') &&
@@ -1011,7 +1011,9 @@ class QuestRuntime {
   }
 
   private showTracker(list: TrackerQuest[]): void {
-    const visible = list.slice(0, 3);
+    const localKisten = this.lead?.quest?.id === 'q.k2.kisten'
+      ? list.find(({ id }) => id === 'q.k2.kisten') : undefined;
+    const visible = (localKisten ? [localKisten, ...list.filter((quest) => quest !== localKisten)] : list).slice(0, 3);
     if (!this.ctx.pause?.paused && this.ctx.ui.modals.count === 0) {
     }
     this.tracker.render(visible);
@@ -1121,6 +1123,15 @@ class QuestRuntime {
       return { quest: q, obj, target, label: so.text, story: so, movingGroup: !!groupAt };
     };
     const chapter = this.chapter();
+    // In the loading yard, keep the current fight or collection visible above the distant main lead.
+    const kisten = tracked.find((quest) => quest.id === 'q.k2.kisten' && quest.era === deps.era);
+    const yard = kisten?.objectives.find(({ id }) => id === 'hunde')?.where;
+    if (kisten && yard && this.book.state(kisten.id) === 'active' &&
+      Math.hypot(deps.player.x - yard.x, deps.player.z - yard.z) <= (yard.r ?? 6)) {
+      const current = this.primaryObjectives(kisten)[0];
+      const target = current && this.targetOf(kisten, current, deps);
+      if (current && target) return { quest: kisten, obj: current, target, label: current.text_de };
+    }
     const offer = this.book.mainOffer(chapter);
     if (offer && offer.chapter === chapter && 'npc' in offer.giver && !timeInstruction) {
       // The scripted approach and Soll’s offer describe the same stop.
