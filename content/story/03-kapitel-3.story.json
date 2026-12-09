@@ -600,7 +600,7 @@
             {
               "do": "objective",
               "id": "k3.hinaus",
-              "text": "Renn aus dem Schloss. Folge dem Wegpunkt.",
+              "text": "Über die südliche Dienertreppe und die Durchfahrt hinaus",
               "x": 1233,
               "z": -1103
             }
@@ -614,7 +614,7 @@
             {
               "do": "objective",
               "id": "k3.hinaus",
-              "text": "Über die Treppen oder durchs Tempelzimmer in den Garten",
+              "text": "Über die Dienertreppe oder durchs Tempelzimmer ins Freie",
               "x": 1233,
               "z": -1103
             }
