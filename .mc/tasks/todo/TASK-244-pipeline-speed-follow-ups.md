@@ -41,6 +41,11 @@ updated: 2026-12-08
   Splitting a spec file cannot reduce this total. Profile and shorten the slowest cases
   while retaining their assertions, then measure another full run.
 
+- PR #248’s first full run (48297666691) planned 8.7 minutes. Shard 17
+  reached 622 seconds in the Playwright step and 650 seconds including setup
+  and artifact upload. Shard 11 spent 597 seconds in Playwright including a
+  Festsaal layout retry. Quick took 62 seconds in Playwright.
+
 ## Progress
 
 - Branch `test/split-hunt-walks` splits the 45 hunt cases into four files. The sorted full-name
