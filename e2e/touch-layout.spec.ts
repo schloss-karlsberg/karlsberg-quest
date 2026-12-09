@@ -775,14 +775,18 @@ test.describe('production phone layout', () => {
     const clearSmoke = await page.evaluateHandle(() => {
       const gauge = document.querySelector('.kq-fx-gauge.smoke')!;
       gauge.classList.remove('off');
-      const caption = window.kq!.ctx.ui.hud.subtitle(null, 'Rauch steigt auf. Geh an die frische Luft und geh in die Hocke, um im Rauch länger durchzuhalten.', 600_000);
-      return () => { gauge.classList.add('off'); caption(); };
+      const hud = window.kq!.ctx.ui.hud;
+      hud.prompt('Ducken', 'Ducken', 'smoke-crouch', { low: true });
+      const caption = hud.subtitle(null, 'Rauch steigt auf. Geh an die frische Luft und geh in die Hocke, um im Rauch länger durchzuhalten.', 600_000);
+      return () => { gauge.classList.add('off'); caption(); hud.prompt(null, undefined, 'smoke-crouch'); };
     });
     await fits('smoke gauge and full caption', [
       page.locator('.kq-fx-gauge.smoke .kq-fx-gauge-tube'),
       page.locator('.kq-fx-gauge.smoke .kq-fx-gauge-label'),
       subtitles.filter({ hasText: 'Rauch steigt auf' }),
     ], [], true);
+    await expect(id('touch-crouch')).toHaveClass(/cue/);
+    await expect(id('touch-crouch')).toHaveCSS('animation-name', 'none');
     await clearSmoke.evaluate((clear) => clear());
     await clearSmoke.dispose();
 

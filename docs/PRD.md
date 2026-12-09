@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-09 | **First smoke warning.** The Rauch gauge and the crouch prompt appear on entering smoke upright. On touch the crouch control pulses or keeps a static highlight with reduced motion. The first smoke catch in a session gives at least eight seconds of exposure. |
 | unreleased | 2026-12-09 | **Level and talent notices.** Every level earns its own short receipt with the new talent point. A waiting level takes the next free slot after an on-screen receipt, and waits through a climax, a screen that covers play, or a full caption lane on short phones. Unspent points show beside the XP bar, with a shortcut directly to Talente. The shortcut yields its space to prompts and captions on short screens. |
 | unreleased | 2026-12-09 | **Nearby interactions.** The player can examine or listen from any facing. A close choice between nearby clues follows the view direction. Pressing the action while a tool or lantern condition blocks it repeats the instruction once. A full pickup stack leaves the interaction prompt available for other actions. |
 | unreleased | 2026-12-09 | **Quest approaches.** The Orangerie servants meet the player outdoors. The February gallery encounter stays outside at the windows, followed by an explicit candle inspection and its Chronik page. The Quader at Hanne’s feet leads before the visit to Soll, and Sultan’s mark is on the open terrace. |

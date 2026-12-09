@@ -173,6 +173,12 @@ html[data-kq-photo] .kq-t-stick-ghost {
     0 0 0 3px rgba(217, 130, 43, 0.35),
     0 2px 10px rgba(0, 0, 0, 0.35);
 }
+html:not([data-kq-reduced-motion]) .kq-root:has(.kq-prompt.show[data-owner='smoke-crouch']) .kq-t-btn.crouch.cue {
+  animation: kq-touch-smoke-cue 1s ease-in-out infinite alternate;
+}
+@keyframes kq-touch-smoke-cue {
+  to { box-shadow: 0 0 0 5px rgba(217, 130, 43, 0.6); }
+}
 .kq-t-btn.kq-hidden {
   display: none;
 }
