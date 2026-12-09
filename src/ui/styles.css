@@ -459,7 +459,6 @@ body.kq-in-combat .kq-prompt.show.kq-prompt--fight {
 .kq-subtitles .who {
   font-family: var(--sc);
   color: #e3b964;
-  margin-right: 8px;
 }
 .kq-subtitles .fiction {
   font-family: var(--hand);

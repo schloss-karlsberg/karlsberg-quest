@@ -233,9 +233,10 @@ class Progression {
       if (!this.core.quietNow) {
         const def = this.item(item);
         if (!reason?.startsWith('quest:')) {
-          // consumables and collectibles show the running count: "×1 (7)"
           const counted = def?.kind === 'consumable' || def?.kind === 'collectible';
-          this.hud.line('item', `+ ${this.name(item)}`, iconFor(item, def), count > 1 || (counted && total > 1) ? `×${count}${total > count ? ` (${total})` : ''}` : undefined);
+          const quantity = count > 1 ? `×${count}${total > count ? ` (${total})` : ''}`
+            : counted && total > 1 ? `(${total})` : undefined;
+          this.hud.line('item', `+ ${this.name(item)}`, iconFor(item, def), quantity);
         }
         pickupSound(ctx.audio, def?.kind ?? 'quest');
       }

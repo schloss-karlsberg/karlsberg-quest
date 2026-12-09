@@ -2348,3 +2348,30 @@ longer than the old 210-second test cap and arrived.
 | February | 59.8 | 64.8 |
 | July garden | 74.8 | 79.8 |
 | Zwinger | 133.2 | 142.0 |
+
+Die Enge marks the pack’s boundary with a steady amber outline: a 0.7 m ribbon and a 0.3 m
+upright curb draped over the slope every half metre (`src/systems/hunt/standBoundary.ts`),
+pulled slightly towards the camera so grass does not hide it; it reads from 10 m outside at
+640×360. Laub explains the rule before the first wave spawns, and again after a catch. The first outward crossing draws an audible warning and a
+caption, with 1.25 game seconds before the pack can lunge or catch the player.
+
+The first Foliant gives Laub’s Wuchthieb lesson with the current hold control, approaches
+slowly and gives a longer attack tell. It stays, with its blows halved, until a Wuchthieb or a
+blow from the side has landed on it, and then leaves with its defeated group (round 24b: the
+Küchenhof Foliant left with the last paper before it ever reached the player). The Bleiche
+Foliant still folds away with its pages; an untaught one hands the lesson to the next. When a
+quest enemy group is defeated, its other remaining escorts dissolve immediately. The Rund keeps its three Mahnbriefe and its counting receipt.
+The two caches beside the garden approach field only their counted guards.
+
+At the Schuldbuch, Laub teaches Bannlicht to open the seal, then a strike during the opening.
+
+Quest banners resolve the current first open step when they appear. A quest that has
+already moved beyond its opening step shows a title-only banner. At the Registratur the
+tracker leads after acceptance, including when Soll’s paperwork gives way to the fight.
+
+On the return to the present before the Karlslust, the terrace’s Q instruction is the
+lead from the first controllable moment. The Karlslust is available in the travel list,
+and alternate travel tips wait until seven quiet seconds of standing or moving away from
+the active waypoint, or twelve quiet seconds of walking towards it (a visitor who obeys the
+lead still hears the shortcut once: the Karlslust is a long walk, and the chapter openings
+must not start with a march). A wake or crossing resets both timers.

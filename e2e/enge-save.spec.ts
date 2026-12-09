@@ -44,7 +44,7 @@ test('Die Enge resumes between waves and after two reinforcements fall', async (
   test.setTimeout(ciScale(300_000));
   await page.goto(`${URL}&notitle&fresh`);
   await waitForHooks(page, ['story', 'combat', 'progression']);
-  const firstKills = await page.evaluate((group) => {
+  const firstWave = await page.evaluate((group) => {
     const k = window.kq!;
     k.story!.start('Alex');
     k.story!.goto('k1', 'k1_14b');
@@ -52,12 +52,15 @@ test('Die Enge resumes between waves and after two reinforcements fall', async (
     k.teleport(1810, 274);
     k.combat!.god(true);
     k.story!.flush();
-    k.step(4);
+    // The narrated boundary rule gates the first spawn, including when jumping straight here.
+    const spawned = () => k.combat!.enemies().some((enemy) => enemy.group === group && enemy.state !== 'dissolve');
+    for (let i = 0; i < 60 && !spawned(); i++) k.step(30);
+    const warned = k.story!.shown().includes('laub.k1.enge.kreis');
     const killed = k.combat!.kill(group);
     k.step(4);
-    return killed;
+    return { warned, killed };
   }, FIRST);
-  expect(firstKills).toBe(3);
+  expect(firstWave).toEqual({ warned: true, killed: 3 });
   const firstRewards = await rewards(page);
   expect(firstRewards.drops).toBe(3);
 

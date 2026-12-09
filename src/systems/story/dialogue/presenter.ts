@@ -182,6 +182,7 @@ export class DialoguePresenter {
   private mouthTimer = 0;
   private lastPortrait = '';
   private prune = 0;
+  private requiredAt = -Infinity;
   private paused = false;
   private suspended = false;
   readonly voiceStats: PresenterVoiceStats = { clips: 0, murmured: 0, lastClip: null };
@@ -311,12 +312,26 @@ export class DialoguePresenter {
     this.next();
   }
 
+  private routine(item: DialogueItem): boolean {
+    return item.optional === true && !item.required && !item.awaited && !item.turninQuest && item.priority !== 'now';
+  }
+
+  private canInterrupt(item: DialogueItem): boolean {
+    const current = this.cur?.item;
+    return !this.suspended && item.priority === 'now' && current?.priority !== 'now' &&
+      item.interrupt === true && !item.deferStart && !this.held(item);
+  }
+
   enqueue(item: DialogueItem): void {
     if (item.expired?.() || this.repeated(item)) return;
-    // while the viewfinder suspends the presenter, a 'now' line only queues (it plays on resume)
-    const current = this.cur?.item;
-    const canInterrupt = !this.suspended && item.priority === 'now' && current?.priority !== 'now'
-      && item.interrupt === true && !item.deferStart && !this.held(item);
+    if (this.routine(item)) {
+      if (this.requiredAt === this.queue.clock) return;
+      item.deferStart = true;
+    } else {
+      this.requiredAt = this.queue.clock;
+      this.queue.prune((waiting) => waiting.queuedAt === this.queue.clock && this.routine(waiting));
+    }
+    const canInterrupt = this.canInterrupt(item);
     const interrupt = this.queue.push(item, canInterrupt);
     // the clip is hashed over the raw template ({Name} …); the displayed text is tried too
     if (this.o.clips) this.o.clips.preload([{ id: item.id, text: [item.text, substituteName(item.text, this.o.name())], speaker: this.o.meta(item.speaker).id }]);
@@ -324,7 +339,7 @@ export class DialoguePresenter {
     if (interrupt) this.next(interrupt);
     else if (!this.cur) this.next();
     else if (canInterrupt && this.queue.urgent) {
-      const waiting = this.queue.take(this.held, (line) => line.priority === 'now' && line.interrupt === true);
+      const waiting = this.queue.take(this.held, (line) => this.canInterrupt(line));
       if (waiting) this.next(waiting);
     }
   }
@@ -341,6 +356,7 @@ export class DialoguePresenter {
 
   clear(keepCompleting = false): void {
     this.queue.clear(keepCompleting);
+    this.requiredAt = -Infinity;
     this.interruptedGroups.clear();
     if (keepCompleting && this.cur?.item.completesBeat) return;
     this.stopClip();
@@ -397,7 +413,7 @@ export class DialoguePresenter {
     const wasSuspended = this.suspended;
     this.suspended = suspended;
     if (wasSuspended && !suspended && this.cur && this.cur.item.priority !== 'now') {
-      const interrupt = this.queue.take(this.held, (line) => line.priority === 'now' && line.interrupt === true);
+      const interrupt = this.queue.take(this.held, (line) => this.canInterrupt(line));
       if (interrupt) this.next(interrupt);
     }
     this.syncClip();

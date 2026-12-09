@@ -132,6 +132,8 @@ it('reminds the player to dodge once, as the first Küchenhof attack is telegrap
   expect(reminders()).toHaveLength(0);
   for (let frame = 0; frame < 600 && reminders().length === 0; frame++) step();
   expect(reminders()).toHaveLength(1);
+  expect(reminders()[0]![0]).toMatch(/Mahnbrief duckt sich.*Schnitt.*Ausweichen/);
+  expect(caption.mock.calls.filter(([text]) => String(text).includes('Schnitt!'))).toHaveLength(1);
   step(600);
   expect(reminders()).toHaveLength(1);
 });
@@ -162,9 +164,9 @@ it('keeps the Bannlicht hint for the sealed Schuldbuch when a chestnut glances o
 
 it('names the touch dodge button once in the Küchenhof reminder and lights it up', () => {
   const { step, cues } = fight(true, true, 'mahnbrief');
-  const reminders = () => caption.mock.calls.filter(([text]) => String(text).includes('Mahnbrief sich duckt'));
+  const reminders = () => caption.mock.calls.filter(([text]) => String(text).includes('Ausweichen antippen'));
   for (let frame = 0; frame < 600 && reminders().length === 0; frame++) step();
   expect(reminders()).toHaveLength(1);
-  expect(String(reminders()[0]![0])).toBe('Ausweichen antippen, wenn der Mahnbrief sich duckt!');
+  expect(String(reminders()[0]![0])).toBe('Mahnbrief duckt sich – Schnitt! Ausweichen antippen');
   expect(cues).toContain('dodge');
 });

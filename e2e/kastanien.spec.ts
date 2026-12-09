@@ -58,7 +58,7 @@ test('kastanien: E, walking over and the touch button pick them up; the count is
   await step(page, 5);
   expect(await count(page)).toBe(2);
   const feed = await page.evaluate(() => window.kq!.progression!.feed());
-  expect(feed.filter((l) => l.startsWith('+ Kastanie'))).toEqual(['+ Kastanie', '+ Kastanie ×1 (2)']);
+  expect(feed.filter((l) => l.startsWith('+ Kastanie'))).toEqual(['+ Kastanie', '+ Kastanie (2)']);
 
   // Touch still takes the pickup with reduced motion enabled.
   await page.evaluate(() => {

@@ -1909,7 +1909,7 @@
             {
               "do": "objective",
               "id": "k1.musterung",
-              "text": "Am Ehrenhofgitter: Laterne aus, stillstehen, „Brief vorzeigen“ halten",
+              "text": "Am Ehrenhofgitter: Laterne aus, stillstehen, Brief vorzeigen (halten)",
               "x": 1191.5,
               "z": -1112.5
             }
@@ -2171,7 +2171,14 @@
         {
           "id": "k1_2.damals",
           "when": {
-            "era": "1789"
+            "all": [
+              { "era": "1789" },
+              { "not": { "any": [
+                { "quest": { "id": "q.k1.registratur", "state": "active" } },
+                { "quest": { "id": "q.k1.registratur", "state": "ready" } },
+                { "quest": { "id": "q.k1.registratur", "state": "done" } }
+              ] } }
+            ]
           },
           "repeat": true,
           "do": [
@@ -2195,15 +2202,13 @@
               "id": "laub.k1.registratur", "until": {"any": [{"talked": {"npc": "soll"}}, {"quest": {"id": "q.k1.registratur", "state": "done"}}, {"not": {"era": "1789"}}]},
               "speaker": "laub",
               "text": "Eine Registratur. Mein natürlicher Lebensraum. Halten Sie sich an den Mann mit den Ärmelschonern."
-            },
-            {
-              "do": "objective",
-              "id": "k1.registratur-suchen",
-              "text": "Mit Soll in der Registratur sprechen",
-              "x": 1203,
-              "z": -1154
             }
           ]
+        },
+        {
+          "id": "k1_2.angenommen",
+          "when": { "quest": { "id": "q.k1.registratur", "state": "active" } },
+          "do": [{ "do": "objective", "text": null }]
         },
         {
           "id": "k1_2.briefe",
@@ -2237,6 +2242,13 @@
           },
           "do": [
             {
+              "do": "objective",
+              "id": "k1.briefe",
+              "text": "Die Mahnbriefe im Küchenhof zerreißen",
+              "x": 1212,
+              "z": -1180
+            },
+            {
               "do": "sound",
               "sound": "match",
               "caption": "[Ein Fenster schlägt auf]",
@@ -2250,13 +2262,6 @@
                 "tz": -1180
               },
               "delay": 0.5
-            },
-            {
-              "do": "objective",
-              "id": "k1.briefe",
-              "text": "Die Mahnbriefe im Küchenhof zerreißen",
-              "x": 1212,
-              "z": -1180
             }
           ]
         }
@@ -2598,18 +2603,6 @@
           "id": "k1.heim",
           "text": "Q halten: zurück zur Quelle"
         }
-      ],
-      "exit": [
-        {
-          "do": "say",
-          "line": "laub.k1.flug",
-          "delay": 2
-        },
-        {
-          "do": "say",
-          "line": "marlene.k1.flug",
-          "delay": 0.8
-        }
       ]
     },
     {
@@ -2632,6 +2625,19 @@
           }
         },
         {
+          "do": "objective",
+          "id": "k1.tschifflik",
+          "text": "Zur Tschifflik-Terrasse. Dort Q drücken.",
+          "x": 1822,
+          "z": 70
+        },
+        {
+          "do": "cue",
+          "id": "travel:announce",
+          "data": { "point": "karlslust" },
+          "onResume": true
+        },
+        {
           "do": "quest",
           "op": "offer",
           "id": "q.k1.karlslust",
@@ -2643,17 +2649,14 @@
           "x": 1822,
           "z": 70,
           "r": 14
-        },
-        {
-          "do": "objective",
-          "id": "k1.tschifflik",
-          "text": "Zur Tschifflik-Terrasse. Dort Q drücken.",
-          "x": 1822,
-          "z": 70,
-          "delay": 6
         }
       ],
       "on": [
+        {
+          "id": "k1_7.flug-optional",
+          "when": { "all": [{ "era": "today" }, { "event": "travel:route-help" }, { "not": { "enter": { "x": 1822, "z": 70, "r": 30 } } }] },
+          "do": [{ "do": "say", "line": "laub.k1.flug", "until": { "any": [{ "not": { "era": "today" } }, { "enter": { "x": 1822, "z": 70, "r": 30 } }] } }]
+        },
         {
           "id": "k1_7.da",
           "when": {
@@ -3166,6 +3169,8 @@
               "count": 3,
               "radius": 3,
               "leash": 30,
+              "escorts": [],
+              "wave": [],
               "delay": 1.2
             }
           ]
@@ -3683,19 +3688,6 @@
           "do": "cue",
           "id": "k1.enge.resume",
           "onResume": true
-        },
-        {
-          "do": "say",
-          "id": "laub.k1.enge", "until": { "any": [{ "enter": { "x": 1812, "z": 203, "r": 10, "era": "1789" } }, { "not": { "era": "1789" } }] },
-          "speaker": "laub",
-          "text": "Sie stellen Sie. Die Meute schlägt man nicht, aber die Streuner sind aus Fleisch genug für den Stab. Rücken an die Bäume.",
-          "delay": 0.6
-        },
-        {
-          "do": "toast",
-          "text": "Die Meute hält den Kreis. Kämpfe gegen die Streuner. Wer ausbricht, wird gebissen.",
-          "ms": 5200,
-          "delay": 1.5
         }
       ],
       "on": [
@@ -3731,6 +3723,21 @@
               }
             },
             {
+              "do": "objective",
+              "id": "k1.enge",
+              "text": "Die Enge: Im Kreis bleiben und die Streuner abwehren",
+              "x": 1810,
+              "z": 274
+            },
+            {
+              "do": "say",
+              "id": "laub.k1.enge.kreis",
+              "speaker": "laub",
+              "text": "Bleiben Sie im Kreis. Wer hinausläuft, den beißt die Meute.",
+              "wait": true,
+              "repeat": true
+            },
+            {
               "do": "enemy",
               "op": "spawn",
               "group": "k1.enge",
@@ -3743,13 +3750,6 @@
               "leash": 30,
               "escorts": [],
               "wave": []
-            },
-            {
-              "do": "objective",
-              "id": "k1.enge",
-              "text": "Die Enge: die Streuner abwehren. Die Meute nicht reizen",
-              "x": 1810,
-              "z": 274
             }
           ]
         },

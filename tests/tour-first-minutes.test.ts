@@ -89,7 +89,8 @@ describe('the first photo: the group at the car park (R20-1)', () => {
     expect(evaluate(t2b.complete, env({ photoClosedFor: Infinity }), {}, 'c', 60)).toBe(false);
     // no photo: Gerold lets it go after 22 s with a word (R22d-1), never while the phone is up or just put away
     const lapse = t2b.on!.find((r) => r.id === 'verpasst')!;
-    expect(lapse.do.map((a) => (a.do === 'say' ? a.text : a.do))).toEqual(['flag', 'prompt', 'Na gut, dann später eins.', 'flag']);
+    expect(lapse.do.map((a) => (a.do === 'say' ? a.text : a.do))).toEqual(['flag', 'objective', 'prompt', 'Na gut, dann später eins.', 'flag']);
+    expect(lapse.do[1]).toEqual({ do: 'objective', text: null });
     expect(lapse.do.at(-1)).toEqual({ do: 'flag', set: { 'tour.gruppenfoto.fertig': true } });
     expect(evaluate(lapse.when, env({ photoClosedFor: Infinity }), {}, 'c', 21)).toBe(false);
     expect(evaluate(lapse.when, env({ photoClosedFor: Infinity }), {}, 'c', 22)).toBe(true);
@@ -200,7 +201,7 @@ describe('the hand-over into „Der Hof“ (R20-3)', () => {
   const t20 = beat('t20');
   it('shows the tour\'s completion as one labelled level card and waits for the slot to clear', () => {
     expect(tour.ownsCompletion).toBe(true);
-    expect(t20.enter!.filter((a) => a.do === 'xp')).toEqual([{ do: 'xp', amount: 549, reason: 'story:tour', label: 'Die Führung abgeschlossen' }]);
+    expect(t20.enter!.filter((a) => a.do === 'xp')).toEqual([{ do: 'xp', amount: 539, reason: 'story:tour', label: 'Die Führung abgeschlossen' }]);
     expect(actionsOf(t20).some((a) => a.do === 'say')).toBe(false);
     const done = (t: number, noticesClear: boolean) => evaluate(t20.complete, env({ era: '1789', noticesClear }), {}, 'c', t);
     expect(done(4, true)).toBe(false);

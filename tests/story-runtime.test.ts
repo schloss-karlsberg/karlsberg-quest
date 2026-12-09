@@ -294,6 +294,25 @@ it('plays an approaching tour remark only once and only in its authored beat', a
   expect(seen).toEqual([remark.id, spring.id]);
 });
 
+it('unlocks the spring codex receipt when the visitor looks back on the Weiher leg', async () => {
+  const game = await boot(createInitialState(), { withChronik: true });
+  const player = installVisitor(game);
+  const radio = game.dialogue();
+  const unlocked = vi.fn();
+  game.events.on('codex:unlocked', unlocked);
+  radio.goto('tour', 't14');
+  player.teleport(944, -850);
+  player.yaw = -Math.PI / 2;
+  game.events.emit('walk:remark', { npc: 'imhoff', id: 'imhoff.t.walk.quelle-weiher' });
+  game.tick(0.1);
+  expect(unlocked).not.toHaveBeenCalled();
+  player.yaw = Math.PI / 2;
+  game.tick(0.1);
+  game.tick(2);
+  expect(unlocked).toHaveBeenCalledExactlyOnceWith({ factId: 'cx.41', noXp: true });
+  expect(radio.state().beat).toBe('t14');
+});
+
 it('finishes the Abschied card before speaking the actual automatic quest turn-in', async () => {
   const clue = 'clue.k2.abschied';
   const quest = 'q.k2.warnung';
@@ -509,6 +528,67 @@ it.each([
   if (id !== 'q.k1.brief') expect(next - shown, result).toBeGreaterThanOrEqual(5);
 });
 
+it('names the west door on the quest marker for Soll', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_2' };
+  const id = 'q.k1.registratur';
+  initial.systems.quests = { ...createQuestSlice(), quests: { [id]: { state: 'offered', counts: {}, t: 0 } } };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  const radio = game.dialogue();
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(1212, -1166);
+  game.tick(0.25);
+  quests.frame(0.25);
+  expect(game.ctx.ui.hud.questLead?.label).toBe(radio.state().objective?.text);
+  expect(game.ctx.ui.hud.questLead?.label).toContain('Westtür');
+});
+
+it('drops the completed first step from a delayed Registratur banner', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_2' };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  let free = false;
+  Object.assign(game.ctx.ui.cards, { claim: (slot: string) => slot === 'quest-banner' && free });
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('quest:accept', { id: 'q.k1.registratur', npc: 'soll' });
+  game.state.mutable.inventory.clues.push('clue.k1.rechenbrett');
+  game.events.emit('clue:found', { id: 'clue.k1.rechenbrett', kind: 'text' });
+  game.tick(0.1);
+  free = true;
+  game.tick(0.1);
+  const dock = game.ctx.ui.hud.questBannerDock as unknown as Element;
+  expect(dock.textContent).toContain('Der Kanzlist zählt');
+  expect(dock.textContent).not.toContain('Das Rechenbrett lesen');
+});
+
+it('retires the deer objective as soon as the real photo event succeeds', async () => {
+  const game = await boot(createInitialState(), { reducedMotion: true });
+  const radio = game.dialogue();
+  radio.goto('tour', 't10');
+  for (let frame = 0; frame < 60; frame++) game.tick(0.1);
+  expect(radio.state().objective?.id).toBe('tour.reh');
+  game.events.emit('photo:good', { id: 'reh.ricke', stars: 2, state: 'graze' });
+  game.tick(0.1);
+  expect(radio.state().beat).toBe('t10');
+  expect(radio.state().objective).toBeNull();
+});
+
+it('retires the tour arrival objective while the welcome is still playing', async () => {
+  const game = await boot(createInitialState(), { reducedMotion: true });
+  game.dialogue().goto('tour', 't1');
+  game.player.teleport(540, -770);
+  for (let frame = 0; frame < 70; frame++) game.tick(0.1);
+  expect(game.dialogue().state().objective?.text).toBe('Zur Gruppe am Wanderparkplatz');
+  game.player.teleport(524, -770);
+  game.tick(0.1);
+  expect(game.dialogue().state().beat).toBe('t1');
+  expect(game.dialogue().state().objective).toBeNull();
+});
+
 // One scenario for every shipped quest definition. The tour has no quest payout of its own.
 const completionBeat: Record<string, string> = {
   'q.k1.ankunft': 'k1_1', 'q.k1.kleider': 'k1_0b', 'q.k1.brief': 'k1_0b',
@@ -701,7 +781,7 @@ it('keeps the February side quest and its map destination reachable under the re
   expect(game.ctx.ui.hud.questSideGoals).toContainEqual({ x: 1138, z: -931, text: 'Lichter im Wald' });
 });
 
-it.each([true, false])('shows the tour’s first Codex card by two minutes (group photo taken: %s)', async (takePhoto) => {
+it.each([true, false])('shows the tour’s first Codex card and XP by two minutes (group photo taken: %s)', async (takePhoto) => {
   const game = await boot(createInitialState(), { withChronik: true, reducedMotion: true });
   const dialogue = game.dialogue();
   const hud = { inAction: false, showToast: vi.fn(), holdToast: noop, closeToast: noop };
@@ -718,6 +798,8 @@ it.each([true, false])('shows the tour’s first Codex card by two minutes (grou
   let greeted = false;
   let tookPhoto = false;
   let rewardAt = Infinity;
+  const xp: { at: number; amount: number }[] = [];
+  game.events.on('xp:grant', ({ amount }) => xp.push({ at: elapsed, amount }));
   for (; elapsed < 120; elapsed += 0.1) {
     if (elapsed < 20 && dialogue.state().beat === 't1') player.teleport(524, -770);
     if (!greeted && game.state.state.flags['tour.station1.ready']) {
@@ -741,7 +823,12 @@ it.each([true, false])('shows the tour’s first Codex card by two minutes (grou
   expect(dialogue.state().beat).toBe('t3');
   expect(unlocked).toHaveBeenCalledExactlyOnceWith({ factId: 'cx.39', noXp: true });
   expect(rewardAt).toBeLessThan(120);
-  if (process.env.KQ_R22_REPORT) console.log({ takePhoto, rewardAt });
+  expect(xp).toEqual([{ at: expect.any(Number), amount: 10 }]);
+  expect(xp[0]!.at).toBeLessThan(120);
+  if (process.env.KQ_R23_REPORT) console.log({ takePhoto, firstXpAt: xp[0]!.at, rewardAt });
+  dialogue.goto('tour', 't20');
+  for (let i = 0; i < 80; i++) game.tick(0.1);
+  expect(xp.reduce((sum, grant) => sum + grant.amount, 0)).toBe(549);
 });
 
 it('ages the tour dog caption, guide barks and sprint hint while the visitor walks', async () => {
@@ -1283,7 +1370,7 @@ it('shows the shipped lantern and return instruction once when a receipt arrives
   expect(hud.showToast).toHaveBeenCalledWith('Gezählt: 19 Häuschen', 'receipt');
 });
 
-it('teaches crouching on the last tour leg before a standing player can flush the shipped doe', async () => {
+it('shows the crouch prompt only at the deer objective, before a standing player can flush the shipped doe', async () => {
   const game = await boot(createInitialState(), { reducedMotion: true });
   const dialogue = game.dialogue();
   const herd: Deer[] = [];
@@ -1308,7 +1395,11 @@ it('teaches crouching on the last tour leg before a standing player can flush th
   for (let frame = 0; frame < 1500 && flightAt < 0; frame++) {
     player.update(1 / 60);
     game.tick();
-    if (promptedAt < 0 && game.prompt.mock.calls.some(([, text]) => typeof text === 'string' && text.startsWith('Geduckt heran'))) promptedAt = frame;
+    if (promptedAt < 0 && game.prompt.mock.calls.some(([, text]) => typeof text === 'string' && text.startsWith('Geduckt heran'))) {
+      expect(dialogue.state().beat).toBe('t10');
+      expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'tour.reh' });
+      promptedAt = frame;
+    }
     const events = stepDeerHerd(herd, 1 / 60, {
       player: { x: player.position.x, z: player.position.z, speed: player.stats.speed, stance: player.stance },
     });
@@ -1566,6 +1657,7 @@ it.each([false, true])('keeps the Brunnen return reachable on Continue (touch: %
 it('holds the oil for dialogue but lets it burn through a low-oil bark', async () => {
   const { ctx, events, tick } = await boot(createInitialState());
   events.emit('dialogue:say', { id: 'laub.bark.lantern_low.01', speaker: 'laub', text: 'Ihr Öl geht zur Neige.' });
+  tick(0.1);
   expect(ctx.storySpeech?.active).toBe(false);
   events.emit('dialogue:say', { id: 'laub.story.oil.low', speaker: 'laub', text: 'Das Öl wird knapp.', priority: 'now' });
   expect(ctx.storySpeech?.active).toBe(false);
@@ -1949,6 +2041,7 @@ describe('dialogue around map travel', () => {
     const game = await boot(createInitialState(), { reducedMotion: true });
     const radio = game.dialogue();
     game.events.emit('dialogue:say', { id: 'laub.travel.map', speaker: 'laub', text: 'Drücken Sie M.', priority: 'low' });
+    game.tick(0.1);
     expect(radio.state().dialogue?.id).toBe('laub.travel.map');
     game.events.emit('travel:map-open', {});
     expect(radio.state().dialogue).toBeNull();
@@ -3249,7 +3342,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
   });
 
   it.each([[false, 'Taste V'], [true, 'Unter „Erkunden“ auf „Geisterblick“ tippen']])(
-    'gives the Geisterblick instruction for the active controls (touch: %s)', async (touchMode, instruction) => {
+    'waits for calm after the Karlslust return before giving the Geisterblick instruction (touch: %s)', async (touchMode, instruction) => {
       const initial = createInitialState();
       initial.era = '1789';
       initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_6' };
@@ -3257,9 +3350,15 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       Object.assign(game.ctx.input, { touchMode, bindings: { fly: ['KeyV'] } });
       const line = vi.fn();
       game.events.on('dialogue:say', ({ id, text }) => { if (id === 'laub.k1.flug') line(text); });
+      game.initQuests();
       game.era.set('today');
       game.tick();
-      for (let i = 0; i < 12; i++) game.tick(0.25);
+      for (let i = 0; i < 20; i++) game.tick(0.25);
+      expect(line).not.toHaveBeenCalled();
+      quests.frame(0.25);
+      expect(game.ctx.ui.hud.questLead?.label).toMatch(touchMode ? /Tschifflik-Terrasse.*Epoche/ : /Tschifflik-Terrasse.*Q/);
+      game.events.emit('travel:route-help', {});
+      game.tick(0.25);
       expect(line).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(instruction));
     },
   );
@@ -3390,6 +3489,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.events.on('walk:remark', remarks);
     place(first!.at - 1);
     place(first!.at + 1);
+    game.tick(0.1);
     expect(remarks).toHaveBeenCalledWith({ npc: 'laub', id: first!.line });
     expect(dialogue.state().dialogue?.id).toBe(first!.line);
 

@@ -1771,9 +1771,9 @@ class StoryRuntime {
     const walkExpired = () => this.slice.beat !== walkBeat || this.ctx.canBark?.(p.speaker, true) === false ||
       (!!walkLeg && (activeCampaignWalk(walkBeat, walkLeg.era, this.ctx.state.state.flags) !== walkLeg ||
         Math.hypot(pos.x - walkLeg.goal.x, pos.z - walkLeg.goal.z) <= (walkLeg.arrivalRadius ?? 6)));
-    // Optional: barks, walk remarks, memory asides, quest history and unnamed low hints. A quest giver's
+    // Optional: barks, walk remarks, memory asides, quest history and low hints. A quest giver's
     // turn-in line is lore (held in a fight) but never optional.
-    const optional = bark || walking || line?.aside === true || p.history === true || (p.id === undefined && p.priority === 'low');
+    const optional = bark || walking || line?.aside === true || p.history === true || p.priority === 'low';
     if (p.phoneDown) this.setPhoneBlocked(true);
     this.presenter.enqueue({
       id: p.id,

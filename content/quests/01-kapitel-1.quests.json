@@ -153,7 +153,7 @@
           "id": "wechsel",
           "type": "event",
           "event": "court:admitted",
-          "text_de": "Am Ehrenhofgitter: Laterne aus, stillstehen, „Brief vorzeigen“ halten",
+          "text_de": "Am Ehrenhofgitter: Laterne aus, stillstehen, Brief vorzeigen (halten)",
           "where": {
             "x": 1191.5,
             "z": -1112.5,

@@ -123,8 +123,9 @@ describe('balance round 2026-11-20 (docs/BALANCE.md §5)', () => {
       expect(BOSS_GUARD[k]).not.toMatch(/Bannlicht/);
     }
     expect(bossOpeningLesson('pikeur', false)).toMatch(/Raute/);
-    expect(bossOpeningLesson('schuldbuch', true)).toMatch(/Siegel.*Bannlicht.*Bullet-Time/);
-    expect(bossOpeningLesson('schuldbuch', false)).not.toMatch(/Bullet-Time/);
+    const { enc } = contentEncounters().find(({ id }) => id === 'q.k1.lohn.buch')!;
+    expect(bossOpeningLesson(enc.kind, true)).toMatch(/^.*Bannlicht.*Siegel.*Dann schlagen Sie zu.*Bullet-Time/);
+    expect(bossOpeningLesson(enc.kind, false)).not.toMatch(/Bullet-Time/);
     const v = [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2].map((t) => sealClosedPulse(t));
     expect(Math.max(...v) - Math.min(...v)).toBeGreaterThan(0.5);
   });

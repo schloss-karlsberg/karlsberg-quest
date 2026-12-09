@@ -291,7 +291,7 @@ describe('the deer stop after a flight (R21-4)', () => {
     expect(evaluate(t10.complete, env({ era: 'today', flags: { 'tour.reh.weg': true, 'tour.reh.aus': true }, photoClosedFor: Infinity }), {}, 'c', 1)).toBe(true);
   });
 
-  it('offers the chestnut while the deer are there to be stalked, never after they have fled', () => {
+  it('offers the chestnut only after a photo attempt and while the deer remain', () => {
     vi.stubGlobal('window', {});
     const state = new GameStateStore(createInitialState());
     state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'tour', beat: 't10' };
@@ -318,10 +318,18 @@ describe('the deer stop after a flight (R21-4)', () => {
       for (let i = 0; i < 600; i++) animals.update(1 / 60);
       expect(hint()).toEqual([]);
       expect(toast).not.toHaveBeenCalled();
-      // calm deer, before any flight: the hint comes at once
       delete state.mutable.flags['tour.reh.weg'];
       animals.update(1 / 60);
+      expect(hint()).toHaveLength(0);
+      events.emit('photo:open', {});
+      events.emit('photo:shot', { targets: [], good: [], stars: 0, noSignal: false });
+      animals.update(1 / 60);
+      expect(hint()).toHaveLength(0);
+      events.emit('photo:close', {});
+      animals.update(1 / 60);
       expect(hint()).toHaveLength(1);
+      for (let frame = 0; frame < 360; frame++) animals.update(1 / 60);
+      expect(prompt.mock.calls.at(-1)).toMatchObject(['F', expect.stringContaining('Kastanie'), 'deer-nut']);
     } finally {
       animals.dispose();
       vi.unstubAllGlobals();

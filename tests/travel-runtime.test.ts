@@ -1,3 +1,8 @@
+import hof from '../content/story/01-kapitel-1.story.json';
+import flucht from '../content/story/02-kapitel-2.story.json';
+import nachmittag from '../content/story/03-kapitel-3.story.json';
+import steinbruch from '../content/story/04-kapitel-4.story.json';
+import type { StoryFile } from '../src/systems/story/types';
 import { PerspectiveCamera } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SAVE_KEY } from '../src/core/save';
@@ -47,7 +52,33 @@ it.each([
   speech.active = false;
   speech.holdsBarks = false;
   for (let i = 0; i < 50; i++) step(0.1);
+  expect(heard).not.toHaveBeenCalled();
+  for (let i = 0; i < 30; i++) step(0.1);
   expect(heard).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(point));
+});
+
+it.each([
+  { chapter: 'k2', beat: 'k2_0', x: 1680, z: -400, point: 'Carlsluster Torhaus' },
+  { chapter: 'k4', beat: 'k4_1', x: 497, z: -900, point: 'Taleingang' },
+])('still offers the $beat shortcut to a visitor who walks straight towards the far goal', ({ chapter, beat, x, z, point }) => {
+  const { ctx, state, events, step, player } = setupTravel();
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter, beat };
+  ctx.ui.hud.questLead = { target: { x, z }, destination: { x, z }, label: point, tracker: false, shift: false };
+  player.teleport(1059, -833);
+  ctx.storySpeech = { active: false, holdsBarks: false };
+  let elapsed = 0;
+  const heard: number[] = [];
+  events.on('dialogue:say', ({ id }) => { if (id === 'laub.travel.map') heard.push(elapsed); });
+  for (; elapsed < 20; elapsed += 0.1) {
+    // obeys the lead: walks towards it the whole time, never idle and never away from it
+    const d = Math.hypot(x - player.position.x, z - player.position.z);
+    player.position.x += ((x - player.position.x) / d) * 0.4;
+    player.position.z += ((z - player.position.z) / d) * 0.4;
+    player.stats.speed = 4;
+    step(0.1);
+  }
+  expect(heard).toHaveLength(1);
+  expect(heard[0]!).toBeGreaterThan(5);
 });
 
 describe('the guided tour locks journeys (round twenty, R20-4)', () => {
@@ -80,6 +111,33 @@ describe('the guided tour locks journeys (round twenty, R20-4)', () => {
     expect(hooks.state().block).toBeNull();
     expect(hooks.points().find((p) => p.id === 'karlsbergquelle')).toMatchObject({ known: true, activated: true });
   });
+});
+
+const returnPlaces = [hof, flucht, nachmittag, steinbruch].flatMap((data) => {
+  const file = data as StoryFile;
+  return [
+    { chapter: file.chapter, beat: file.start, wake: file.wake ?? file.checkpoint!, caught: false },
+    ...file.beats.filter((beat) => beat.wake).map((beat) => ({ chapter: file.chapter, beat: beat.id, wake: beat.wake!, caught: true })),
+  ];
+});
+
+it.each(returnPlaces)('holds other travel instructions for five seconds at $chapter/$beat', ({ chapter, beat, wake, caught }) => {
+  const { ctx, state, events, step, player, shift, hooks, ui } = setupTravel();
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter, beat };
+  const target = wake.x < 1350 ? { x: 1831, z: 79 } : { x: 496, z: -900 };
+  ctx.ui.hud.questLead = { target, destination: target, label: 'Zum Rückkehrpunkt gehen', tracker: true, shift: true };
+  const tips: string[] = [];
+  events.on('dialogue:say', ({ id }) => { if (id === 'laub.travel.map') tips.push(id); });
+  shift('1789');
+  if (caught) events.emit('player:caught', { by: 'combat' });
+  else events.emit('shift:begin', { from: '1789', to: 'today' });
+  shift('today');
+  player.teleport(wake.x, wake.z);
+  hooks.activate('karlsbergquelle');
+  if (!caught) events.emit('shift:done', { from: '1789', to: 'today', reason: 'home' });
+  for (let frame = 0; frame < 50; frame++) step(0.1);
+  expect(tips).toEqual([]);
+  expect(ui.add).not.toHaveBeenCalled();
 });
 
 it('keeps the map quiet at the Ehrenhof era return after a trench knockout', () => {
