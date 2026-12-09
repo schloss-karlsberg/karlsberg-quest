@@ -1,3 +1,4 @@
+import { createStorySlice } from '../src/systems/story/engine';
 import { readFileSync } from 'node:fs';
 import { Scene, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
@@ -193,6 +194,19 @@ describe('smoke teaching and retries', () => {
     expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'smoke-crouch');
     fire.update(1 / 60);
     expect(caught).toHaveBeenCalledExactlyOnceWith({ by: 'fire' });
+  });
+
+  it.each(['eg-prunktreppe', 'eg-dienertreppe-sued', 'B02.1.eg-durchfahrt'])('makes crouching safe on escape through %s', (room) => {
+    const { state, fire, ctx, caught } = attempt(createInitialState(), false, true, 'KB-B01', room);
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
+    fire.setClock(135);
+    fire.sim!.smoke = 0.9;
+    for (let frame = 0; frame < 60 * 45; frame++) fire.update(1 / 60);
+    expect(caught).not.toHaveBeenCalled();
+    expect(fire.sim!.smoke).toBe(0);
+    ctx.player.stance = 'stand';
+    for (let frame = 0; frame < 480; frame++) fire.update(1 / 60);
+    expect(fire.sim!.smoke).toBeGreaterThan(0.35);
   });
 
   it('lets the combat fall finish when smoke reaches its limit during the fall', () => {

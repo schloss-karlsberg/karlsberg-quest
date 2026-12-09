@@ -165,6 +165,7 @@ and the next key press.
 - [x] Stage the Kisten hounds before the crates and keep the accepted quest in the tracker.
   The real combat and quest tests check the two pairs, their break, and progression through hand-in.
 - [x] Pay out the trench side quest after all three waves. The quest test walks the three kill counts and checks each spawn and the final award.
+- [x] Arm the fire on direct July jumps, allow the crouched escape and put the retry at the foot of the south stair. Covered by the story and fire runtime tests.
 - [ ] Hand-play Lehnstuhl and Kabinett in July.
 - [ ] Read the wake text after a fire catch on the escape route.
 - [ ] Hand-play Strohmann phases 2 and 3.

@@ -779,6 +779,12 @@ it.each(campaignQuests.map((row) => ({ id: row.quest.id, ...row })))(
         case 'collect':
           game.events.emit('item:pickup', { item: final.item!, count: need(final), total: need(final), id: `${id}.${final.id}.0` });
           break;
+        case 'kill':
+          for (let i = 0; i < need(final); i++) game.events.emit('enemy:killed', {
+            id: `quest-final-enemy.${i}`, group: `${id}.${final.id}`, quest: id, objective: final.id,
+            kind: final.spawn![0]!.kind, x: place!.x, z: place!.z, era: initial.era, boss: false, by: 'light',
+          });
+          break;
         case 'calm':
           game.events.emit('menagerie:calmed', { id: final.animal!, animal: 'jaguar' });
           break;
@@ -4714,11 +4720,11 @@ it('retries the Festsaal escape after a fire catch without changing the saved ch
   const floor = 346.2;
   const { x, z } = game.player.position;
   const room = new PlanQuery(cataloguePlan).roomAt(x, z, floor);
-  expect(cataloguePlan.rooms[room]?.roomId).toBe('B01.1.eg-vestibuel');
+  expect(cataloguePlan.rooms[room]?.roomId, JSON.stringify({ x, z })).toBe('B01.1.eg-dienertreppe-sued');
   game.state.mutable.flags['interior.building'] = 'KB-B01';
   for (let frame = 0; frame < 90; frame++) game.tick();
   expect(game.state.state.systems.story?.beat).toBe('k3_5');
-  expect(game.player.position.x).toBeCloseTo(1262.7, 0);
+  expect(game.player.position.x).toBeCloseTo(1262.52, 0);
   expect(game.state.state.flags['choice.k3.objekt']).toBe('nichts');
   expect(game.state.state.systems.quests?.quests['q.k3.festsaal']?.counts.hinaus ?? 0).toBe(0);
   game.state.mutable.flags['interior.building'] = '';
@@ -4727,7 +4733,7 @@ it('retries the Festsaal escape after a fire catch without changing the saved ch
   expect(game.state.state.systems.story?.beat).toBe('k3_6');
 });
 
-it('puts the Festsaal retry on the vestibule floor, not on the Festsaal above it (train 30)', async () => {
+it('puts the Festsaal retry at the foot of the south servants’ stair', async () => {
   const initial = createInitialState();
   initial.era = '1793-07';
   Object.assign(initial.flags, { 'shift.allowed': true, 'shift.target': initial.era,
@@ -4735,8 +4741,8 @@ it('puts the Festsaal retry on the vestibule floor, not on the Festsaal above it
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
   const game = await boot(initial, { withK3: true, reducedMotion: true });
   // Like the interiors hook: from afar, without a storey hint, the palace's floor there is the clue
-  // room's (the Festsaal, 351.4); with a hint the floor nearest it (the vestibule, 346.2).
-  const inPalace = (x: number, z: number) => Math.abs(x - 1264) < 12 && Math.abs(z + 1127) < 12;
+  // room's (351.4); with a hint the floor nearest it (346.2).
+  const inPalace = (x: number, z: number) => Math.abs(x - 1264) < 12 && Math.abs(z + 1127) < 28;
   const floor = (x: number, z: number, yHint?: number) => !inPalace(x, z) ? 345 : yHint !== undefined && yHint < 348.8 ? 346.2 : 351.4;
   const player = game.player as unknown as { position: { x: number; y: number; z: number }; teleport(x: number, z: number, yaw?: number, yHint?: number): void };
   player.teleport = (x, z, _yaw, yHint) => Object.assign(player.position, { x, z, y: floor(x, z, yHint) });
@@ -4750,7 +4756,7 @@ it('puts the Festsaal retry on the vestibule floor, not on the Festsaal above it
   game.state.mutable.flags['interior.building'] = '';
   game.era.set('1793-07');
   game.tick();
-  expect(game.player.position.x).toBeCloseTo(1262.7, 0);
+  expect(game.player.position.x).toBeCloseTo(1262.52, 0);
   expect(game.player.position.y).toBeCloseTo(346.2, 1);
 });
 
@@ -4773,13 +4779,13 @@ it('retries the Festsaal escape after the lantern runs dry in the burning palace
   game.state.mutable.flags['interior.building'] = '';
   game.era.set('1793-07');
   game.tick();
-  // No interiors system here: the vestibule sets the building flag as soon as the player is in it.
-  if (Math.hypot(game.player.position.x - 1262.7, game.player.position.z + 1126.3) < 3) {
+  // No interiors system here: the stair sets the building flag as soon as the player is in it.
+  if (Math.hypot(game.player.position.x - 1262.52, game.player.position.z + 1107.75) < 3) {
     game.state.mutable.flags['interior.building'] = 'KB-B01';
   }
   for (let frame = 0; frame < 30; frame++) game.tick();
   expect(game.state.state.systems.story?.beat).toBe('k3_5');
-  expect(game.player.position.x).toBeCloseTo(1262.7, 0);
+  expect(game.player.position.x).toBeCloseTo(1262.52, 0);
 });
 
 it('keeps the quarry walk open after a knockout lands at its usual arrival anchor', async () => {
@@ -5063,4 +5069,16 @@ it('expires an unshown chapter completion at ten seconds and does not announce a
   game.dialogue().goto('k2', 'k2_13b');
   for (let i = 0; i < 150; i++) game.tick(0.1);
   expect(queued.mock.calls.filter(([value]) => value === text)).toHaveLength(1);
+});
+
+it.each(['k3_3', 'k3_4', 'k3_5'])('arms smoke even when starting directly at %s', async (beat) => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  const game = await boot(initial, { withFx: true, withK3: true, reducedMotion: true });
+  const threats = vi.fn();
+  game.events.on('threat:configure', threats);
+  game.dialogue().goto('k3', beat);
+  for (let i = 0; i < 32; i++) game.tick(0.25);
+  expect(threats).toHaveBeenCalledWith(expect.objectContaining({ kind: 'fire', active: true, seconds: 300 }));
+  expect(game.state.state.flags['fire.hold']).toBe(beat === 'k3_4');
 });

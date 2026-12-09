@@ -17,7 +17,7 @@ import { SRC_STRIDE, buildEmitters } from './emitters';
 import { FireMap, rasterizeUnits } from './firemap';
 import { PalaceFireGlow } from './palaceGlow';
 import { FIRE_BASE_SECONDS, FIRE_CENTER, type FireUnit, createFireSchedule, sootAt } from './schedule';
-import { type Exposure, FireSim, SMOKE_FIGHT_RANGE } from './sim';
+import { type Exposure, FireSim, SMOKE_FIGHT_RANGE, SMOKE_RATES } from './sim';
 import { FireVisuals } from './visuals';
 
 const SMOKE_SCREEN = /* glsl */ `
@@ -264,7 +264,10 @@ export class FireController {
     const needsCrouch = exposed && !low && this.exposure.state !== 'none';
     if (needsCrouch && !this.crouchPromptKey) this.ui.setGauge('smoke', before);
     this.syncCrouchPrompt(needsCrouch);
-    sim.breathe(dt, this.exposure, low, ctx.settings.state.gentleMode, !!retry && flags[retry] === true, fighting);
+    const story = ctx.state.state.systems.story;
+    const escape = story?.active && story.chapter === 'k3' && story.beat === 'k3_5';
+    if (escape && low) sim.smoke = Math.max(0, before - dt * SMOKE_RATES.recover);
+    else sim.breathe(dt, this.exposure, low, ctx.settings.state.gentleMode, !!retry && flags[retry] === true, fighting);
     // A collapse can accelerate the meter as the visitor enters. Give the first exposure
     // window eight seconds even in a collapsed room. Later catches use the existing rates.
     if (!this.caughtBySmoke) {
