@@ -179,6 +179,18 @@ describe('Die Enge save and resume', () => {
     expect(game.live(FIRST)).toHaveLength(3);
   });
 
+  it('states the boundary rule again when the player comes back after being caught', async () => {
+    const game = await encounter();
+    const rule = () => game.lines.filter((line) => line === 'laub.k1.enge.kreis').length;
+    expect(rule()).toBe(1);
+    // caught by the pack: woken today at the terrace, then back to 1789 at the Enge
+    game.shift('today', wake);
+    game.tick();
+    game.shift('1789', position);
+    game.tick();
+    expect(rule()).toBe(2);
+  });
+
   it('restores four reinforcements from a save made after the first group cleared', async () => {
     const storage = new MemoryStorage();
     const game = await encounter(storage);
