@@ -108,8 +108,9 @@ and the next key press.
   releasing and trying the return again after leaving interaction range.
 - [ ] Interrupt a required radio line both early and late with a payout. Listen for
   the whole silent line after the payout has cleared.
-- [ ] Play with physical touch input when a payout or level card appears beside the
-  buttons. Check hit targets while the floating stick is moving.
+- [ ] Make the 640 × 360 talent shortcut tappable in the production phone sweep. The icon is
+  44 px square and clears the vitals, tracker and thumb arc, but the touch surface receives the tap.
+  Verify the shortcut opens Talente and then recheck hit targets with the floating stick moving.
 - [ ] Play Der Hof at 640 × 360 with two or three active quests and follow a lead
   belonging to a later row through a fight.
 
@@ -138,4 +139,7 @@ and the next key press.
 - [ ] Hand-play Behalten and the credits, the Steinfresser stoop, the first Steinfresser group and the first Strohmann phase.
 - [ ] Hand-play Kisten, Lehnstuhl, Kabinett and Gruslinge, then take a fresh look at the Kasuar.
 - [x] Let Laub point out the Schuldbuch on the final approach while keeping the route lead available from Soll. The marked replay checks that the line starts within the old 6.25 s wait and measured immediate playback.
+- [ ] Clear the 640 × 360 keyboard smoke gauge and ducat receipt immediately after the Festsaal
+  choice. The pickup, XP and completed-objective feed overlap them at the foot of the stairs.
+  Keep the danger readout and whole receipt visible while the lower-priority feed yields.
 - [ ] Listen for Soll’s Rechenbrett aside during the Registratur visit with installed voice clips. The marker replay measures 12.25 s after examining it while Laub’s Registratur line finishes. The earlier order started the aside in 9.25 s by showing only 1.5 s of the preceding line in the same replay.

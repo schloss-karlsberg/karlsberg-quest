@@ -29,6 +29,8 @@ updated: 2026-12-08
       took 10m44s and 10m06s on shards 11 and 6. The PR #243 recalibration uses the
       slowest successful sample per case across the train and HH2 timing artifacts.
       Keep comparing shard wall time, including setup and retries, with the ten-minute goal.
+  In the first complete run with the new weights, shard 7 took 10m03s and shard 6 took
+  9m15s. Check shard 7’s cases against the next full run before changing their estimates.
 
 ## Progress
 
