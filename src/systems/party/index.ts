@@ -125,7 +125,7 @@ class PartySystem {
       ctx.events.emit('world:quiet', { on: true, reason: 'credits-exit' });
       // the last picture: the group stands for it, the card opens below their faces
       const pictured = this.rt.lastPicture(true);
-      document.documentElement.setAttribute('data-kq-party-end', pictured ? 'picture' : 'card');
+      document.documentElement?.setAttribute?.('data-kq-party-end', pictured ? 'picture' : 'card');
       const end = creditsFile.end;
       const menu = ctx.ui.modals.open({
         className: `kq-party-exit${pictured ? ' kq-party-pictured' : ''}`,
@@ -141,7 +141,7 @@ class PartySystem {
           ]),
         ],
         onClose: () => {
-          document.documentElement.removeAttribute('data-kq-party-end');
+          document.documentElement?.removeAttribute?.('data-kq-party-end');
           this.rt.lastPicture(false);
           ctx.events.emit('world:quiet', { on: false, reason: 'credits-exit' });
           ctx.loop.requestRender();

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryStorage, SaveManager } from '../src/core/save';
 import { createInitialState, GameStateStore } from '../src/core/state';
+import partyCredits from '../content/party/credits.json';
 import endingStory from '../content/story/05-enden.story.json';
 import voiceManifest from '../public/voice/manifest.json';
 import { creditLines, creditSections } from '../src/systems/party/creditContent';
@@ -350,6 +351,13 @@ describe('party runtime', () => {
       expect(c.bus.of('credits:done')).toEqual([{ skipped: false }]);
       expect(c.bus.of('party:spotlight')).toHaveLength(9);
     }
+  });
+
+  it('the closing card says what the credits say: its lines are lines of the strip', () => {
+    expect(partyCredits.end.years).toContain('1777–1793');
+    expect(partyCredits.end.lines.length).toBeGreaterThanOrEqual(2);
+    for (const line of partyCredits.end.lines) expect(partyCredits.closing).toContain(line);
+    expect(partyCredits.end.lines.at(-1)).toBe('Danke fürs Spielen');
   });
 
   it('the last picture: two rows facing the camera, the player in the middle of the front row, nobody hides anybody; undone, everybody is back', () => {

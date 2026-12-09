@@ -88,11 +88,15 @@ async function choose(page: Page, id: Ending): Promise<void> {
   await expect(page.getByTestId('ending-stage')).toBeVisible({ timeout: ciScale(20_000) });
 }
 
-/** Run the staged scene to `t` seconds on fixed steps (a tenth of a second per prepared frame). */
+/**
+ * Run the staged scene to `t` seconds, one fixed step per prepared frame: the pieces that run on
+ * frame time (the hounds lying down, the eyes opening, the frost fading in) then keep the pace of
+ * the stage's own clock, as they do in play.
+ */
 async function stageTo(page: Page, t: number): Promise<number> {
   return page.evaluate((t) => {
     const k = window.kq as Any;
-    for (let i = 0; i < 400 && k.story.stage().active && k.story.stage().t < t - 1e-6; i++) k.step(6);
+    for (let i = 0; i < 2400 && k.story.stage().active && k.story.stage().t < t - 1e-6; i++) k.step(1);
     return k.story.stage().t as number;
   }, t);
 }
@@ -168,7 +172,7 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
     const views: Record<string, Awaited<ReturnType<typeof stageView>>> = {};
     for (const [i, f] of STAGE_FRAMES[id].entries()) {
       const t = await stageTo(page, f.t);
-      expect(t, `${id}: the scene is still playing at ${f.t} s`).toBeGreaterThanOrEqual(f.t - 0.11);
+      expect(t, `${id}: the scene is still playing at ${f.t} s`).toBeGreaterThanOrEqual(f.t - 0.02);
       await frame(page, info, `${id}-stage-${i + 1}-${f.name}-${f.t}s`, f.big);
       const v = (views[f.name] = await stageView(page));
       // the picture is the player's own view: no character in the lens, no HUD over it

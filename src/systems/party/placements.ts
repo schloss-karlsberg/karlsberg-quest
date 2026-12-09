@@ -28,17 +28,16 @@ export const TF01: XZ = { x: 1216, z: -1114 };
 /**
  * Where the player arrives at the party (beat e3 `fest-ankunft*`, the dev entry `?party=`): in the
  * light, four and a half to seven metres from the host and looking at him, so the first line is
- * spoken by somebody who stands in the picture (the third-person lens is another five metres back). `yaw` in compass degrees (the story's teleport).
+ * spoken by somebody who stands in the picture (the third-person lens is another five metres back).
+ * Museum and keep look between the host and the one who speaks next to him (Hanne, Jost). `yaw` in compass degrees (the story's teleport).
  * Museum and keep come up to the table between Carl Herzog's chair and the student; burn comes up
  * to the open side of the ring round the fire bowl, the host across the fire.
  */
 export const PARTY_ARRIVAL: Readonly<Record<PartyVariant, XZ & { yaw: number }>> = {
-  museum: { x: 1212.5, z: -1107.7, yaw: 20 },
+  museum: { x: 1212.5, z: -1107.7, yaw: 14 },
   burn: { x: 1217, z: -1113.4, yaw: 2 },
-  keep: { x: 1212.5, z: -1107.7, yaw: 20 },
+  keep: { x: 1212.5, z: -1107.7, yaw: 14 },
 };
-/** The default arrival (dev entry without a story, tests). */
-export const PARTY_CHECKPOINT: XZ = { x: PARTY_ARRIVAL.museum.x, z: PARTY_ARRIVAL.museum.z };
 
 /** What a person does at the party (people clips; interact repeats as a one-shot every few seconds). */
 export type Activity = Extract<PersonClip, 'sit' | 'talk' | 'sitTalk' | 'interact' | 'idle' | 'lookAround'>;
@@ -190,7 +189,7 @@ function variantPlacements(variant: PartyVariant): Placement[] {
     const d = Math.hypot(a.x - g.x, a.z - g.z);
     const back = { x: (g.x - a.x) / d, z: (g.z - a.z) / d };
     const side = { x: -back.z, z: back.x };
-    Object.assign(by('double.jost'), { x: g.x - side.x * 1.7 - back.x * 1.2, z: g.z - side.z * 1.7 - back.z * 1.2, face: 'player', activity: 'talk' });
+    Object.assign(by('double.jost'), { x: g.x - side.x * 1.3 - back.x * 0.9, z: g.z - side.z * 1.3 - back.z * 0.9, face: 'player', activity: 'talk' });
   }
   return out;
 }

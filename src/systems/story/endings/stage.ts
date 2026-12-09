@@ -62,6 +62,13 @@ export const STAGE_CAMERA = 'ending-stage';
 /** The lens of the match close-up (degrees). */
 const CLOSE_FOV = 44;
 
+/** Mark the page while a stage plays (the HUD's CSS reads it); a document without a root element has none. */
+function rootAttr(name: string, value: string | null): void {
+  const root = typeof document === 'undefined' ? undefined : (document.documentElement as HTMLElement | undefined);
+  if (value === null) root?.removeAttribute?.(name);
+  else root?.setAttribute?.(name, value);
+}
+
 /** Length of ending `id` (s). */
 export function stageSeconds(id: EndingId, reduced: boolean): number {
   return reduced ? STAGE_SECONDS_REDUCED + (id === 'burn' ? BURN_MATCH_REDUCED : 0) : STAGE_SECONDS[id];
@@ -378,7 +385,8 @@ export class EndingStage {
     this.fov0 = ctx.camera.fov;
     // the view is the player's own: the camera slot hides the character (its glasses and hair
     // stood in the lens) and holds the pose this stage wrote in its last frame
-    this.took = ctx.cinematic.takeCamera(STAGE_CAMERA, (cam) => this.shoot(cam), { showAvatar: false, freeze: false, onRelease: () => (this.took = false) });
+    // (a headless context without the camera slot plays the stage as before, by writing the camera)
+    this.took = ctx.cinematic?.takeCamera?.(STAGE_CAMERA, (cam) => this.shoot(cam), { showAvatar: false, freeze: false, onRelease: () => (this.took = false) }) === true;
     pl.frozen = true;
     pl.lookLocked = true;
     // the mouse belongs to „Überspringen“ and the picture (a click skips): free it from pointer lock,
@@ -387,7 +395,7 @@ export class EndingStage {
     this.look0 = structuredClone(ctx.world.look);
     ctx.ui.hud.show(false);
     // nothing of the HUD over the picture (the Bussole and the tracker fade too slowly on their own)
-    document.documentElement.setAttribute('data-kq-stage', id);
+    rootAttr('data-kq-stage', id);
     // letterbox, the skip button and the fade (DOM); the picture itself is the world
     this.fadeEl = h('div.kqs-stage-fade');
     this.eraEl = h('div.kqs-stage-era', { 'aria-live': 'polite' });
@@ -451,7 +459,7 @@ export class EndingStage {
     this.pages = null;
     this.match?.dispose();
     this.match = null;
-    document.documentElement.removeAttribute('data-kq-stage');
+    rootAttr('data-kq-stage', null);
     this.holeEl = null;
     this.needleEl = null;
     // the world's era back before the look (setEra sets the era's look)

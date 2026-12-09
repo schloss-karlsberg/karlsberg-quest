@@ -97,6 +97,14 @@ html[data-kq-contrast] .kq-party-track {
 .kq-party-hint {
   position: relative;
 }
+/* Short keyboard screens (640 × 360): a spotlight's line box reaches up to the strip, so the hint
+   and the button move to the upper edge of the picture, under the letterbox. */
+@media (max-height: 480px) {
+  html:not([data-kq-touch]) .kq-party-bar {
+    top: calc(7vh + 8px);
+    bottom: auto;
+  }
+}
 .kq-party-hint::after {
   content: '';
   position: absolute;
