@@ -1256,7 +1256,8 @@ test.describe('production phone layout', () => {
       k.ctx.settings.update((s) => { s.touchControls = 'on'; }, 'touchControls');
       k.ctx.settings.update((s) => { s.reducedMotion = true; }, 'reducedMotion');
       k.ctx.ui.modals.closeAll();
-      if (chapter !== 'tour') k.story!.goto(chapter, beat);
+      if (chapter === 'tour') k.story!.start('Alex');
+      else k.story!.goto(chapter, beat);
       k.setEra(era);
       if (chapter === 'k3') k.teleport(1285, -1470);
       if (chapter === 'k2') {
@@ -1306,7 +1307,8 @@ test.describe('production phone layout', () => {
         const k = window.kq!;
         k.lantern!.toggle(false);
         const patrol = k.hunt!.sim()!;
-        patrol.setState('calm');
+        patrol.setState('searching', true);
+        patrol.setState('calm', true);
         patrol.setState('suspicious');
         k.step(2);
       });
