@@ -77,6 +77,14 @@ in the shipped Chapter 1 story and the Bleiche runtime tests.
 - [ ] Hand-check the new return confirmation and held Festsaal chip on short
   touch and keyboard layouts during speech and while a different prompt is
   nearby. Check the stand-up prompt after the 1796 hounds lie down.
+
 The intermittent binding-capture check now passes four isolated hosted accessibility runs
 on the EE2 branch. The delayed keyboard-layout unit test retains focus, the armed label,
 and the next key press.
+
+## Realistic HUD hand checks (PR #237)
+
+- [ ] Play the Festsaal choice inside the room on touch from arrival through the stair door.
+  Check the lead, all object prompts and the timer with the complete player HUD.
+- [ ] On a real 844×390 phone, carry chestnuts and read the patrol chip through sniff, growl,
+  settle, clear and chase. Check both the resting and moving stick and reduced motion.

@@ -98,7 +98,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 | unreleased | 2026-12-03 | **Campaign walk shortcuts.** Laub’s walking remarks follow progress on the drawn path and on shortcuts to the marker. They yield to story dialogue, expire at arrival, and stay heard through checkpoint retries in the same session. |
 | unreleased | 2026-12-03 | **Campaign walk remarks.** A remark held by story dialogue can take a later quiet walking slot. The distance between slots stays the same, and travel jumps clear the deferred remark. |
 | unreleased | 2026-12-03 | **Minimap names and opening dialogue (TASK-235).** The minimap shows a measured nearby place name beside north. A name that is too wide ends in an ellipsis. Story and quest briefings keep their slot until their reading time and recording are finished, with explicit interruptions still available for immediate warnings. |
-| unreleased | 2026-12-03 | **Compact keyboard HUD.** At 640×360 and 800×450, the tracker and vitals share a left column. The compass and boss band clear the minimap, and dialogue, prompts and captions have separate space. The travel map and Pause fit the short landscape window. |
+| unreleased | 2026-12-03 | **Compact keyboard HUD.** At 640×360 and 800×450, the tracker and vitals share a left column. The compass and boss band clear the minimap, and dialogue, prompts and captions have separate space. The travel map and Pause fit the short landscape window. Active instructions and controls get first claim on space, then captions, then whole notices. The Bussole and projected labels yield where they conflict. |
 | unreleased | 2026-12-03 | **Ricke und Kitz look like roe deer (TASK-080).** The doe and her fawn at the tour's photo stop were a horse model scaled down. They now wear a deer model: slender legs, a long neck carried upright, large ears, a short face and a white rump patch that shows from behind and from the side. The fawn is clearly smaller, with a larger head and a shorter muzzle. They graze on straight legs with the neck down. The glade, the lookout, the sneak, the chestnut reaction, the flight and the photo rules are unchanged. |
 | unreleased | 2026-12-03 | **Round-fifteen HUD polish.** Queued dodge advice drops when combat ends. A missed tour remark can take the next walking slot instead of piling up. The objective renders the resolved route label in one place. Lantern toggles use action feedback rather than a queued toast, and the chase warning darkens only the edges without adding red. The keyboard tracker fits the space above its vitals even when there is less than 80 px. |
 | unreleased | 2026-12-01 | **Playtest fixes, round 14.** The chapter 1 and 2 patrols give the instruction its reading time plus 3 s before the hounds look; walking on more than 6 m lit or upright ends that window early. The open map travels past a line it paused. An ambush that opens during a story line holds its ordinary attacks until 3 s after the line (20 s at most, or until the player attacks in any way: a swing, the Bannlicht, an ability or a chestnut that hits). A knockout in the first chapter 3 fight wakes at the Ehrenhof with progress kept; that fight lost its reinforcement and the Küchenhof hands over one Kräuterbalsam, once per game (not again after a knockout or Continue). The deer stop moves on after about a minute with a second photo hint. Wakes step off tree trunks (never into a wall or building) and stay at the way-back anchor. Hanne, Laub and Soll keep „Sie“, the talk panel says „Fiktion“, stall tips read naturally, the staff hint names its key, the Quelle's safety toast stays out of the tour, a read line is not replayed after a fight, damage numbers keep off the caption, standing people are solid, and chasing sight cones no longer stack into a pink ground. |
@@ -477,7 +477,14 @@ Ambient remarks leave the oil running.
 
 The Baumagazin gives a sound caption as its second-wave break starts. The Wachhaus briefing releases its reading hold after the caption, while the voice recording can finish. Laub's hound warning to douse the lantern expires when the light goes out, and the crouched route around the winter patrol has a midpoint remark.
 
+At 640×360 the Festsaal choice fits above the player's full vitals dock. On compact
+touch screens the patrol chip clears the chestnut button. Projected wayfinding labels
+yield to patrol, court and story timer chips.
+
 ### 3.3 The Chronik (deduction)
+
+An early-credited memory keeps playing its captions without offering the same listen
+prompt. A visible Chronik receipt keeps its reading time when captions or a payout arrive.
 
 > Historical design from 0.2. The campaign awards sourced Codex entries through quests, discoveries and conversations.
 

@@ -41,7 +41,7 @@ import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId
 import { viaLine } from './stepText';
 import { QuestRoute, questNavigation, RouteSearchBudget, WAYPOINT_RADIUS } from './routeLead';
 import { coatApproach } from '../bleiche/layout';
-import { EHRENHOF_COURTYARD } from '../court/zones';
+import { EHRENHOF_COURTYARD, gardenApproach } from '../court/zones';
 import { pointInRing } from '../../world/collision';
 
 declare module '../../core/context' {
@@ -1160,9 +1160,13 @@ class QuestRuntime {
     const coat = era.current === '1789' && (lead.story?.id === 'k1.ankunft' || lead.story?.id === 'k1.rock' ||
       (lead.quest?.id === 'q.k1.kleider' && lead.obj?.id === 'rock'))
       ? coatApproach(p.x, p.z) : null;
-    const via = drive ?? frost ?? coat;
+    // The July vestibule is burning: walk back out through the Durchfahrt and round the palace.
+    const garden = era.current === '1793-07' && lead.story?.id === 'k3.garten' && !lead.target.room
+      ? gardenApproach(p.x, p.z) : null;
+    const via = drive ?? frost ?? coat ?? garden;
     const tg = via ? { ...lead.target, ...via } : lead.target;
-    const markerLabel = drive ? t('quest.driveVia') : frost ? t('quest.frostVia') : coat ? t('quest.coatVia') : t('quest.viaPath', { label: lead.label });
+    const markerLabel = drive ? t('quest.driveVia') : frost ? t('quest.frostVia') : coat ? t('quest.coatVia')
+      : garden ? t('quest.gardenVia') : t('quest.viaPath', { label: lead.label });
     if (player.flying) return via ? { ...lead, target: tg, markerLabel } : lead;
     // Once the shift is actionable, guidance resolves straight to the same anchor as Q.
     if (lead.shift) {

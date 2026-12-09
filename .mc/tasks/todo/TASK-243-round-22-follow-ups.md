@@ -82,6 +82,9 @@ Streuner encounter keeps its required fight clear of the new noise warning.
   timer during the joystick tutorial on a short touch screen.
 - [ ] Blow the Zwinger horn using the real Aktion button at 667 × 375, including releasing
   a note early and pausing. Check the Morgengrauen cards after an uninterrupted ending.
+- [ ] Play the Festsaal choice through from inside the room with physical touch input.
+- [ ] At 844×390 on a real phone, carry chestnuts and read the complete patrol chip
+  through sniff, growl, settle, clear and chase.
 
 
 ## Round 24 follow-up

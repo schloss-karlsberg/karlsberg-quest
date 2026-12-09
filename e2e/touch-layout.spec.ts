@@ -1,3 +1,5 @@
+import { applyCampaignHud } from './helpers/campaign-hud';
+import { expectHudLayout } from './helpers/hud-layout';
 import { readFileSync } from 'node:fs';
 import { type Locator, expect, test } from '@playwright/test';
 import { bossOpeningLesson } from '../src/systems/combat/strings';
@@ -9,6 +11,7 @@ import { dismissRadio, drawOnce, logicPage } from './helpers/logic-page';
 import { waitForHooks } from './helpers/pause';
 
 test('a four-line caption takes priority over the resting stick hint at 667 × 375', async ({ page }) => {
+  // Deliberately isolated stick-hint CSS fixture.
   await page.setViewportSize({ width: 667, height: 375 });
   await page.setContent(`
     <div class="kq-root">
@@ -28,6 +31,7 @@ test('a four-line caption takes priority over the resting stick hint at 667 × 3
 });
 
 test('HUD stays in the safe area with the full touch arc and a viewfinder result', async ({ page }) => {
+  // Deliberately fixed geometry to exercise asymmetric safe area CSS.
   await page.setContent(`
     <div class="kq-root">
       <div class="kq-hud">
@@ -256,6 +260,7 @@ test('HUD stays in the safe area with the full touch arc and a viewfinder result
 });
 
 test('compact HUD and paper pages fit campaign text and asymmetric safe areas', async ({ page }) => {
+  // Deliberately fixed HUD and paper fixtures for the complete notch/viewport matrix.
   test.setTimeout(ciScale(90_000));
   const shipped = longestShippedHudText();
   const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -476,6 +481,7 @@ for (const { width, height, touch } of [
       k.ctx.ui.hud.show(true);
       k.ctx.ui.modals.closeAll();
     }, touch);
+    await applyCampaignHud(page, 'k1/k1_2');
     let previous: string | undefined;
     for (const goal of [
       { quest: 'q.k1.kleider', objective: 'rock', before: [], name: 'Rock', x: 760, z: -915, bann: false },
@@ -493,10 +499,17 @@ for (const { width, height, touch } of [
       }, { goal, previous });
       previous = goal.quest;
       await drawOnce(page);
+      await expectHudLayout(page, `tracker at ${goal.quest} ${width}×${height}`);
       const row = page.locator(`[data-quest="${goal.quest}"] [data-obj="${goal.objective}"]`);
       await expect(row).toBeVisible();
       await expect(row).toContainText(goal.name);
-      if (goal.bann) await expect(row).toContainText(touch ? 'Bannlicht antippen' : 'Bannlicht (G)');
+      if (goal.objective === 'buch' && width <= 700) {
+        const rule = row.locator('.kqq-bann-compact');
+        await expect(rule).toBeVisible();
+        await expect(rule).toHaveText('Bannlicht · nach Hieb');
+      } else if (goal.bann) {
+        await expect(row).toContainText(touch ? 'Bannlicht antippen' : 'Bannlicht (G)');
+      }
       const geometry = await row.evaluate((el) => {
         const text = el.querySelector<HTMLElement>('.kqq-tt')!;
         const r = el.getBoundingClientRect();
@@ -520,9 +533,10 @@ for (const { width, height, touch } of [
       expect.soft(geometry, `${goal.quest} ${JSON.stringify(geometry.bounds)}`).toMatchObject({
         onScreen: true, ...(goal.bann && width <= 700 ? { atMostTwo: true } : {}), whole: true, overlaps: [],
       });
-      await drawOnce(page);
       if (goal.objective === 'buch' && (width === 640 || width === 842)) {
-        const feed = page.locator('[data-testid="quest-feed"] .kqq-fi-done');
+        // Earlier Karlslust ticks may still be attached when the compact dock folds them away.
+        // The two newest ticks are from the Schuldbuch, and must both fit.
+        const feed = page.locator('[data-testid="quest-feed"] .kqq-fi-done:nth-last-child(-n+2)');
         expect(await feed.count()).toBeGreaterThanOrEqual(2);
         const ticks = await feed.evaluateAll((rows, touchMode) => {
           const prompt = document.querySelector(touchMode ? '.kq-t-btn.interact.lit' : '.kq-prompt.show');
@@ -570,6 +584,8 @@ for (const { width, height, touch } of [
       k.step(10);
     }, touch);
     await drawOnce(page);
+    await applyCampaignHud(page, 'k1/k1_2');
+    await drawOnce(page);
     // Frames on request: nothing re-renders the tracker after this, so the moved quest stays last.
     const lead = await page.evaluate(() => {
       const row = document.querySelector<HTMLElement>('.kqq-tracker .kqq-to.kqq-lead');
@@ -578,6 +594,7 @@ for (const { width, height, touch } of [
       quest.parentElement!.append(quest);
       return { quest: quest.dataset.quest!, count: quest.parentElement!.children.length };
     });
+    await expectHudLayout(page, `lead in a later quest at ${width}×${height}`);
     expect(lead, 'a lead row exists').not.toBeNull();
     expect(lead!.count, 'three quests in the tracker').toBe(3);
     await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
@@ -642,7 +659,7 @@ for (const { width, height, touch } of [
 test.describe('production phone layout', () => {
   test.use({ hasTouch: true, isMobile: true, reducedMotion: 'reduce', viewport: { width: 844, height: 390 } });
 
-  test('campaign overlays and controls fit the real game at compact sizes', async ({ page }) => {
+  test('campaign overlays and controls fit the real game at compact sizes', async ({ page }, info) => {
     test.setTimeout(ciScale(300_000));
     // Frames on request: the case measures DOM boxes and hit targets. Every checked view still
     // draws one real frame at every size (`drawOnce` in fits() and apart()), so a draw error at a
@@ -657,6 +674,7 @@ test.describe('production phone layout', () => {
       k.ctx.ui.modals.closeAll();
       k.ctx.ui.cards.clearToasts();
     });
+    await applyCampaignHud(page, 'k3/k3_4');
     const safe = { left: 47, top: 10, right: 0, bottom: 21 };
     await page.evaluate((inset) => {
       for (const [edge, value] of Object.entries(inset)) {
@@ -669,25 +687,30 @@ test.describe('production phone layout', () => {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready()))));
         await drawOnce(page);
-        const measured = [];
-        for (const element of [...elements, ...buttons]) {
-          await expect(element, state).toBeVisible();
-          const box = await element.boundingBox();
-          expect(box, state).not.toBeNull();
-          if (!box) throw new Error(`Missing ${state} box`);
+        await expectHudLayout(page, `${state} at ${width}×${height}`);
+        if (['smoke gauge and full caption', 'level card', 'boss, Laub lesson and refusal',
+          'boss, radio, two-line telegraph, notice and dialogue caption'].includes(state)) {
+          await info.attach(`${state} ${width}x${height}`, { body: await page.screenshot(), contentType: 'image/png' });
+        }
+        const measured = await Promise.all([...elements, ...buttons].map(async (element) => {
+          // One browser read per element keeps geometry and hit testing on the same frame.
+          const { box, isVisible, hit } = await element.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return { box: { x: r.x, y: r.y, width: r.width, height: r.height },
+              isVisible: el.checkVisibility() && r.width > 0 && r.height > 0, hit: el.contains(top) };
+          });
+          expect.soft(isVisible, `${state}: ${element}`).toBe(true);
           expect.soft(box.x, state).toBeGreaterThanOrEqual(safe.left - 1);
           expect.soft(box.y, state).toBeGreaterThanOrEqual(safe.top - 1);
           expect.soft(box.x + box.width, state).toBeLessThanOrEqual(width - safe.right + 1);
           expect.soft(box.y + box.height, state).toBeLessThanOrEqual(height - safe.bottom + 1);
           if (buttons.includes(element)) {
             expect.soft(Math.min(box.width, box.height), state).toBeGreaterThanOrEqual(44);
-            expect.soft(await element.evaluate((el) => {
-              const r = el.getBoundingClientRect();
-              return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-            }), state).toBe(true);
+            expect.soft(hit, state).toBe(true);
           }
-          measured.push({ ...box, element });
-        }
+          return { ...box, element };
+        }));
         if (separated) {
           for (const [i, a] of measured.entries()) for (const b of measured.slice(i + 1)) {
             expect.soft(
@@ -729,6 +752,7 @@ test.describe('production phone layout', () => {
     // The test steps the caption clock to a quiet HUD rather than waiting at a frozen view.
     await page.evaluate(() => {
       const k = window.kq!;
+      k.teleport(1452, -640);
       k.ctx.settings.update((s) => { s.subtitles = false; }, 'subtitles');
       for (let i = 0; i < 10 && k.ctx.ui.hud.subtitleLines; i++) k.step(60);
       k.ctx.settings.update((s) => { s.subtitles = true; }, 'subtitles');
@@ -744,6 +768,10 @@ test.describe('production phone layout', () => {
     await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'shift-anchor'));
     const subtitles = page.locator('.kq-subtitles .line');
 
+    // Smoke in the Festsaal follows the approach. Let the unrelated Kapitel 2 quest
+    // acceptance, used to stage the preceding tracker view, finish first.
+    await stepToCard(page, '.kqq-banner:not([hidden])', 'absent');
+    await finishDialogue();
     const clearSmoke = await page.evaluateHandle(() => {
       const gauge = document.querySelector('.kq-fx-gauge.smoke')!;
       gauge.classList.remove('off');
@@ -787,6 +815,9 @@ test.describe('production phone layout', () => {
     await close();
 
     await id('touch-survey').tap();
+    await expect(id('touch-map')).toBeVisible();
+    await drawOnce(page);
+    await expectHudLayout(page, 'survey with map button');
     await id('touch-journal').tap();
     await expect(id('page-quests')).toBeVisible();
     await fits('journal', [modal()]);
@@ -807,19 +838,30 @@ test.describe('production phone layout', () => {
 
     await page.evaluate(() => {
       const k = window.kq!;
+      // Earn the level away from the tour's relief panel. This is the quiet
+      // between-objectives window where the card director can present the level.
+      k.teleport(1452, -640);
+      k.step(2);
       k.ctx.ui.cards.clearToasts();
       k.progression!.level(k.progression!.state().level + 1);
     });
     await stepToCard(page, '.kqp-card.kqp-in:not(.kqp-held, .kqp-out)', 'present');
-    await fits('level card', [id('level-card')]);
+    const levelCard = id('level-card');
+    const unlock = levelCard.getByTestId('level-card-skill');
+    await expect(unlock).toHaveCount(1);
+    await expect(unlock).toContainText('Wirbel');
+    await fits('level card', [levelCard, unlock], [id('touch-throw')]);
 
     await page.evaluate(() => {
-      const { hud } = window.kq!.ctx.ui;
+      const k = window.kq!;
+      const { hud } = k.ctx.ui;
       // Keep the captions present for the layout sweep and cancel them before the next view.
       const drops = [hud.subtitle(null, '[Wind rauscht.]', 600_000), hud.subtitle(null, '[Vögel zwitschern.]', 600_000)];
       Object.assign(window, { kqLayoutCaptions: () => drops.forEach((drop) => drop()) });
+      k.step(1, { draw: false });
     });
     await fits('two subtitle lines', [subtitles.filter({ hasText: 'Wind rauscht' }), subtitles.filter({ hasText: 'Vögel zwitschern' })], [], true);
+    await finishDialogue();
     // The Rund receipt shows during an ordinary fight (TASK-240). On these short layouts it waits in
     // the notice dock while the subtitles fill its band, then shows clear of every touch button
     // (skill row, thumb arc with crouch, prone and the Aktion pill, top row), the minimap, the
@@ -834,11 +876,11 @@ test.describe('production phone layout', () => {
       k.step(1, { draw: true });
     });
     expect(await page.evaluate(() => window.kq!.combat!.state().inCombat), 'the receipt is checked inside a fight').toBe(true);
-    const receipt = page.locator('.kq-hud .kq-toasts .kq-notice');
+    const receipt = page.locator('.kq-hud .kq-toasts .kq-notice', { hasText: 'Gezählt: 19 Häuschen im Rund' });
     await expect(receipt, 'the receipt waits while subtitles fill the band').toHaveCount(0);
     await page.evaluate(() => {
       (window as unknown as { kqLayoutCaptions: () => void }).kqLayoutCaptions();
-      window.kq!.step(2, { draw: true });
+      window.kq!.step(180, { draw: true });
     });
     await fits('Rund receipt in a fight', [receipt], [], true, async (width, height) => {
       const crossed = await page.evaluate(() => {
@@ -1215,7 +1257,7 @@ test.describe('production phone layout', () => {
 // its CSS place when something covers it (src/systems/photo/cardPlace.ts) and the touch dialogue
 // card docks in the top band up to 820 px tall. Checked in the real game, keyboard and touch,
 // together with the 667 × 375 touch layout.
-test('photo result card and dialogue card keep clear of each other and the controls at 842×596 and 667×375', async ({ page }) => {
+test('photo result card and dialogue card keep clear of each other and the controls at 842×596 and 667×375', async ({ page }, info) => {
   test.setTimeout(ciScale(120_000));
   await page.setViewportSize({ width: 842, height: 596 });
   await logicPage(page);
@@ -1227,6 +1269,7 @@ test('photo result card and dialogue card keep clear of each other and the contr
     k.ctx.ui.modals.closeAll();
     k.ctx.ui.cards.clearToasts();
   });
+  await applyCampaignHud(page, 'tour/t10');
   const cases = [
     { width: 842, height: 596, touch: false },
     { width: 842, height: 596, touch: true },
@@ -1256,6 +1299,10 @@ test('photo result card and dialogue card keep clear of each other and the contr
     }
     await drawOnce(page);
     await expect(page.locator(touch ? 'html[data-kq-touch]' : 'html:not([data-kq-touch])'), state).toHaveCount(1);
+    if (width === 667) {
+      await info.attach('photo-result-caption-667x375', { body: await page.screenshot(), contentType: 'image/png' });
+    }
+    await expectHudLayout(page, state);
     const boxes = await page.evaluate(() => {
       const shown = (el: Element) => {
         const r = el.getBoundingClientRect();

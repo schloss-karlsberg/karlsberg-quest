@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { Group, PerspectiveCamera, Scene } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import codexPack from '../content/packs/codex.pack.json';
@@ -1289,22 +1289,29 @@ it.each((['keep', 'burn', 'museum'] as const).flatMap((ending) => [false, true].
       game.ctx.input.touchMode = touchMode;
       return game;
     };
-    await runMarkedCampaign(launch, () => {
+    const { hudLoadouts: loadouts } = await runMarkedCampaign(launch, () => {
       chronik.dispose();
       quests.dispose();
       walk.dispose();
       story.dispose();
     }, ending);
+    if (ending === 'keep' && !touchMode) {
+      const fixture = new URL('../e2e/helpers/campaign-hud-loadouts.json', import.meta.url);
+      const entries = Object.entries(loadouts).map(([beat, loadout]) => `  ${JSON.stringify(beat)}: ${JSON.stringify(loadout)}`);
+      const json = `{\n${entries.join(',\n')}\n}\n`;
+      if (process.env.UPDATE_CAMPAIGN_HUD === '1') writeFileSync(fixture, json);
+      else expect(loadouts).toEqual(JSON.parse(readFileSync(fixture, 'utf8')));
+    }
   },
 );
 
 it('measures dialogue lag on an uninterrupted marker walk through the tour and Der Hof', { timeout: 90000 }, async () => {
-  const lines = await runMarkedCampaign(
+  const { radioLines: lines } = await runMarkedCampaign(
     () => boot(createInitialState(), { campaign: true, withChronik: true }),
     () => { chronik.dispose(); quests.dispose(); walk.dispose(); story.dispose(); },
     'keep', true,
   );
-  const started = lines!.flatMap(({ start, emit, id, optional }) => start === undefined ? [] : [{ id, optional, lag: start - emit }])
+  const started = lines.flatMap(({ start, emit, id, optional }) => start === undefined ? [] : [{ id, optional, lag: start - emit }])
     .sort((a, b) => b.lag - a.lag);
   const allowedLate = new Map([
     ['imhoff.t.station1b', 'The last sentence of the station introduction follows Imhoff’s welcome and orientation.'],
@@ -1313,7 +1320,7 @@ it('measures dialogue lag on an uninterrupted marker walk through the tour and D
   console.info('Longest radio waits (game seconds)', started.slice(0, 10));
   expect(started.map(({ id }) => id)).not.toContain('laub.k1.umgang');
   expect(started.filter(({ optional, lag, id }) => optional ? lag > 6 : lag > 12 && !allowedLate.has(id))).toEqual([]);
-  const flashes = lines!.flatMap(({ id, views }) => views.filter(({ start, end, action }) =>
+  const flashes = lines.flatMap(({ id, views }) => views.filter(({ start, end, action }) =>
     end !== undefined && end - start < 1.5 && !action).map((view) => ({ id, ...view })));
   expect(flashes).toEqual([]);
 });
@@ -2066,7 +2073,7 @@ it.each([false, true])('prompts a prone player to stand before talking to the Pi
   game.player.setStance('prone');
   game.events.emit('hunt:finale', { outcome: 'faded' });
   game.tick();
-  expect(game.prompt).toHaveBeenCalledWith(touch ? 'Hinlegen' : 'X', touch ? 'Zum Aufstehen Hinlegen antippen.' : 'Aufstehen', 'finale-stand', { objective: true });
+  expect(game.prompt).toHaveBeenCalledWith(touch ? 'Hinlegen' : 'X', touch ? 'Zum Aufstehen den Knopf Hinlegen noch einmal antippen.' : 'Aufstehen', 'finale-stand', { objective: true });
   game.player.setStance('stand');
   game.tick();
   expect(game.prompt).toHaveBeenLastCalledWith(null, undefined, 'finale-stand');

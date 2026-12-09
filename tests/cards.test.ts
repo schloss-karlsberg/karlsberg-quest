@@ -432,6 +432,31 @@ describe('HUD toast slot', () => {
     expect(toast()).toBeNull();
   });
 
+  it('keeps a visible Chronik receipt whole when captions and a payout arrive', () => {
+    const { d, hud, toast } = rig();
+    const text = 'Notiert · Chronik';
+    const show = vi.spyOn(hud, 'showToast');
+    let caption = true;
+    d.toastHold = () => caption;
+    d.enqueueToast(text, 4200, undefined, 'receipt');
+    d.tick(1);
+    expect(toast()).toBeNull();
+    caption = false;
+    d.tick(0);
+    expect(toast()).toBe(text);
+    caption = true;
+    expect(d.claim('reward')).toBe(false);
+    d.tick(2);
+    expect(toast()).toBe(text);
+    d.tick(20, true);
+    expect(toast()).toBe(text);
+    d.tick(2.1);
+    expect(toast()).toBe(text);
+    d.tick(0.11);
+    expect(toast()).toBeNull();
+    expect(show).toHaveBeenCalledExactlyOnceWith(text, 'receipt');
+  });
+
   it('drops an unseen receipt after twenty game seconds behind a screen hold', () => {
     const { d, toast } = rig();
     d.hold('cinematic', true);

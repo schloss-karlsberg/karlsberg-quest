@@ -1,3 +1,5 @@
+import { applyCampaignHud } from './helpers/campaign-hud';
+import { expectHudLayout } from './helpers/hud-layout';
 import { expect } from '@playwright/test';
 import { dismissRadio, drawOnce, logicTest as test } from './helpers/logic-page';
 import { COAT_REACH, LIESE } from '../src/systems/bleiche/layout';
@@ -183,6 +185,7 @@ test('k1 disguise: the favour — Liese asked, three Mahnbriefe out of her linen
 test('short Bleiche HUD clears the centre and keeps the touch eye unobstructed', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 367 });
   await startInSummer(page);
+  await applyCampaignHud(page, 'k1/k1_0b');
   await page.evaluate(() => {
     const k = window.kq!;
     k.teleport(1217.6, -1098.5, 0, 0);
@@ -227,6 +230,7 @@ test('short Bleiche HUD clears the centre and keeps the touch eye unobstructed',
     ));
     return fits ? 'fits' : JSON.stringify({ eye, line, bars });
   }).toBe('fits');
+  await expectHudLayout(page, 'Bleiche caught on touch');
   const safe = await glyph.evaluate((el) => {
     const { left, right } = el.getBoundingClientRect();
     // Move a safe edge into the projected glyph while leaving room on the other side.
@@ -247,6 +251,7 @@ test('short Bleiche HUD clears the centre and keeps the touch eye unobstructed',
 test('640×360 keyboard: long dialogue clears the vitals at both court meter anchors', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await startInSummer(page);
+  await applyCampaignHud(page, 'k1/k1_0b');
   await dismissRadio(page);
   await page.evaluate(() => {
     const k = window.kq!;
@@ -289,6 +294,7 @@ test('640×360 keyboard: long dialogue clears the vitals at both court meter anc
       await expect(meter).toHaveClass(/kq-court-off/);
     }
     await drawOnce(page);
+    await expectHudLayout(page, `court-meter anchor ${bottom}`);
     await expect.poll(async () => {
       const [line, bars] = await Promise.all([dialogue.boundingBox(), vitals.boundingBox()]);
       const state = await page.evaluate(() => ({

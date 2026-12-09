@@ -15,6 +15,8 @@
  *  - Service zones (Küchenhof, Bauplatz, …) are simply not court zones: no checks, fights live there.
  */
 
+import { pointInRing } from '../../world/collision';
+
 export interface CourtZone {
   id: string;
   /** Circle on the ground (local metres). */
@@ -82,6 +84,25 @@ export const EHRENHOF_OUTSIDE = { x: 1180, z: -1112, yaw: 90 } as const;
 export const EHRENHOF_COURTYARD = [
   G0, [1257.16, -1104.63], [1250.41, -1144.97], G1,
 ] as const;
+
+/**
+ * July 1793 garden walk (k3.garten): the Ehrenhof is shut on three sides and the vestibule
+ * between it and the garden is burning, so the lead goes back north through the carriage
+ * passage of KB-B02 (open ground at x ≈ 1233, z −1084…−1100), east along the north side and
+ * then down the open east side of KB-B01 (x ≥ 1276) to the garden at 1300/−1170: about 170 m.
+ */
+export const GARDEN_VIA = [
+  { x: 1233, z: -1074, r: 3 }, // north mouth of the Durchfahrt
+  { x: 1284, z: -1072, r: 4 }, // north-east corner, clear of KB-B02 and the solid at x 1300–1306
+] as const;
+
+/** Next hand-authored point on the way round the palace to the July garden, or null once the straight leg is clear. */
+export function gardenApproach(x: number, z: number): { x: number; z: number; r: number } | null {
+  if (x >= 1276) return null;
+  if (z > -1081 && x > 1195) return GARDEN_VIA[1];
+  const inPassage = Math.abs(x - 1233) <= 6 && z <= -1081 && z >= -1108;
+  return inPassage || pointInRing(x, z, EHRENHOF_COURTYARD) ? GARDEN_VIA[0] : null;
+}
 
 export function zoneById(id: string): CourtZone | undefined {
   return ZONES.find((z) => z.id === id);
