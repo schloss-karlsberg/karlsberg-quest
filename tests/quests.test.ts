@@ -196,6 +196,69 @@ it('settles an old trench save waiting on the retired present-day step', () => {
   expect(of('xp:grant').filter((p) => p.reason === `quest:${id}`)).toHaveLength(1);
 });
 
+it('finds a producer in the shipped content for every step that completes a campaign quest', () => {
+  // The walk below advances each step by hand. This checks the other half: whatever completes a
+  // step (a clue, a kill, a pickup, a talk, a story progress) exists somewhere the player can meet it.
+  const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as unknown;
+  const packs = ['kapitel-1', 'kapitel-2', 'kapitel-3', 'kapitel-4'].map((name) => read(`../content/packs/${name}.pack.json`) as { clues?: { id: string; where?: unknown }[] });
+  const stories = ['01-kapitel-1', '02-kapitel-2', '03-kapitel-3', '04-kapitel-4'].map((name) => read(`../content/story/${name}.story.json`));
+  const rooms = (read('../public/data/palace/rooms.json') as { rooms: { roomId: string }[] }).rooms.map((r) => r.roomId);
+  const placed = new Set(packs.flatMap((p) => p.clues ?? []).filter((c) => c.where).map((c) => c.id));
+  const granted = new Set<string>();
+  const enemies = new Set<string>();
+  const npcs = new Set<string>();
+  const progressed = new Set<string>();
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== 'object') return;
+    const a = node as Record<string, unknown>;
+    if ((a.do === 'grant' || a.do === 'give' || a.do === 'echo') && typeof a.clue === 'string') granted.add(a.clue);
+    if (a.do === 'enemy') for (const key of ['kind', 'group']) if (typeof a[key] === 'string') enemies.add(a[key] as string);
+    if (a.do === 'npc' && a.op === 'spawn' && typeof a.npc === 'string') npcs.add(a.npc);
+    if (a.do === 'quest' && typeof a.id === 'string' && typeof a.objective === 'string') progressed.add(`${a.id}.${a.objective}`);
+    Object.values(a).forEach(walk);
+  };
+  stories.forEach(walk);
+  const quests = [k1Quests, k2Quests, k3Quests, k4Quests].flatMap((raw) => (raw as QuestFile).quests);
+  for (const q of quests) for (const o of q.objectives) for (const s of o.spawn ?? []) {
+    enemies.add(s.kind);
+    if (s.group) enemies.add(s.group);
+  }
+  const problems: string[] = [];
+  for (const q of quests) for (const o of q.objectives) {
+    const label = `${q.id}.${o.id}`;
+    const spawnsHere = (o.spawn?.length ?? 0) > 0;
+    switch (o.type) {
+      case 'examine':
+      case 'echo':
+        if (!o.clue || (!placed.has(o.clue) && !granted.has(o.clue))) problems.push(`${label}: nothing gives ${o.clue}`);
+        break;
+      case 'kill':
+        if (!spawnsHere && !(o.group && enemies.has(o.group)) && !(o.enemy && enemies.has(o.enemy))) problems.push(`${label}: nothing spawns ${o.group ?? o.enemy}`);
+        break;
+      case 'collect':
+        if (!o.place?.length && !spawnsHere && !(o.drop && enemies.has(o.drop.enemy))) problems.push(`${label}: nothing places or drops ${o.item}`);
+        break;
+      case 'talk':
+      case 'escort':
+        if (!npcs.has(o.npc!)) problems.push(`${label}: nobody places ${o.npc}`);
+        break;
+      case 'manual':
+        if (!progressed.has(label)) problems.push(`${label}: no story action completes it`);
+        break;
+      case 'room':
+        if (!rooms.includes(o.room!)) problems.push(`${label}: no room ${o.room}`);
+        break;
+      case 'reach':
+        if (!o.where) problems.push(`${label}: no place to reach`);
+        break;
+      default:
+        break;
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
 it('opens and spawns every authored campaign quest step in prerequisite order', () => {
   const problems: string[] = [];
   for (const [index, raw] of [k1Quests, k2Quests, k3Quests, k4Quests].entries()) {
