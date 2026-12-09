@@ -1022,7 +1022,7 @@ export async function playK3(page: Page, o: PlayOptions = {}): Promise<void> {
   await page.evaluate(() => {
     const k = window.kq as Any;
     k.press('KeyQ', 90);
-    k.step(2);
+    k.step(30);
     if (k.ctx.era.current !== 'today' &&
         k.ctx.ui.hud.el.textContent.includes('Erneut halten')) k.press('KeyQ', 90);
     k.fx.shiftAt(3.6);

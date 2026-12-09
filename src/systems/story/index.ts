@@ -1792,7 +1792,7 @@ class StoryRuntime {
     const bark = p.id !== undefined && isBarkLine(p.id);
     const ambient = low || (p.priority === 'low' && p.speaker === 'laub');
     if ((ambient && this.ctx.canBark?.(p.speaker, walking) === false) || (bark && !walking && this.holdsBarks())) return;
-    const expired = p.id === 'laub.return.deadline' ? () => this.returnDeadline() === 0 : this.expiry(p, line?.trigger?.event);
+    const expired = p.id === 'laub.return.deadline' ? () => this.returnDeadline().length === 0 : this.expiry(p, line?.trigger?.event);
     const pos = this.ctx.player.position;
     const where = stones || walking ? null : sc?.where ?? (low ? { x: pos.x, z: pos.z, r: 0 } : null);
     const walkBeat = this.slice.beat;
@@ -2364,39 +2364,43 @@ class StoryRuntime {
   }
 
   private warnedReturn: string | null = null;
-  private returnConfirm: { beat: string; count: number; until: number } | null = null;
+  private returnConfirm: { beat: string; quests: string; until: number; visibleFor: number } | null = null;
   private returnPromptText = '';
 
-  private returnDeadline(): number {
+  private returnDeadline() {
     const { chapter, beat, active } = this.slice;
-    if (!active || this.ctx.era.current === 'today' || !chapter) return 0;
+    if (!active || this.ctx.era.current === 'today' || !chapter) return [];
     // K4 crosses automatically after its Brunnen warning. Only the Pikeur's defeat
     // commits the February return; until then the player can return to the Damm.
     const februaryEnd = beat === 'k2_11' && this.holds({ quest: { id: 'q.k2.parforce', objective: 'pikeur' } });
-    if (beat !== 'k1_15' && !februaryEnd && beat !== 'k3_8b') return 0;
-    return this.ctx.questReturnDeadline?.(chapter) ?? 0;
+    if (beat !== 'k1_15' && !februaryEnd && beat !== 'k3_8b') return [];
+    return this.ctx.questReturnDeadline?.(chapter) ?? [];
   }
 
-  private confirmsReturn(count: number): boolean {
-    const confirmation = this.returnConfirm;
-    return !!confirmation && confirmation.beat === this.slice.beat &&
-      confirmation.count === count && confirmation.until > this.time;
+  private compactReturnPrompt(): boolean {
+    return this.ctx.input.touchMode && window.innerWidth <= 700;
   }
 
-  private syncReturnPrompt(count: number): void {
+  private syncReturnPrompt(deadline: ReturnType<StoryRuntime['returnDeadline']>): void {
     const ctx = this.ctx;
-    const touch = ctx.input.touchMode;
+    const count = deadline.length;
+    const compact = this.compactReturnPrompt();
     const key = count ? actionLabel(ctx.input, 'shift', 0, 'KeyQ') : '';
+    const action = this.returnConfirm
+      ? (compact ? 'story.return.confirm.touch' : 'story.return.confirm')
+      : (compact ? 'story.return.hold.touch' : 'story.return.hold');
     const label = count ? [
-      t(this.confirmsReturn(count) ? 'story.return.confirm' : 'story.return.hold'),
-      t(count === 1 ? 'story.return.deadline.one' : 'story.return.deadline.many', { count }),
+      t(action),
+      !compact && count <= 2
+        ? t('story.return.deadline.titles', { titles: deadline.map((q) => q.title_de).join(', ') })
+        : t(count === 1 ? 'story.return.deadline.one' : 'story.return.deadline.many', { count }),
     ].join(' ') : '';
-    const signature = key && `${key}:${touch}:${label}`;
+    const signature = key && `${key}:${ctx.input.touchMode}:${label}`;
     if (signature === this.returnPromptText) return;
     this.returnPromptText = signature;
-    // Not an objective prompt: it stays up for the whole beat, and a side quest's own talk or
-    // examine prompt nearby must still show (and light the touch button) while the player finishes it.
-    if (count) ctx.ui.hud.prompt(key, label, 'return-deadline');
+    if (this.returnConfirm) this.returnConfirm.visibleFor = 0;
+    // The deadline is secondary to a nearby talk, listen or objective.
+    if (count) ctx.ui.hud.prompt(key, label, 'return-deadline', { low: true });
     else ctx.ui.hud.prompt(null, undefined, 'return-deadline');
   }
 
@@ -2440,9 +2444,19 @@ class StoryRuntime {
     const era = ctx.era.current;
     const returning = inPlaceReturn(ctx.state.state.flags, era);
     const deadline = this.returnDeadline();
-    if (!deadline) this.returnConfirm = null;
-    this.syncReturnPrompt(deadline);
-    if (deadline && this.warnedReturn !== this.slice.beat) {
+    const questIds = deadline.map((q) => q.id).join(',');
+    if (this.returnConfirm && (
+      this.returnConfirm.beat !== this.slice.beat || this.returnConfirm.quests !== questIds ||
+      this.returnConfirm.until <= this.time
+    )) {
+      if (this.qHold > 0) this.qNeedsRelease = true;
+      this.qHold = 0;
+      this.returnConfirm = null;
+    }
+    const defeatCaption = this.slice.beat === 'k2_11' && this.compactReturnPrompt() &&
+      ctx.combatDepartureCaption?.();
+    this.syncReturnPrompt(defeatCaption ? [] : deadline);
+    if (deadline.length && this.warnedReturn !== this.slice.beat) {
       this.warnedReturn = this.slice.beat;
       ctx.events.emit('dialogue:say', { id: 'laub.return.deadline', speaker: 'laub', text: t('story.return.warning') });
     }
@@ -2482,8 +2496,19 @@ class StoryRuntime {
       if (pressed) this.shiftRefused('story.shift.tour');
       return;
     }
-    if (ctx.input.isDown('shift') && this.qNeedsRelease) this.qHold = 0;
-    else if (ctx.input.isDown('shift')) {
+    const down = ctx.input.isDown('shift');
+    const confirmation = this.returnConfirm;
+    if (confirmation) {
+      const shown = ctx.ui.hud.promptShown()?.owner === 'return-deadline';
+      // Sample before advancing the label's clock: a hold counts only if it began after
+      // the instruction had time to be read. Keeping that key down cannot make it eligible.
+      if (down && this.qHold === 0 && (!shown || confirmation.visibleFor < 0.4)) this.qNeedsRelease = true;
+      confirmation.visibleFor = shown ? confirmation.visibleFor + dt : 0;
+    }
+    if (down && (this.qNeedsRelease || defeatCaption)) {
+      this.qNeedsRelease = true;
+      this.qHold = 0;
+    } else if (down) {
       // bible rule (Laub, prologue): "Es geht nicht, solange Sie jemand ansieht" — no way home
       // while the pack is on you: chasing state from hunt:alert, or alert ≥ 0.8 (mid-catch);
       // a breather or hiding opens it again
@@ -2498,8 +2523,8 @@ class StoryRuntime {
       this.qHold += dt;
       if (this.qHold > 1.2) {
         this.qHold = 0;
-        if (deadline && !this.confirmsReturn(deadline)) {
-          this.returnConfirm = { beat: this.slice.beat!, count: deadline, until: this.time + 10 };
+        if (deadline.length && !confirmation) {
+          this.returnConfirm = { beat: this.slice.beat!, quests: questIds, until: this.time + 10, visibleFor: 0 };
           this.qNeedsRelease = true;
           this.syncReturnPrompt(deadline);
           return;

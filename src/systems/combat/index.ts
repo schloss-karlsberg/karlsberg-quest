@@ -170,6 +170,7 @@ declare module '../../debug/hooks' {
 declare module '../../core/context' {
   interface GameContext {
     combatBossActive?: () => boolean;
+    combatDepartureCaption?: () => boolean;
     combatKnockedOut?: () => boolean;
     combatDodgeInvulnerable?: () => boolean;
   }
@@ -503,6 +504,7 @@ class Combat {
       if (key === 'graphics') this.visuals.setQuality(ctx.quality.level);
     });
     ctx.combatBossActive = () => this.sim.bossFightActive();
+    ctx.combatDepartureCaption = () => this.hud.tell.querySelector('.departure:not(.gone)') !== null;
     ctx.combatKnockedOut = () => this.sim.p.dead;
     ctx.combatDodgeInvulnerable = () => this.sim.dodgeInvulnerable;
     ctx.combatSavePose = (pose) => {
@@ -600,6 +602,7 @@ class Combat {
   dispose(): void {
     this.clearWakeOnStateChange();
     delete this.ctx.combatBossActive;
+    delete this.ctx.combatDepartureCaption;
     delete this.ctx.combatKnockedOut;
     delete this.ctx.combatDodgeInvulnerable;
     delete this.ctx.combatSavePose;
@@ -1341,7 +1344,7 @@ class Combat {
       case 'leave':
         ctx.save.autosave('pikeur-departure', true);
         this.audio.verloren(this.posOf(ev.e, 2.4));
-        this.captionOnce('leave', t('combat.leave'), 'boss', 5, 3600);
+        this.hud.caption(t('combat.leave'), 'boss departure', 3600, true);
         break;
       case 'burst':
         this.visuals.burst(ev.e.x, ctx.world.heightAt(ev.e.x, ev.e.z), ev.e.z, st.reducedFlash);

@@ -459,6 +459,13 @@ survey tools help the player navigate and inspect the ground as the campaign unl
 | Shift | Enter the era at a marked anchor, or hold to return from the past to the present. At the late Brunnen crossing, tap to return in place. | Tap or hold Q (touch: „Epoche“) |
 | Lantern | Light helps you read clues but draws the hunt; oil is the soft timer of a shift (not during the first day at the court) | L |
 
+At the end of the court, February and July chapters, a return that would expire active
+side quests requires a second hold within ten seconds. Release the first hold and let
+the confirmation show for at least 0.4 seconds before starting again. Wide prompts
+name up to two quests. Compact touch prompts show their count and wait for the
+Pikeur's departure caption before offering the return.
+
+
 **F8** writes a note to the developers (with a picture of the view, the place and the last 30 s of events), kept in the browser's IndexedDB; the pause menu exports all notes and the local play telemetry as one JSON. Nothing is ever sent over the network.
 
 On touch, open „Erkunden“ for Geisterblick, Relief, Messen, Röntgenblick, Planblatt and Karte.

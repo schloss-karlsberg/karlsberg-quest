@@ -203,7 +203,10 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
     ui: {
       layer: (id: string) => id === 'story' ? storyLayer : new Element(),
       hud: { el: new Element(), questBannerDock, questBannerVisible: noop, stack: vi.fn(), dock: noop, waymark: new Waymark(), acting: () => false,
-        prompt, show: noop, setEraLabel: noop, setMarker: campaign ? vi.fn() : noop, subtitle: noop, busy: noop },
+        prompt, promptShown: () => {
+          const last = prompt.mock.calls.findLast(([, , owner]) => owner === 'return-deadline');
+          return last?.[0] ? { owner: last[2], key: last[0], text: last[1] } : null;
+        }, show: noop, setEraLabel: noop, setMarker: campaign ? vi.fn() : noop, subtitle: noop, busy: noop },
       toast: noop, feedback: vi.fn(),
       modals: {
         get count() { return Number(!!modal); }, confirm, closeAll: () => { modal = null; modalLayer.replaceChildren(); },
@@ -803,17 +806,57 @@ it.each([
   game.events.on('shift:request', shifted);
   const step = (seconds: number) => { for (let i = 0; i < seconds * 60; i++) game.tick(); };
   step(4);
-  // An ordinary prompt (no `objective`): the side quest's talk and examine prompts must win over it.
-  expect(game.prompt).toHaveBeenCalledWith('Q', expect.stringContaining(open.length === 1 ? '1 offene Aufgabe verfällt' : '2 offene Aufgaben verfallen'), 'return-deadline');
+  const names = { k1: 'Der Kasuar', k2: 'Das Bodenbrett, Lichter im Wald', k3: 'Abbestellt' };
+  expect(game.prompt).toHaveBeenCalledWith('Q', expect.stringContaining(`Verfallen: ${names[chapter]}`), 'return-deadline', { low: true });
   game.holdShift(true);
-  step(4);
+  step(1.25);
   expect(shifted).not.toHaveBeenCalled();
-  expect(game.prompt).toHaveBeenCalledWith('Q', expect.stringContaining('Erneut halten'), 'return-deadline');
+  expect(game.prompt).toHaveBeenCalledWith('Q', expect.stringContaining('Erneut halten'), 'return-deadline', { low: true });
   game.holdShift(false);
   step(0.1);
   game.holdShift(true);
   step(2);
+  expect(shifted).not.toHaveBeenCalled();
+  game.holdShift(false);
+  step(0.5);
+  game.holdShift(true);
+  step(2);
   expect(shifted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
+});
+
+it('waits for the Pikeur’s departure caption before arming the compact February return', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.inventory.clues = ['clue.k2.landremont', 'clue.k2.laterne'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_11' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: ['q.k2.lichter'], quests: {
+    'q.k2.parforce': { state: 'active', counts: { kalk: 1, pikeur: 1 }, t: 0 },
+    'q.k2.lichter': { state: 'active', counts: {}, t: 0 },
+  } };
+  const game = await boot(initial);
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  Object.assign(window, { innerWidth: 568 });
+  Object.assign(game.ctx.input, { touchMode: true });
+  let departure = true;
+  game.ctx.combatDepartureCaption = () => departure;
+  const shifted = vi.fn();
+  game.events.on('shift:request', shifted);
+  const step = (frames: number) => { for (let i = 0; i < frames; i++) game.tick(); };
+
+  game.holdShift(true);
+  step(120);
+  expect(game.ctx.ui.hud.promptShown()).toBeNull();
+  departure = false;
+  step(120);
+  expect(game.ctx.ui.hud.promptShown()?.text).toBe('Epoche halten: zur Quelle. 1 offene Aufgabe verfällt.');
+  expect(shifted).not.toHaveBeenCalled();
+  game.holdShift(false);
+  step(60);
+  game.holdShift(true);
+  step(120);
+  expect(game.ctx.ui.hud.promptShown()?.text).toBe('Erneut halten: Epoche. 1 offene Aufgabe verfällt.');
+  expect(shifted).not.toHaveBeenCalled();
 });
 
 it('clears the February return confirmation when continuing the same checkpoint', async () => {
@@ -842,6 +885,7 @@ it('clears the February return confirmation when continuing the same checkpoint'
   expect(game.save.load('before-confirmation')).toBe(true);
   hold();
   expect(shifted).not.toHaveBeenCalled();
+  for (let frame = 0; frame < 24; frame++) game.tick();
   hold();
   expect(shifted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
 });

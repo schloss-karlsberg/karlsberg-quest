@@ -712,9 +712,9 @@ export class QuestBook {
   }
 
   /** Active side quests tied to the leaving chapter’s past era. */
-  activePastSideQuests(chapter: string): number {
+  activePastSideQuests(chapter: string): QuestDef[] {
     return [...this.defs.values()].filter((q) =>
-      q.chapter === chapter && q.kind === 'side' && q.era && q.era !== 'today' && this.state(q.id) === 'active').length;
+      q.chapter === chapter && q.kind === 'side' && q.era && q.era !== 'today' && this.state(q.id) === 'active');
   }
 
   /**
