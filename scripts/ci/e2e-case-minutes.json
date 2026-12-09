@@ -76,6 +76,7 @@
   "court.spec.ts › court: the costume follows the coat and the era; fast travel lands outside until admitted": 0.1,
   "court.spec.ts › court: the gate inspection — no letter refused, no coat ejected, running in the ring ejected, a pass opens the gate": 0.1,
   "desktop-layout.spec.ts › compact keyboard HUD boxes fit at 640×360 and 800×450": 1,
+  "desktop-layout.spec.ts › vestibule room name fits before the compass at 900×520": 0.6,
   "enge-save.spec.ts › Die Enge resumes between waves and after two reinforcements fall": 0.3,
   "epilogue-resume.spec.ts › boss › Weiter restores the boss checkpoint after a browser reload": 0.1,
   "epilogue-resume.spec.ts › tour › Weiter restores the tour checkpoint after a browser reload": 0.1,

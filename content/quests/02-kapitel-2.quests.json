@@ -846,7 +846,7 @@
           "enemy": "streuner",
           "count": 4,
           "group": "k2.kisten",
-          "text_de": "Die Streuner zwischen den Kisten verscheuchen",
+          "text_de": "Streuner vertreiben",
           "where": {
             "x": 1313,
             "z": -996,
@@ -876,7 +876,7 @@
           "after": [
             "hunde"
           ],
-          "text_de": "Bilderkisten im Orangeriehof aufheben",
+          "text_de": "Bilderkisten aufheben",
           "place": [
             {
               "x": 1304,

@@ -513,11 +513,11 @@ const k2Quests = {
       objectives: [
         {
           id: 'hunde', type: 'kill', enemy: 'streuner', count: 4, group: 'k2.kisten',
-          text_de: 'Die Streuner zwischen den Kisten verscheuchen',
+          text_de: 'Streuner vertreiben',
           where: place(...KS2.kistenhof, 22),
           spawn: [spawn('streuner', KS2.kistenhof, 4, 8, { leash: 35, group: 'k2.kisten', escorts: [], wave: [] })],
         },
-        { id: 'kisten', type: 'collect', item: 'item.k2.kiste', count: 4, after: ['hunde'], text_de: 'Bilderkisten im Orangeriehof aufheben', place: KS2.kisten.map(([x, z]) => place(x, z)) },
+        { id: 'kisten', type: 'collect', item: 'item.k2.kiste', count: 4, after: ['hunde'], text_de: 'Bilderkisten aufheben', place: KS2.kisten.map(([x, z]) => place(x, z)) },
       ],
       rewards: { xp: 110, items: [{ item: 'item.riechsalz', count: 2 }] },
       available: { after: ['q.k2.spur'] },

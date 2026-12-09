@@ -1,4 +1,4 @@
-import { applyCampaignHud } from './helpers/campaign-hud';
+import { applyCampaignHud, campaignHudLoadout } from './helpers/campaign-hud';
 import { expectHudLayout } from './helpers/hud-layout';
 import { mkdirSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
@@ -516,8 +516,9 @@ test('Kisten für Mannheim tracks the hounds before the crates', async ({ page }
   await page.setViewportSize({ width: 900, height: 520 });
   await boot(page);
   await waitForHooks(page, ['combat', 'progression']);
-  await page.evaluate(() => {
+  await page.evaluate((level) => {
     const k = window.kq!;
+    k.progression!.level(level, true);
     k.story!.goto('k2', 'k2_4');
     k.setEra('1793-02');
     k.teleport(1294, -986, 298);
@@ -529,17 +530,28 @@ test('Kisten für Mannheim tracks the hounds before the crates', async ({ page }
       k.step(30);
     }
     k.teleport(1300, -990, 298);
-  });
+  }, campaignHudLoadout('k2/k2_4').level);
   const id = 'q.k2.kisten';
   const accepted = await page.evaluate((quest) => window.kq!.quests!.accept(quest), id);
   expect(accepted).toBe(true);
   await applyCampaignHud(page, 'k2/k2_4');
   await page.evaluate(() => window.kq!.step(30));
   const tracker = page.getByTestId('quest-tracker').locator(`[data-quest="${id}"]`);
+  const expectUnclipped = async (step: 'hunde' | 'kisten', text: string) => {
+    const row = tracker.locator(`[data-obj="${step}"]`);
+    await expect(row).toBeVisible();
+    await expect(row).toContainText('0/4');
+    const label = row.locator('.kqq-tt');
+    await expect(label).toHaveText(text);
+    expect(await label.evaluate((el) => {
+      const column = el.closest('.kq-tl')!.getBoundingClientRect();
+      const bounds = el.getBoundingClientRect();
+      return bounds.top >= column.top - 1 && bounds.bottom <= column.bottom + 1;
+    })).toBe(true);
+  };
   await drawOnce(page);
   await info.attach('kisten-hunde-900x520', { body: await page.screenshot(), contentType: 'image/png' });
-  await expect(tracker.locator('[data-obj="hunde"]')).toBeVisible();
-  await expect(tracker.locator('[data-obj="hunde"]')).toContainText('0/4');
+  await expectUnclipped('hunde', 'Streuner vertreiben');
   await expect(tracker.locator('[data-obj="kisten"]')).toHaveCount(0);
   await page.evaluate(() => {
     const k = window.kq!;
@@ -551,6 +563,5 @@ test('Kisten für Mannheim tracks the hounds before the crates', async ({ page }
   });
   await drawOnce(page);
   await info.attach('kisten-kisten-900x520', { body: await page.screenshot(), contentType: 'image/png' });
-  await expect(tracker.locator('[data-obj="kisten"]')).toBeVisible();
-  await expect(tracker.locator('[data-obj="kisten"]')).toContainText('0/4');
+  await expectUnclipped('kisten', 'Bilderkisten aufheben');
 });
