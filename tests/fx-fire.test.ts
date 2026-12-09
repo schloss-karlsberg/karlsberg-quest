@@ -196,6 +196,22 @@ describe('smoke teaching and retries', () => {
     expect(caught).toHaveBeenCalledExactlyOnceWith({ by: 'fire' });
   });
 
+  it('shelters the choice in the Festsaal but exposes a player who steps back onto the stair', () => {
+    const { state, fire, ctx } = attempt(createInitialState(), false, false, 'KB-B01', 'eg-prunktreppe');
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_4' };
+    state.mutable.flags['interior.room'] = 'B01.1.eg-prunktreppe';
+    fire.setClock(45);
+    fire.setHold(true);
+    fire.update(1);
+    expect(fire.sim!.clock).toBe(45);
+    expect(fire.sim!.smoke).toBeGreaterThan(0);
+    state.mutable.flags['interior.room'] = 'B01.2.og-festsaal';
+    fire.update(3);
+    expect(fire.sim!.smoke).toBe(0);
+    expect(fire.sim!.clock).toBe(45);
+    expect(ctx.player.stance).toBe('stand');
+  });
+
   it.each(['eg-prunktreppe', 'eg-dienertreppe-sued', 'B02.1.eg-durchfahrt'])('makes crouching safe on escape through %s', (room) => {
     const { state, fire, ctx, caught } = attempt(createInitialState(), false, true, 'KB-B01', room);
     state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
