@@ -441,6 +441,7 @@
         {
           "do": "say",
           "id": "laub.k4.x.rueckweg",
+          "until": { "enter": { "x": 496, "z": -842, "r": 45, "era": "1796" } },
           "speaker": "laub",
           "text": "Soll sitzt unten am Taleingang, im Baumagazin. Den Weg dorthin kennen Sie schon. Die Karte bringt Sie hin, wenn Sie ihn nicht zweimal gehen wollen.",
           "delay": 0.6

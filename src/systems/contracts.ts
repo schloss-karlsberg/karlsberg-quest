@@ -147,7 +147,7 @@ declare module '../core/events' {
     /** 0 calm … 1 hunting you. */
     'hunt:alert': { level: number; state: 'calm' | 'suspicious' | 'searching' | 'chasing' };
     /** mode: the pack mode that blew it (patrol / drive / finale / parforce); dialogue triggers may match it. */
-    'hunt:horn': { signal: 'search' | 'found' | 'lost' | 'call-off'; x: number; z: number; mode?: string };
+    'hunt:horn': { signal: 'search' | 'found' | 'lost' | 'call-off'; x: number; z: number; mode?: string; pursued?: true };
     'lantern:toggle': { lit: boolean };
     'lantern:availability': { available: boolean };
     /** Point at one touch button for `ms` (combat: the Bannlicht button while hits bounce, R13-10). */

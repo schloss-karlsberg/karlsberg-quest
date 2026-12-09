@@ -225,6 +225,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   const continuedStates = new Set<string>();
   const trail: string[] = [];
   const activity = new Set<string>();
+  const confirmedReturns = new Set<string>();
   let checkedImhoffText = false;
   try {
     choose.start('Mara');
@@ -390,7 +391,10 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         continue;
       }
       const hold = era.current !== 'today' && /(?:Q|Epoche) halten/.test(lead?.label ?? s.objective?.text ?? '');
-      game.holdShift(hold);
+      const deadline = game.prompt.mock.calls.findLast(([, , owner]) => owner === 'return-deadline');
+      const release = hold && deadline?.[1]?.startsWith('Erneut halten') && !confirmedReturns.has(key);
+      if (release) confirmedReturns.add(key);
+      game.holdShift(hold && !release);
       if (hold || takeOfferedListen()) continue;
 
       if (beat === 'k3_3' && atMarker && o?.room && s.threats.fire?.active && !state.state.flags['fire.hold'] && !recoveries.has('smoke')) {

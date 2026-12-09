@@ -31,6 +31,7 @@ export interface PatrolReading {
   /** Share of the growl's warning window still to run (1 → 0; 0 = no warning running). */
   warningLeft: number;
   sniffLeft?: number;
+  warningCrouch?: boolean;
   /** Share of the settle after a calmed growl still to run (1 → 0). */
   settleLeft: number;
   /** The sim's 0..1 HUD alert. */
@@ -113,7 +114,7 @@ export function huntMeterView(r: PatrolReading | null, mem: MeterMemory, o: { re
       return { cue, eye: 0, bar: clamp01(r.sniffLeft ?? 0), label: t('hunt.meter.sniff'), pulse, teach };
     case 'growl': {
       const seconds = Math.max(1, Math.ceil(r.warningLeft * PATROL_WARNING_SECONDS - 1e-6));
-      return { cue, eye: 1, bar: clamp01(r.warningLeft), label: t('hunt.meter.growl', { s: seconds }), pulse, teach };
+      return { cue, eye: 1, bar: clamp01(r.warningLeft), label: t(r.warningCrouch ? 'hunt.meter.growl.crouch' : 'hunt.meter.growl', { s: seconds }), pulse, teach };
     }
     case 'watch':
       return { cue, eye: 0.8, bar: clamp01(r.alert), label: t('hunt.meter.watch'), pulse, teach };

@@ -113,6 +113,17 @@ describe('player placement and simulation', () => {
     expect(toast).toHaveBeenCalledWith({ text: 'toast.noSpirit' });
   });
 
+  it('keeps the crouched stance when Space is used for a dodge', () => {
+    const { player, input, step } = playerFixture();
+    player.setStance('crouch');
+    input.press('up', true);
+    input.press('dodge', true);
+    step();
+    player.impulse(1, 0, 0.3);
+    for (let frame = 0; frame < 60; frame++) step();
+    expect(player.stance).toBe('crouch');
+  });
+
   it('carries a crouched save through reload and uses the up press to stand on foot', () => {
     const { player, input, events, step } = playerFixture();
     const changed = vi.fn();

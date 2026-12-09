@@ -41,12 +41,13 @@ import { type QuestDefIn, type QuestPayout, QuestBook, createQuestSlice, giverId
 import { viaLine } from './stepText';
 import { QuestRoute, questNavigation, RouteSearchBudget, WAYPOINT_RADIUS } from './routeLead';
 import { coatApproach } from '../bleiche/layout';
-import { EHRENHOF_COURTYARD } from '../court/zones';
+import { EHRENHOF_COURTYARD, gardenApproach } from '../court/zones';
 import { pointInRing } from '../../world/collision';
 
 declare module '../../core/context' {
   interface GameContext {
     questRewardPending?: () => boolean;
+    questReturnDeadline?: (chapter: string) => number;
     questClueActive?: (id: string) => boolean;
   }
 }
@@ -118,7 +119,7 @@ export const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k1.karlslust', new Set(['k1.karlslust-retry', 'k1.rondell', 'k1.flucht', 'k1.enge', 'k1.wasser'])],
   ['q.k2.spur', PATROL_ROUTE_STEPS],
   ['q.k2.parforce', PARFORCE_ROUTE_STEPS],
-  ['q.k3.festsaal', new Set(['k3.festsaal'])],
+  ['q.k3.festsaal', new Set(['k3.festsaal', 'k3.hinaus', 'k3.garten'])],
   ['q.k4.steinplatz', QUARRY_RETRY_STEPS],
 ]);
 const STORY_TRACKER_STEPS = new Set([
@@ -273,6 +274,7 @@ class QuestRuntime {
     ctx.ui.hud.stack(this.tracker.el, 35);
     ctx.ui.hud.dock('feed', this.feed.el, 20);
     this.reward = new RewardNotice(ctx.ui.hud.noticeDock, ctx.ui.cards);
+    ctx.questReturnDeadline = (chapter) => this.book.activePastSideQuests(chapter);
     ctx.questRewardPending = () => this.reward.open || this.reward.pending > 0;
     if (ctx.ui.cards) ctx.ui.cards.rewardWaiting = () => this.reward.pending > 0;
     this.beacons = new Beacons((x, z) => ctx.world.heightAt(x, z));
@@ -1062,7 +1064,7 @@ class QuestRuntime {
       if (!so?.text || so.x === undefined || so.z === undefined) return null;
       // A checkpoint can send you back to a room whose quest visit was already counted.
       // Keep its storey when the story now supplies the coordinates.
-      const room = this.objectiveRooms.get(`${deps.era}/${so.x}/${so.z}`);
+      const room = so.id === 'k3.hinaus' ? null : this.objectiveRooms.get(`${deps.era}/${so.x}/${so.z}`);
       const target: WayPoint = { x: groupAt?.x ?? so.x, z: groupAt?.z ?? so.z, r: storyRadius, kind: 'zone', room };
       return { quest: q, obj, target, label: so.text, story: so, movingGroup: !!groupAt };
     };
@@ -1150,9 +1152,13 @@ class QuestRuntime {
     const coat = era.current === '1789' && (lead.story?.id === 'k1.ankunft' || lead.story?.id === 'k1.rock' ||
       (lead.quest?.id === 'q.k1.kleider' && lead.obj?.id === 'rock'))
       ? coatApproach(p.x, p.z) : null;
-    const via = drive ?? frost ?? coat;
+    // The July vestibule is burning: walk back out through the Durchfahrt and round the palace.
+    const garden = era.current === '1793-07' && lead.story?.id === 'k3.garten' && !lead.target.room
+      ? gardenApproach(p.x, p.z) : null;
+    const via = drive ?? frost ?? coat ?? garden;
     const tg = via ? { ...lead.target, ...via } : lead.target;
-    const markerLabel = drive ? t('quest.driveVia') : frost ? t('quest.frostVia') : coat ? t('quest.coatVia') : t('quest.viaPath', { label: lead.label });
+    const markerLabel = drive ? t('quest.driveVia') : frost ? t('quest.frostVia') : coat ? t('quest.coatVia')
+      : garden ? t('quest.gardenVia') : t('quest.viaPath', { label: lead.label });
     if (player.flying) return via ? { ...lead, target: tg, markerLabel } : lead;
     // Once the shift is actionable, guidance resolves straight to the same anchor as Q.
     if (lead.shift) {
@@ -1487,6 +1493,7 @@ class QuestRuntime {
   dispose(): void {
     delete this.ctx.questClueActive;
     delete this.ctx.questRewardPending;
+    delete this.ctx.questReturnDeadline;
     if (this.ctx.ui.cards) this.ctx.ui.cards.rewardWaiting = null;
     for (const off of this.offs.splice(0)) off();
     for (const id of ['quests', 'codex', 'sets']) pausePageHandle(id)?.close();

@@ -241,3 +241,10 @@ already cast speakers also need an owner `moss-run`.
 - Record `laub.k1.enge.kreis`, the short boundary rule Laub gives before the first Die Enge wave.
 - Record `laub.tut.foliant` for the first Foliant. The control prompt is a separate caption.
 - Record the revised Schuldbuch lesson `laub.combat.bossOpening.q.k1.lohn.buch`. Laub names Bannlicht before the strike.
+
+### Round 24 recording
+
+- [ ] Record `laub.return.deadline` from the live `story.return.warning` text. The new
+  warning plays at the final Q hold with unfinished side quests.
+- [ ] Re-record `laub.k3.jaguar` and Hanne's changed jaguar quest lines. The errand now
+  teaches aiming and two Bannlichter in that order.

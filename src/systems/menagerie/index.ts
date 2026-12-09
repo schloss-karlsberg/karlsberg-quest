@@ -169,7 +169,7 @@ class MenagerieSystem {
     ev.on('quest:completed', forgetClosedJaguar);
     ev.on('quest:failed', forgetClosedJaguar);
     // calming (docs/ACTION-RPG.md §4.6): a cassowary that charged past you three times can be led
-    // home; a jaguar driven back by three Bannlicht flares slinks off for good
+    // home; a jaguar driven back by Bannlicht slinks off for good
     ev.on('combat:bann', ({ x, z, yaw, range, angle }) => {
       const fx = -Math.sin(yaw);
       const fz = -Math.cos(yaw);
@@ -185,7 +185,8 @@ class MenagerieSystem {
         sl.flares = { ...sl.flares, [a.id]: n };
         a.state = 'retreat' as Animal['state'];
         this.audio.hiss(this.pos3(a.x, a.z, 0.6), true);
-        if (n >= 3) this.calm(a.id, 'jaguar');
+        // Hanne's errand fits the two charges the visitor brings into the garden.
+        if (n >= (a.id === 'k3.jaguar' ? 2 : 3)) this.calm(a.id, 'jaguar');
         else this.caption('jag-flare', ctx.t('menagerie.jaguar.flare'), 2, 2400);
       }
     });

@@ -38,6 +38,14 @@ describe('chapter 4 Steinfresser on the marker route', () => {
     expect([WACHHAEUSER, BAUMAGAZIN, CACHE].map((spec) => [spec.enc.count, spec.enc.tier])).toEqual([[3, 1], [3, 2], [2, 2]]);
   });
 
+  it('measures the hesitant visitor’s damage taken by Steinbrecher phase', () => {
+    const attempts = Array.from({ length: 10 }, (_, seed) => markerAttempt(BOSS, HESITANT, seed + 1));
+    console.table(attempts.map(({ won, phaseDamage: [first, second, third] }, seed) => ({
+      seed: seed + 1, first: Math.round(first), second: Math.round(second), third: Math.round(third), won,
+    })));
+    for (const attempt of attempts) expect(attempt.phaseDamage.reduce((sum, damage) => sum + damage, 0)).toBeCloseTo(attempt.damage, 0);
+  });
+
   it('keeps every regular fight clearly easier than the Steinbrecher', { timeout: 120_000 }, () => {
     const rows: MarkerRow[] = [];
     for (const spec of [...REGULAR, BOSS]) for (const bot of [GOOD, HESITANT, IDLE, PLAYTEST]) rows.push(markerRow(spec, bot));

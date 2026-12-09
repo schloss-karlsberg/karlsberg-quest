@@ -6,6 +6,8 @@ import k1Pack from '../content/packs/kapitel-1.pack.json';
 import k2Pack from '../content/packs/kapitel-2.pack.json';
 import k3Pack from '../content/packs/kapitel-3.pack.json';
 import k4Pack from '../content/packs/kapitel-4.pack.json';
+import endingPack from '../content/packs/enden.pack.json';
+import quarryStory from '../content/story/04-kapitel-4.story.json';
 import tourPack from '../content/packs/tour.pack.json';
 import { ContentDB } from '../src/content/db';
 import type { ContentPack } from '../src/content/types';
@@ -779,6 +781,85 @@ it('keeps the February side quest and its map destination reachable under the re
   const tracker = vi.mocked(game.ctx.ui.hud.stack).mock.calls.find(([el]) => el.className === 'kqq-tracker')![0];
   expect(tracker.textContent).toContain('Lichter im Wald');
   expect(game.ctx.ui.hud.questSideGoals).toContainEqual({ x: 1138, z: -931, text: 'Lichter im Wald' });
+});
+
+it.each([
+  { chapter: 'k1', beat: 'k1_15', era: '1789', open: ['q.k1.kasuar'] },
+  { chapter: 'k2', beat: 'k2_11', era: '1793-02', open: ['q.k2.lichter', 'q.k2.bodenbrett'] },
+  { chapter: 'k3', beat: 'k3_8b', era: '1793-07', open: ['q.k3.kabinett'] },
+] as const)('warns and asks for a fresh return hold before leaving $chapter quests behind', async ({ chapter, beat, era, open }) => {
+  const initial = createInitialState();
+  initial.era = era;
+  initial.inventory.clues = ['clue.k2.landremont', 'clue.k2.laterne'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter, beat };
+  initial.systems.quests = { ...createQuestSlice(), tracked: [...open], quests: Object.fromEntries(
+    open.map((id) => [id, { state: 'active', counts: {}, t: 0 }]),
+  ) };
+  if (chapter === 'k2') initial.systems.quests.quests['q.k2.parforce'] = { state: 'active', counts: { kalk: 1, pikeur: 1 }, t: 0 };
+  const game = await boot(initial);
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  const shifted = vi.fn();
+  game.events.on('shift:request', shifted);
+  const step = (seconds: number) => { for (let i = 0; i < seconds * 60; i++) game.tick(); };
+  step(4);
+  // An ordinary prompt (no `objective`): the side quest's talk and examine prompts must win over it.
+  expect(game.prompt).toHaveBeenCalledWith('Q', expect.stringContaining(open.length === 1 ? '1 offene Aufgabe verfällt' : '2 offene Aufgaben verfallen'), 'return-deadline');
+  game.holdShift(true);
+  step(4);
+  expect(shifted).not.toHaveBeenCalled();
+  expect(game.prompt).toHaveBeenCalledWith('Q', expect.stringContaining('Erneut halten'), 'return-deadline');
+  game.holdShift(false);
+  step(0.1);
+  game.holdShift(true);
+  step(2);
+  expect(shifted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
+});
+
+it('clears the February return confirmation when continuing the same checkpoint', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.inventory.clues = ['clue.k2.landremont', 'clue.k2.laterne'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_11' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: ['q.k2.lichter'], quests: {
+    'q.k2.parforce': { state: 'active', counts: { kalk: 1, pikeur: 1 }, t: 0 },
+    'q.k2.lichter': { state: 'active', counts: {}, t: 0 },
+  } };
+  const game = await boot(initial);
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  const shifted = vi.fn();
+  game.events.on('shift:request', shifted);
+  game.tick();
+  expect(game.save.save('before-confirmation')).toBe(true);
+  const hold = () => {
+    game.holdShift(true);
+    for (let frame = 0; frame < 100; frame++) game.tick();
+    game.holdShift(false);
+    game.tick();
+  };
+  hold();
+  expect(game.save.load('before-confirmation')).toBe(true);
+  hold();
+  expect(shifted).not.toHaveBeenCalled();
+  hold();
+  expect(shifted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
+});
+
+it('can leave the kennel beat immediately with one hold when there is no unfinished side quest', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_8b' };
+  const game = await boot(initial);
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  const shifted = vi.fn();
+  game.events.on('shift:request', shifted);
+  expect(game.state.state.systems.story?.objective?.id).toBe('k3.heim');
+  game.holdShift(true);
+  for (let frame = 0; frame < 100; frame++) game.tick();
+  expect(shifted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
+  expect(game.prompt.mock.calls.some(([, , owner]) => owner === 'return-deadline')).toBe(false);
 });
 
 it.each([true, false])('shows the tour’s first Codex card and XP by two minutes (group photo taken: %s)', async (takePhoto) => {
@@ -1851,6 +1932,58 @@ it('briefs the Wachhaus fight once on the final approach', async () => {
     .toEqual([expect.stringContaining('was kein Funke ist')]);
 });
 
+it('leads the July escapee from the south-west exit round to the garden patrol before the Pforte', async () => {
+  // The escape now ends outside the south-west door (k3.hinaus at 1233,-1103). A straight lead from
+  // there to the Pforte passes 30 m west of the garden sentries, so the patrol would never be met.
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_6' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: ['q.k3.festsaal'], quests: {
+    'q.k3.festsaal': { state: 'active', counts: { saal: 1, wahl: 1, hinaus: 1 }, t: 0 },
+  } };
+  const game = await boot(initial, { reducedMotion: true });
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(1233, -1103);
+  game.tick(0.25);
+  quests.frame(0.25);
+  expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k3.garten', x: 1300, z: -1170 });
+  expect(game.ctx.ui.hud.questLead?.target).toMatchObject({ x: 1300, z: -1170 });
+  game.player.teleport(1298, -1172);
+  game.tick(0.25);
+  quests.frame(0.25);
+  expect(game.state.state.systems.story?.objective?.id).not.toBe('k3.garten');
+  expect(game.ctx.ui.hud.questLead?.target).toMatchObject({ x: 1270, z: -1293 });
+});
+
+it('leads straight from the vestibule to the actual Schreibkabinett listening position', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-02';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_5' };
+  const game = await boot(initial);
+  const radio = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(1262, -1126);
+  radio.room('B01.1.eg-vestibuel');
+  game.tick();
+  expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.kabinett', x: 1268.3, z: -1113.5 });
+});
+
+it.each([false, true])('prompts a prone player to stand before talking to the Pikeur (touch: %s)', async (touch) => {
+  const initial = createInitialState();
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_12' };
+  const game = await boot(initial);
+  Object.assign(game.ctx.input, { touchMode: touch });
+  game.events.emit('game:start', { resumed: true });
+  game.player.setStance('prone');
+  game.events.emit('hunt:finale', { outcome: 'faded' });
+  game.tick();
+  expect(game.prompt).toHaveBeenCalledWith(touch ? 'Hinlegen' : 'X', touch ? 'Zum Aufstehen den Knopf Hinlegen noch einmal antippen.' : 'Aufstehen', 'finale-stand', { objective: true });
+  game.player.setStance('stand');
+  game.tick();
+  expect(game.prompt).toHaveBeenLastCalledWith(null, undefined, 'finale-stand');
+});
+
 it('keeps the live Parforce leg on Continue and when doubling back past the terrace', async () => {
   const initial = createInitialState();
   initial.era = '1793-02';
@@ -1881,6 +2014,9 @@ it('keeps the live Parforce leg on Continue and when doubling back past the terr
   game.player.teleport(1320, -940);
   game.tick();
   expect(game.state.state.systems.story?.objective).toMatchObject({ x: 1250, z: -915 });
+  game.player.teleport(1250, -915);
+  game.tick();
+  expect(game.state.state.systems.story?.objective).toMatchObject({ id: 'k2.damm', x: 819, z: -875 });
 });
 
 it('shows the resolved walking leg in the touch dialogue footer during a tracked quest', async () => {
@@ -3899,6 +4035,63 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
   });
 });
 
+it.each(['laub.k4.x.grammatik', 'marlene.end.morgen'])('speaks the shipped radio words only once in 30 s (%s)', async (id) => {
+  const game = await boot(createInitialState(), { reducedMotion: true });
+  const radio = game.dialogue();
+  const dawn = endingPack.dialogue.find((line) => line.id === id);
+  const rewind = quarryStory.beats.find((beat) => beat.id === 'k4_3')!.exit?.find((line) => 'id' in line && line.id === id);
+  const text = dawn?.text_de ?? (rewind && 'text' in rewind ? rewind.text : undefined);
+  const say = { id, speaker: dawn?.speaker ?? 'laub', text: text!, ms: 2200 };
+  game.events.emit('dialogue:say', say);
+  for (let i = 0; i < 32; i++) game.tick(0.25);
+  game.events.emit('dialogue:say', say);
+  for (let i = 0; i < 16; i++) game.tick(0.25);
+  expect(radio.shown().filter((shown) => shown === id)).toEqual([id]);
+  game.events.emit('dialogue:say', { ...say, repeatable: true });
+  expect(radio.shown().filter((shown) => shown === id)).toEqual([id, id]);
+});
+
+it('retires the shipped Kuppe listen instruction as soon as the echo is credited', async () => {
+  const initial = createInitialState();
+  initial.era = '1796';
+  initial.inventory.clues = ['clue.k4.hohenburg'];
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_3' };
+  const game = await boot(initial, { reducedMotion: true });
+  const radio = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(202, -904);
+  for (let i = 0; i < 80 && radio.state().dialogue?.id !== 'laub.k4.x.rueckwaerts'; i++) game.tick(0.25);
+  expect(radio.state().dialogue?.id).toBe('laub.k4.x.rueckwaerts');
+  const id = 'echo.k4.rueckwaerts';
+  game.events.emit('echo:start', { id });
+  game.state.mutable.inventory.clues.push(id);
+  game.events.emit('echo:end', { id, continues: true });
+  expect(radio.state().dialogue?.id).not.toBe('laub.k4.x.rueckwaerts');
+  game.events.emit('echo:over', { id });
+  for (let i = 0; i < 80; i++) game.tick(0.25);
+  expect(radio.shown().filter((line) => line === 'laub.k4.x.rueckwaerts')).toHaveLength(1);
+});
+
+it('drops Westblick’s map offer when a backlog delays it until the visitor reaches Soll', async () => {
+  const initial = createInitialState();
+  initial.era = '1796';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_3' };
+  initial.systems.quests = { ...createQuestSlice(), quests: { 'q.k4.karren': { state: 'done', counts: {}, t: 0 } } };
+  const game = await boot(initial, { reducedMotion: true });
+  game.initQuests();
+  const radio = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(202, -904);
+  game.events.emit('dialogue:say', { speaker: 'marlene', text: 'Warte kurz, ich habe noch etwas zu erzählen.', ms: 60000 });
+  const queued = vi.fn();
+  game.events.on('dialogue:say', ({ id }) => { if (id === 'laub.k4.x.rueckweg') queued(); });
+  for (let i = 0; i < 140; i++) game.tick(0.25);
+  expect(queued).toHaveBeenCalledTimes(1);
+  game.player.teleport(496, -842);
+  for (let i = 0; i < 160; i++) game.tick(0.25);
+  expect(radio.shown()).not.toContain('laub.k4.x.rueckweg');
+});
+
 it('does not start K2 memory comments under a card or carry them into the next memory', async () => {
   const initial = createInitialState();
   initial.era = '1793-02';
@@ -4074,6 +4267,7 @@ it('retries the Festsaal escape after a fire catch without changing the saved ch
   game.events.emit('player:caught', { by: 'fire' });
   game.tick(3);
   expect(game.era.current).toBe('today');
+  expect(game.storyLayer.byTestId('story-curtain')?.textContent).toContain('Das Feuer hat dich zurückgeworfen.');
   game.state.mutable.flags['interior.building'] = '';
   game.era.set('1793-07');
   game.tick();

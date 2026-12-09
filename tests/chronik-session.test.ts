@@ -55,6 +55,41 @@ it.each([
   expect(subtitle.mock.calls.some(([, , , fiction]) => fiction)).toBe(true);
 });
 
+it.each([false, true])('uses actual earlier echo credit for the short Orangerie memory (%s)', (earlier) => {
+  const { ctx, state, events } = setup();
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_2' };
+  const id = 'clue.k2.orangerie';
+  const clue = ctx.content.clues.get(id)!;
+  ctx.era.set('1793-02');
+  ctx.player.position.set(clue.where.x, 0, clue.where.z);
+  if (earlier) state.mutable.inventory.clues.push('clue.k1.feuerwerk');
+  const noted = vi.fn();
+  events.on('chronik:noted', noted);
+  events.emit('echo:play', { id });
+  for (let frame = 0; frame < 60 * 25; frame++) chronik.update(1 / 60, ctx);
+  expect(state.state.inventory.clues).toContain(id);
+  expect(noted).toHaveBeenCalledTimes(earlier ? 1 : 0);
+});
+
+it('leaves the Zwingerhaus clue unprompted while the visitor must lie down', () => {
+  const { ctx, state, pressed, prompt } = setup();
+  const id = 'clue.k4.zwingerhaus';
+  const clue = ctx.content.clues.get(id)!;
+  ctx.era.set('today');
+  ctx.player.position.set(clue.where.x, 0, clue.where.z);
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_12' };
+  const reveals = vi.fn();
+  ctx.events.on('clue:found', reveals);
+  chronik.frame(0.25, ctx);
+  expect(prompt).not.toHaveBeenCalledWith('E', expect.any(String), 'chronik');
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1 / 60, ctx);
+  expect(reveals).not.toHaveBeenCalled();
+  state.mutable.systems.story.beat = 'k4_13';
+  chronik.frame(0.25, ctx);
+  expect(prompt).toHaveBeenLastCalledWith('E', expect.any(String), 'chronik');
+});
+
 it('offers hold to listen at the dam beat after a blocked auto-start without the departure clue', () => {
   const { ctx, events, state, pressed } = setup();
   state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_10' };

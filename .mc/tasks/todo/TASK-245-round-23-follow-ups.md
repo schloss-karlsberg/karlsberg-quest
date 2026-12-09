@@ -17,7 +17,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # Round 23 follow-ups
@@ -46,3 +46,21 @@ in the shipped Chapter 1 story and the Bleiche runtime tests.
   and speech together when a player holds Q, pauses, heads off the marker, or gets caught.
 - [ ] Listen to the revised Laub clips after TASK-014, especially over a payout or a
   same-tick turn-in. The presenter tests use the live text from the five scenes.
+
+## Round 24 follow-up
+
+- [ ] Review the opening match shot of ending stage `burn` (Verbrennen), at the
+  Quelle under the caption „[Ein Streichholz flammt auf]“. The frame is very dark
+  and two thick black loops fill the centre over the spring, obscuring the
+  match and page. Check for the visitor's glasses intersecting the camera before
+  adjusting the framing or lighting. Round 24 screenshot 06 shows the issue.
+- [ ] Hand-play Behalten from the choice through the party and credits into
+  free exploration. Round 24 played Verbrennen and verified its recap and
+  credits, leaving Behalten for a separate run.
+- [ ] Hand-check the new return confirmation and held Festsaal chip on short
+  touch and keyboard layouts during speech and while a different prompt is
+  nearby. Check the stand-up prompt after the 1796 hounds lie down.
+- [ ] Recheck the intermittent binding-capture label in the browser accessibility
+  spec for pause and journal focus. On the first attempt at b3684764 the forward
+  binding still read „+ Taste“ when the test expected „Taste drücken“. Its retry
+  passed on the same commit.

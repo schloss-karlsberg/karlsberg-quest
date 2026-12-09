@@ -399,6 +399,8 @@ describe('Chapter 3 quest recovery', () => {
 
     events.emit('shift:begin', { from: '1793-07', to: 'today' });
     delete state.mutable.flags['interior.room'];
+    expect(choiceLines.mock.calls.flat()).toEqual(['hanne.k3.05']);
+    choiceLines.mockClear();
     era.set('today');
     step(22);
     expect(choiceLines).not.toHaveBeenCalled();

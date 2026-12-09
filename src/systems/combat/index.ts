@@ -787,7 +787,7 @@ class Combat {
       running: inp.isDown('sprint') && (fx !== 0 || fz !== 0) && pl.stance === 'stand',
       hunted: this.hunted,
       blocked,
-      noDodge: pl.flying || pl.stance !== 'stand',
+      noDodge: pl.flying || pl.stance === 'prone',
       safe: this.safe,
       era: ctx.era.current,
       time: this.timeOfDay(),
@@ -1048,7 +1048,14 @@ class Combat {
         const key = `${e.kind}.${ev.attack.id}`;
         const text = TELL[key];
         const kitchenTell = e.group === KUECHENHOF_LETTERS && key === 'mahnbrief.schnitt' && !this.lastCaption.has('kuechenhof-dodge');
-        if (kitchenTell) {
+        const firstQuader = key === 'steinbrecher.quaderwurf' && ctx.state.state.flags['tut.quaderwurf'] !== true;
+        if (firstQuader) {
+          ctx.state.mutable.flags['tut.quaderwurf'] = true;
+          this.lastCaption.set(`tell:${key}`, ctx.loop.time);
+          const hint = tInput('combat.tut.quaderwurf', ctx.input.touchMode, { key: actionLabel(ctx.input, 'dodge', 0, 'Space') });
+          this.caption(hint, 'boss', 2200, true);
+          if (ctx.input.touchMode) this.emit('touch:cue', { button: 'dodge', ms: 2200 });
+        } else if (kitchenTell) {
           this.lastCaption.set('kuechenhof-dodge', ctx.loop.time);
           this.lastCaption.set(`tell:${key}`, ctx.loop.time);
           const reminder = tInput('combat.tut.dodge.reminder', ctx.input.touchMode, { key: actionLabel(ctx.input, 'dodge', 0, 'Space') });

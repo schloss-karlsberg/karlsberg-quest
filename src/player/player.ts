@@ -251,7 +251,9 @@ export class Player {
       if (this.canChangeStance()) {
         if (inp.wasPressed('crouch')) this.setStance(this.stance === 'crouch' ? 'stand' : 'crouch');
         if (inp.wasPressed('prone')) this.setStance(this.stance === 'prone' ? 'stand' : 'prone');
-        if (inp.wasPressed('up') && this.stance !== 'stand') this.setStance('stand');
+        // The shared Space press is a roll when crouched. C still toggles the crouch.
+        if (inp.wasPressed('up') && this.stance !== 'stand' &&
+            !(this.stance === 'crouch' && inp.wasPressed('dodge'))) this.setStance('stand');
       }
     }
     if (this.flying && !this.world.canFly()) this.setFlying(false);
