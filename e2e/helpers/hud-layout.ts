@@ -11,6 +11,7 @@ const HUD = [
   '.kqc-tell > .boss:not(.gone)', '.kqp-card', '.kqk-card',
   '.kq-wm-dist', '.kq-wm-label', '.kqn-glyph', '.kq-hunt-arrow > :is(svg, span)',
   '.kq-photo-status', '.kq-photo-zoom button', '.kq-photo-card',
+  '.kqq-banner', '.kqs-dlg.kqs-show .kqs-dlg-foot', '.kqf-throw-hint', '.kq-fx-smoke-hint',
 ].join(', ');
 
 /** Each pair deliberately shares space. Keep this list scoped to the elements that need it. */

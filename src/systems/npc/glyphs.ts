@@ -43,6 +43,25 @@ export class GiverGlyphs {
   private readonly list = new Map<string, Glyph>();
   private readonly v = new Vector3();
   private time = 0;
+  private panels: DOMRect[] = [];
+  private panelsKey = '';
+  private panelsAt = -Infinity;
+
+  /** HUD panels the glyphs keep clear of, re-measured four times a second or on resize. */
+  private hudPanels(w: number, hgt: number, touch: boolean): DOMRect[] {
+    const now = performance.now();
+    const key = `${w}x${hgt}|${touch}`;
+    if (key === this.panelsKey && now - this.panelsAt < 250) return this.panels;
+    this.panelsKey = key;
+    this.panelsAt = now;
+    this.panels = worldLabelPanels('.kq-dock-feed > * > *, .kq-minimap, .kq-fx-gauge:not(.off)');
+    if (touch) {
+      for (const el of document.querySelectorAll('.kqs-dlg.kqs-show, [data-testid="hud-vitals"]')) {
+        if (el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) this.panels.push(el.getBoundingClientRect());
+      }
+    }
+    return this.panels;
+  }
 
   constructor(private readonly layer: HTMLElement) {
     layer.classList.remove('kq-hidden');
@@ -84,12 +103,7 @@ export class GiverGlyphs {
     this.time += dt;
     const w = window.innerWidth;
     const hgt = window.innerHeight;
-    const panels = this.list.size ? worldLabelPanels('.kq-dock-feed > * > *, .kq-minimap, .kq-fx-gauge:not(.off)') : [];
-    if (touch && this.list.size) {
-      for (const el of document.querySelectorAll('.kqs-dlg.kqs-show, [data-testid="hud-vitals"]')) {
-        if (el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) panels.push(el.getBoundingClientRect());
-      }
-    }
+    const panels = this.list.size ? this.hudPanels(w, hgt, touch) : [];
     for (const [npc, g] of this.list) {
       const f = figs.find((x) => x.npc === npc);
       const d = f ? Math.hypot(f.x - p.x, f.z - p.z, f.y - p.y) : Infinity;
