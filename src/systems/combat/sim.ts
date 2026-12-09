@@ -1140,7 +1140,7 @@ export class CombatSim {
       }
       let need = available - live.length;
       while (need > 0 && this.live().length < AI.maxActive) {
-        this.makeMember(g);
+        if (!this.makeMember(g, px, pz)) break;
         need--;
       }
       // mixed packs: the escorts step out with the group (once per materialisation)
@@ -1174,14 +1174,22 @@ export class CombatSim {
     }
   }
 
-  private makeMember(g: EnemyGroupState): Enemy | null {
+  private makeMember(g: EnemyGroupState, px: number, pz: number): Enemy | null {
     const def = enemyDef(g.kind);
     if (!def) return null;
     const n = this.seq.get(g.group) ?? 0;
-    this.seq.set(g.group, n + 1);
     const idx = g.killed + this.enemies.filter((e) => e.group === g.group && e.state !== 'dissolve').length;
     const floor = this.floorOf(g);
-    const at = clearSpot(this.world, g, memberSpot(g, idx), floor ?? this.world.heightAt(g.x, g.z));
+    let at = clearSpot(this.world, g, memberSpot(g, idx), floor ?? this.world.heightAt(g.x, g.z));
+    if (g.group === 'k2.kisten' && Math.hypot(at.x - px, at.z - pz) < 8) {
+      // The visitor may end the first wave at the hounds' home. Bring the next hound in
+      // along a visible lane instead of appearing beside them.
+      const forward = forwardOf(this.pyaw + (idx % 2 ? 0.3 : -0.3));
+      const entry = this.fogPoint(Math.atan2(forward.z, forward.x), 10, 0.5);
+      if (!entry || Math.hypot(entry.x - px, entry.z - pz) < 8) return null;
+      at = entry;
+    }
+    this.seq.set(g.group, n + 1);
     const elite = idx === eliteIndex(g);
     const e = this.makeEnemy(def, `${g.group}#${n}`, g.group, at.x, at.z, { boss: g.boss === true || def.boss === true, tier: g.tier ?? 1, leash: g.leash ?? AI.leash, home: { x: g.x, z: g.z }, quest: g.quest, objective: g.objective, elite, floor });
     if (e.boss) this.resetBossPhase(e);

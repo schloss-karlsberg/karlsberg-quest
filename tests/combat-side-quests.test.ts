@@ -32,6 +32,24 @@ describe('campaign side encounters', () => {
     expect(careful.damage).toBeLessThanOrEqual(66);
   }, 30_000);
 
+  it('stages the reinforcements outside eight metres when the player is already at their home', () => {
+    const spec = specs.find(({ name }) => name === 'q.k2.kisten.hunde')!;
+    const { sim, groups } = markerRun(spec);
+    const group = groups['k2.kisten']!;
+    group.killed = 2;
+    const input: SimInput = {
+      x: group.x, y: 0, z: group.z, yaw: 0, moveX: 0, moveZ: 0, attackDown: false, attackPressed: false,
+      bannPressed: false, dodgePressed: false, running: false, blocked: false, safe: null,
+      era: '1793-02', time: 'night',
+    };
+    for (let frame = 0; frame < 244; frame++) sim.step(1 / 60, input);
+    expect(sim.live()).toHaveLength(2);
+    for (const e of sim.live()) {
+      expect(Math.hypot(e.x - group.x, e.z - group.z)).toBeGreaterThanOrEqual(8);
+      expect(e.z).toBeLessThan(group.z);
+    }
+  });
+
   it('starts the Kisten encounter with two ordinary hounds away from the Diener', () => {
     const spec = specs.find(({ name }) => name === 'q.k2.kisten.hunde')!;
     const { sim } = markerRun(spec);
