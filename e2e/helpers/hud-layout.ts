@@ -26,6 +26,9 @@ const STACKS = [
   ['.kq-compass-clip', '.kq-wm-dist, .kq-wm-label, .kqn-glyph'],
   // These are projected over the world. The top-centre chips still take priority.
   ['.kq-wm-dist, .kq-wm-label, .kqn-glyph', '.kq-wm-dist, .kq-wm-label, .kqn-glyph, .kq-photo-card, .kqs-dlg-body'],
+  // The few seconds' acceptance stamp lies over the world. The giver's mark keeps its place in the
+  // world under it; hiding the mark made it vanish for as long as the stamp held (review of #237).
+  ['.kqn-glyph', '.kqq-banner'],
 ];
 
 export async function expectHudLayout(page: Page, state: string): Promise<void> {
