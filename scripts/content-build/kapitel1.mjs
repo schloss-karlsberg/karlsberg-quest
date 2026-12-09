@@ -44,7 +44,7 @@ const clues = [
   clue('clue.k1.rock', {
     title: 'Kaspars Rock', kind: 'object', at: DZ.coatReach, r: 1.4, era: E, chapter: ch, fiction: true,
     // „Rock nehmen“, and only while Liese has not caught you at her lines (story k1_0b sets `k1.rock.frei`)
-    prompt: 'Rock nehmen', req: { flags: ['k1.rock.frei'] },
+    prompt: 'Rock nehmen', pickupReceipt: 'Genommen.', req: { flags: ['k1.rock.frei'] },
     text: 'Auf der hinteren Leine, zwischen Laken und Hemden, hängt ein dunkelblauer Rock mit Messingknöpfen, an den Ärmeln etwas zu lang. Liese schaut zum Weg. Hinter der zweiten Leine sieht sie dich nicht. (Fiktion: Liese, Kaspar und sein Rock sind erfunden.)',
     facts: ['cx.46'],
   }),
@@ -323,8 +323,7 @@ const dialogue = [
   say('hofgaertner.k1.01', 'hofgaertner', 'Sieh an, Kaspars Rock. Und wer steckt drin? Sag Er’s nicht. Ich will’s nicht wissen.', { ...talk('hofgaertner', 'greet'), flag: 'disguise.coat', value: true }, { priority: 5 }),
   say('hofgaertner.k1.02', 'hofgaertner', 'Er gehört nicht hierher. Das sieht man bis zur Kaskade.', talk('hofgaertner', 'greet'), { priority: -1 }),
   ...seq({ ...talk('hofgaertner', 'papier'), flag: 'disguise.coat' }, [
-    ['hofgaertner.k1.03', 'hofgaertner', 'Papier? Wozu braucht ein Lakai Papier? … Gut. Ich frag nicht.'],
-    ['hofgaertner.k1.04', 'hofgaertner', 'Am Tisch da hinten liegt meins, für die Schildchen an den Kübeln. Siegellack auch. Nehm Er sich, was Er braucht. Ich hab nichts gesehen. Ich hab Rasen.'],
+    ['hofgaertner.k1.04', 'hofgaertner', 'Papier und Siegellack liegen hinten am Tisch, für die Kübelschilder. Nehm Er, was Er braucht. Ich hab Rasen.'],
   ], { once: false }),
   say('hofgaertner.k1.05', 'hofgaertner', 'Den Rasen betritt der Gärtner. Sonst keiner. Man sieht jeden Fußtritt bis zum Abend.', talk('hofgaertner', 'rasen')),
   say('hofgaertner.k1.bye', 'hofgaertner', 'Und schreib Er schön.', talk('hofgaertner', 'bye')),
@@ -337,14 +336,13 @@ const dialogue = [
   say('laub.k1.brunnenstube', 'laub', 'Kies, Hunde, irgendwo eine Geige. Wissen Sie, was hier am meisten auffällt? Ihre rote Jacke.', beat('1.0b'), { once: true }),
   say('laub.k1.fremde', 'laub', 'Der Herzog lässt keine Fremden auf den Berg. Wir brauchen zwei Dinge: einen Rock, der nicht leuchtet, und ein Papier, das jemand anders geschrieben hat.', beat('1.0b'), { once: true }),
   say('laub.k1.bleiche', 'laub', 'An der Bleiche schaut die Wäscherin zum Weg. Gehen Sie außen herum, hinter die zweite Leine. Oder fragen Sie sie.', beat('1.0b-bleiche'), { once: true }),
-  say('laub.k1.rock.genommen', 'laub', 'Genommen. Im Dienst der Wissenschaft. Ich trage es ein, unter „geliehen, ohne zu fragen“.', beat('1.0b-rock'), { once: true }),
   say('liese.k1.dank', 'liese', 'Da, nimm Er ihn. Steht Ihm besser als Kaspar. Sag Er keinem, woher, und bring Er ihn mir sauber wieder.', beat('1.0b-rock'), { once: true }),
   say('laub.k1.rock.geliehen', 'laub', 'Ehrlich erworben. Das wird der Hof nie begreifen.', beat('1.0b-rock'), { once: true }),
   say('laub.k1.papier', 'laub', 'Einen Rock haben wir. Jetzt Papier und Siegel. Vor der Orangerie schneidet der Hofgärtner Rasen. Ab da schaut der Hof: langsam gehen, Stab weg. Die hellen Fächer am Boden, das sind Blicke.', beat('1.0b-papier'), { once: true }),
-  say('laub.k1.brief', 'laub', 'Wir schreiben im Namen des Hofrats Justus Amsel aus Celle. Er reist, er schreibt Bücher, eins heißt „Vom Betragen bei Hofe“. Sie sind sein Sekretär, vorausgeschickt. Den Hofrat gibt es nicht. Das weiß die Wache nicht. Ich weiß es. Ich sage es nur Ihnen.', beat('1.0b-brief'), { once: true }),
-  say('laub.k1.erlaubnis', 'laub', 'Ohne ausdrückliche Erlaubnis des Herzogs kommt keiner hier herauf. Und jeder, der mitkommt, muss mit Namen drinstehen. Also schreiben wir Sie hinein.', beat('1.0b-brief'), { once: true, src: [src('KNIGGE-BRIEFE', 'P · S. 26 f.'), P('S. 355')] }),
+  say('laub.k1.brief', 'laub', 'Hofrat Justus Amsel aus Celle, Verfasser von „Vom Betragen bei Hofe“. Sie sind sein Sekretär. Den Hofrat gibt es nicht.', beat('1.0b-brief'), { once: true }),
+  say('laub.k1.erlaubnis', 'laub', 'Ohne Erlaubnis des Herzogs kommt keiner hinauf. Jeder Begleiter muss mit Namen hinein. Sie stehen drin, mit grünem Gärtnerwachs besiegelt.', beat('1.0b-brief'), { once: true, src: [src('KNIGGE-BRIEFE', 'P · S. 26 f.'), P('S. 355')] }),
   say('laub.k1.umgang', 'laub', 'Ein echtes Buch über den Umgang mit Menschen gibt es schon, vom Freiherrn Knigge, letztes Jahr erschienen. Seinen Namen leihen wir uns nicht.', beat('1.0b-brief'), { once: true, src: [src('ADB-KNIGGE', 'Umgang 1788')] }),
-  say('laub.k1.musterung', 'laub', 'Jetzt ruhig. Stab weg, Laterne aus und stehen bleiben, wenn er schaut. Die Wache liest nicht. Sie schaut aufs Wachs.', beat('1.0c'), { once: true }),
+  say('laub.k1.musterung', 'laub', 'Stab weg, Laterne aus. Stillstehen, Brief vorzeigen und halten. Die Wache schaut aufs Wachs.', beat('1.0c'), { once: true }),
   say('laub.k1.wahrhaftig', 'laub', 'Knigge schreibt, in einer späteren Auflage: „Sey ernsthaft, bescheiden, höflich, ruhig, wahrhaftig!“ Vier von fünf haben wir geschafft.', beat('1.0c-drin'), { once: true, src: [src('KNIGGE-UMGANG-1790', 'Z · Teil 3, Kap. 3, Abschn. 3, S. 53 f.; ob schon in der Ausgabe von 1788: nicht geprüft')] }),
   say('laub.k1.start', 'laub', '1789. Der Hof auf seiner Höhe. Genießen Sie die Aussicht, sie ist bezahlt. Nicht vom Herzog, aber bezahlt.', beat('1.1'), { once: true, priority: 10 }),
   say('laub.k1.fluegel', 'laub', 'Rechts der Flügel der Herzogin, links der des Herzogs. Dazwischen ein Hof, damit sie sich nicht zufällig begegnen.', found('clue.k1.fluegel'), { once: true }),
@@ -466,7 +464,7 @@ const k1Quests = {
       title_de: 'Zu Fuß, außer einem',
       summary_de: 'Ein Tropfen aus der Karlsbergquelle hat dich in den Sommer 1789 gebracht. Zum Hof gehst du wie alle anderen: zu Fuß, am Gitter vorbei, an dem eine Wache sehr genau weiß, wer fahren darf.',
       giver: { voice: 'laub' }, turnin: 'auto',
-      offer: [ln('laub', 'Nun haben Sie einen Grund, beim Hof vorzusprechen.')],
+      offer: [],
       turnin_lines: [ln('laub', 'Merken Sie sich die Wache. Die schreibt Sie auf, wenn Sie rennen.')],
       history: [ln('laub', 'Nur der Herzog durfte zum Schloss hinauffahren. Alle anderen gingen zu Fuß, und Singen war verboten. Ein Zeitgenosse fand die ganze Gegend „wie betäubt“.', { fact: 'cx.11', src: [src('RLS', 'P')] })],
       objectives: [
@@ -507,7 +505,6 @@ const k1Quests = {
       summary_de: 'Ohne Erlaubnis kommt niemand auf den Berg, und jeder Begleiter muss mit Namen im Schreiben stehen. Laub erfindet einen Reisenden, den Hofrat Justus Amsel aus Celle, und schreibt dich als seinen Sekretär hinein. Papier und Siegellack hat der Hofgärtner vor der Orangerie.',
       giver: { voice: 'laub' }, turnin: 'auto',
       offer: [ln('laub', 'Papier, Siegel, ein Name. Den Namen erfinde ich. Das Papier hat der Hofgärtner.')],
-      turnin_lines: [ln('laub', 'Gesiegelt. Grünes Wachs, für Kübelpflanzen. Die Wache wird es für Celler Mode halten.')],
       history: [
         ln('laub', 'Kaum ein Fremder sah das Schloss von innen. Niemand wagte sich zu zeigen, ohne gerufen zu sein, schreibt Mannlich. Ein Reisender, der 1792 hinauf wollte, brauchte eine ausdrückliche Erlaubnis des Herzogs, und darin musste jeder Begleiter mit Namen stehen.', { fact: 'cx.44', src: [P('S. 355'), src('KNIGGE-BRIEFE', 'P · S. 26 f.')] }),
         ln('laub', 'Der Reisende steht in einem Buch, das Knigge 1793 herausgab. Ob Knigge selbst der Reisende war, ist nicht sicher; er nennt sich nicht. Den Herzog hat er nicht getroffen. Der war gerade abwesend.', { fact: 'cx.43', src: [src('KNIGGE-BRIEFE', 'P · S. 26 f.; Titel: „herausgegeben von“'), src('LITSAAR-KNIGGE')] }),

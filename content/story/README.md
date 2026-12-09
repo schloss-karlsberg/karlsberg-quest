@@ -349,20 +349,24 @@ If a payout waits for its own hand-in words while earlier radio lines are held, 
 can play. Urgent lines (`now`, such as a fight's dodge lesson) keep their exemption: they
 neither wait behind a held line of the same speaker nor lose their interruption.
 
-A line put aside for a payout restarts from its beginning, recording included, when less than
-two thirds of it had been heard. A line heard further is not played again: an optional one ends,
-and one the story needs (plot, awaited, a turn-in) comes back after the payout as its whole text,
-silent, for its reading time. The same speaker's same words are not shown twice within 30 game
-seconds (three minutes for low-priority remarks) unless the line is marked `repeat`, such as the
-Enge rule after a catch or the Festsaal explanation.
+An interrupt or payout lets a newly visible line have at least 1.5 seconds, or a third of its
+reading time if longer. A required line put aside before two thirds restarts from the beginning
+with its recording. After two thirds it returns as whole, silent text. Optional interrupted lines
+drop. An attack wind-up call has only the current frame to start. It can replace routine speech,
+and the wind-up caption covers cases where the radio is busy. The same speaker's same words are
+shown once per 30 game seconds (three minutes for low-priority remarks), unless marked `repeat`.
 
 The radio trims optional history and ambient remarks first once more than two lines are waiting
-or an optional line has waited eight game seconds. Optional means a bark, a walk remark, a
-memory aside, a quest's history line or an unnamed low hint; a quest giver's turn-in line and
-every story line stay. Mark authored chatter with `routine` and give situational lines an `until` condition when
-their action is done. A short acknowledgement can set `startWithin` to skip its first showing
-if the slot is still held by then. Keep instructions and plot outside optional asides. At the end of February, use `wait` on closing lines and a bounded timer as a fallback
-before opening July. The July handoff clears the February queue.
+or an optional line has waited six game seconds. Optional includes barks, walk remarks, memory
+asides, quest history and low hints. Mark authored chatter with `routine` and give situational
+lines an `until` condition when their action is done. Awaited lines can outlast the normal queue
+timeout. They still respect place and beat restrictions. Pickup and inspection acknowledgements
+use the receipt slot.
+
+At the Musterung, two awaited lines at the writing table precede the gate marker. A visitor who
+lingers by the table can hear the Knigge aside. The gate instructions follow on the forecourt.
+At the end of February, use `wait` on closing lines and a bounded timer as a fallback before
+opening July. The July handoff clears the February queue.
 
 **Epilogue.** The endings pack's `epilog:line {block, ending?, flag?, value?}` lines are assembled
 (`endings/assemble.ts`, bible 06-enden §6): one sentence per block in pack order; a flagged block

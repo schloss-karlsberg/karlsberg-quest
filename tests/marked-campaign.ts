@@ -53,7 +53,8 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   });
   const groups = new Map<string, GameEvents['enemy:spawn']>();
   const firstBeats: string[] = [];
-  const radioLines: { id: string; beat: string; emit: number; start?: number; end?: number; endedBy?: string }[] = [];
+  const radioLines: { id: string; beat: string; emit: number; start?: number; optional?: boolean; views: { start: number; end?: number; endedBy?: string; action?: string }[] }[] = [];
+  let action: string | undefined;
   let activeLine: typeof radioLines[number] | undefined;
   let time = 0;
   const quarryHandoffEras = new Set<string>();
@@ -69,9 +70,18 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   const tracker = vi.spyOn(Tracker.prototype, 'render');
   let choose = game.dialogue();
   function bind() {
-    if (measureFirstHour) game.events.on('dialogue:say', ({ id }) => {
-      if (id) radioLines.push({ id, beat: state.state.systems.story?.beat ?? '', emit: time });
-    });
+    if (measureFirstHour) {
+      game.events.on('dialogue:say', ({ id }) => {
+        if (id) radioLines.push({ id, beat: state.state.systems.story?.beat ?? '', emit: time, views: [] });
+      });
+      game.events.on('photo:good', () => { action = 'photo'; });
+      game.events.on('court:admitted', () => { action = 'showed the letter'; });
+      game.events.on('shift:begin', () => { action = 'shifted era'; });
+      game.events.on('quelle:touch', () => { action = 'touched the water'; });
+      game.events.on('era:change', () => { action ??= 'shifted era'; });
+      game.events.on('echo:start', () => { action = 'started listening'; });
+      game.events.on('clue:found', () => { action ??= 'examined a clue'; });
+    }
     ({ ctx, state, events, player, era, save, modalLayer } = game);
     at = player.position;
     marker = vi.mocked(ctx.ui.hud.setMarker);
@@ -245,12 +255,18 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       const { chapter, beat } = s;
       const key = `${chapter}/${beat}`;
       if (measureFirstHour) {
-        const id = choose.state().dialogue?.id;
+        const line = choose.state().dialogue;
+        const id = line?.id;
         if (id !== activeLine?.id) {
-          if (activeLine) Object.assign(activeLine, { end: time, endedBy: id ?? 'cleared' });
+          if (activeLine) Object.assign(activeLine.views.at(-1)!, { end: time, endedBy: id ?? 'cleared', action });
           activeLine = radioLines.findLast((line) => line.id === id);
-          if (activeLine) activeLine.start ??= time;
+          if (activeLine) {
+            activeLine.start ??= time;
+            activeLine.optional = line?.optional === true;
+            activeLine.views.push({ start: time });
+          }
         }
+        action = undefined;
         if (chapter === 'k2') {
           const firstHour = storiesInPlay(loadBundledStories(), ctx.params).slice(0, 2);
           expect(firstBeats.filter((entry) => entry !== key)).toEqual(firstHour.flatMap((file) => file.beats.map((b) => `${file.chapter}/${b.id}`)));
@@ -427,7 +443,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       const oil = s.meters.oil;
       const bossOil = beat === 'k3_2' && o?.type === 'kill';
       const oilLoss = `${chapter}/oil${bossOil ? '/strohmann' : ''}`;
-      if (era.current !== 'today' && oil && oil.full !== 'none' && !recoveries.has(oilLoss) &&
+      if (!measureFirstHour && era.current !== 'today' && oil && oil.full !== 'none' && !recoveries.has(oilLoss) &&
           (beat === 'k1_11' || beat === 'k2_2' && state.state.flags['k2.patrol_clear'] || beat === 'k3_6' || bossOil)) {
         lose(oilLoss);
         continue;
@@ -483,7 +499,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         const nearby = [...groups.values()].find((p) => p.era === era.current && distance(at, p) <= 20 &&
           (!p.quest || p.quest === q?.id && (!p.objective || p.objective === o?.id)));
         if (nearby) {
-          if (era.current !== 'today' && !recoveries.has(nearby.group)) {
+          if (!measureFirstHour && era.current !== 'today' && !recoveries.has(nearby.group)) {
             lose(nearby.group, { by: 'combat', boss: nearby.boss });
           } else fightAtMarker(nearby);
           continue;
@@ -524,7 +540,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
           lose(key, { by: 'pack' });
           continue;
         }
-        if (chapter === 'k1' && !recoveries.has(key) && (activePack.mode === 'patrol' || activePack.mode === 'parforce')) {
+        if (!measureFirstHour && chapter === 'k1' && !recoveries.has(key) && (activePack.mode === 'patrol' || activePack.mode === 'parforce')) {
           lose(key, { by: 'pack' });
           continue;
         }

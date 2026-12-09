@@ -161,7 +161,6 @@ interface QuestBannerView {
   id: string;
   el: HTMLElement;
   left: number;
-  introducedAfterCompletion: boolean;
 }
 
 class QuestRuntime {
@@ -176,7 +175,6 @@ class QuestRuntime {
   private readonly restoredPayouts: QuestPayout[] = [];
   private restoring = false;
   private payoutClue: string | undefined;
-  private readonly namedQuests = new Set<string>();
   private bannerGap = 0;
   private readonly bannerQ: (() => QuestBannerView | null)[] = [];
   private banner: QuestBannerView | null = null;
@@ -465,7 +463,6 @@ class QuestRuntime {
 
   /** Load / init: slice → book, flag mirror, spawns and pickups re-declared, npc topics re-sent. */
   restore(): void {
-    this.namedQuests.clear();
     this.trenchGrace = null;
     this.resetRoutes();
     this.book.slice = this.slice();
@@ -562,15 +559,13 @@ class QuestRuntime {
     const xp = this.book.slice.replay?.quests[id] ? 0 : q.rewards?.xp ?? 0;
     this.bannerQ.push(() => {
       const state = this.book.state(id);
-      // A quest finished before the first banner still gets its name if it was never on the tracker.
-      if (state !== 'active' && state !== 'ready' &&
-          (state !== 'done' || q.kind !== 'main' || this.namedQuests.has(id))) return null;
-      const current = state === 'done' ? undefined : this.primaryObjectives(q).find((objective) => !objective.hidden);
+      if (state !== 'active' && state !== 'ready') return null;
+      const current = this.primaryObjectives(q).find((objective) => !objective.hidden);
       const sub = current && current === first
         ? [objectiveInputText(current.text_de, this.shiftLabel, this.ctx.input), xp > 0 ? t('quest.xp', { n: xp }) : ''].filter(Boolean).join(' · ')
         : '';
       const el = questBanner(q.kind === 'main' ? t('quest.new') : t('quest.newSide'), q.title_de, q.kind === 'main', sub);
-      return { id, el, left: sub ? 4.2 : 3.4, introducedAfterCompletion: state === 'done' };
+      return { id, el, left: sub ? 4.2 : 3.4 };
     });
     // voice givers speak their request (the dialogue presenter queues it)
     // (they lose their point once the first step is done: "Geh zum Damm" while you stand on it)
@@ -635,7 +630,7 @@ class QuestRuntime {
     const hist = spokenLines(q.history, flags);
     const view: RewardView = {
       title: p.title,
-      ready: () => !this.ctx.storySpeech?.turninPending?.(p.id),
+      ready: () => this.ctx.storySpeech?.payoutReady !== false && !this.ctx.storySpeech?.turninPending?.(p.id),
       xp: p.quiet ? 0 : p.xp,
       items: p.items.map((i) => ({ name: this.itemName(i.item), count: i.count })),
       codex: p.codex.length,
@@ -846,7 +841,7 @@ class QuestRuntime {
 
   private bannerApplies(banner: QuestBannerView): boolean {
     const state = this.book.state(banner.id);
-    return state === 'active' || state === 'ready' || (state === 'done' && banner.introducedAfterCompletion);
+    return state === 'active' || state === 'ready';
   }
 
   private tickBanner(dt: number): void {
@@ -947,11 +942,12 @@ class QuestRuntime {
             const scripted = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '');
             let text = scripted ? this.rawLead!.label : o.text_de;
             let bannFirst: string | undefined;
+            let bannCompact: string | undefined;
             if (!scripted && o.type === 'kill' && !this.book.objectiveDone(q, o)) {
               const alone = q.objectives.filter((x) => x.type === 'kill' && x.enemy === o.enemy).length === 1;
-              ({ text, bannFirst } = combatRow(text, o.enemy, this.bannlichtLabel, alone, text === o.text_de));
+              ({ text, bannFirst, bannCompact } = combatRow(text, o.enemy, this.bannlichtLabel, alone, text === o.text_de));
             }
-            return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), bannFirst, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
+            return { id: o.id, text: objectiveInputText(text, this.shiftLabel, this.ctx.input), bannFirst, bannCompact, count: this.book.count(id, o.id), need: need(o), done: this.book.objectiveDone(q, o), optional: !!o.optional, lead, dist: lead ? this.leadDist : undefined };
           })
           .filter((o) => o.text.trim() !== ''))
           // the focused (first) quest lists its objectives; the others only their next open one
@@ -973,7 +969,6 @@ class QuestRuntime {
   private showTracker(list: TrackerQuest[]): void {
     const visible = list.slice(0, 3);
     if (!this.ctx.pause?.paused && this.ctx.ui.modals.count === 0) {
-      for (const quest of visible) this.namedQuests.add(quest.id);
     }
     this.tracker.render(visible);
   }

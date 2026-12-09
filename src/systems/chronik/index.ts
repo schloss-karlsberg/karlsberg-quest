@@ -272,7 +272,10 @@ function firstFind(ctx: GameContext): boolean {
 function found(ctx: GameContext, clue: ChronikClue): void {
   const page = opensPage(clue, { firstFind: firstFind(ctx), firstEcho: false });
   const d = doDiscover(ctx, clue);
-  if (page) showCard(ctx, clue, d);
+  if (d && clue.pickupReceipt_de) {
+    ctx.ui.toast(clue.pickupReceipt_de, 2200, undefined, 'acknowledgement');
+    ctx.events.emit('chronik:noted', { id: clue.id });
+  } else if (page) showCard(ctx, clue, d);
   else if (d) note(ctx, clue);
 }
 

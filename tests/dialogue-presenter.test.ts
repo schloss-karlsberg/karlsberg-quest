@@ -54,11 +54,9 @@ function authored(id: string): DialogueItem {
 }
 
 const gateTurnIn = hofQuests.quests.find((quest) => quest.id === 'q.k1.ankunft')!.turnin_lines![0]!;
-const letterTurnIn = hofQuests.quests.find((quest) => quest.id === 'q.k1.brief')!.turnin_lines![0]!;
 
 it.each([
-  ['Rock', authored('laub.k1.rock.genommen'), authored('laub.k1.papier')],
-  ['letter', authored('laub.k1.brief'), { ...letterTurnIn, id: 'letter-turn-in', required: true }],
+  ['letter', authored('laub.k1.brief'), authored('laub.k1.erlaubnis')],
   ['gate', authored('laub.k1.fluegel'), { ...gateTurnIn, id: 'gate-turn-in', required: true }],
   // the shipped Tschifflik line is an ordinary required line (no 'now')
   ['Q return', authored('laub.k1.flug'), authored('laub.k1.karlslust')],
@@ -94,10 +92,12 @@ it.each([
   expect(shown).toEqual(['laub.tut.dodge']);
 });
 
-it('lets an urgent interrupt cut a same-speaker line that started in the same tick', () => {
+it('gives a fresh required line its initial reading window before a scripted interruption', () => {
   const { presenter, shown } = setup();
   presenter.enqueue(authored('laub.k1.brief'));
   presenter.enqueue(line('laub.tut.dodge', { priority: 'now', interrupt: true, text: 'Weich zur Seite aus!' }));
+  expect(shown).toEqual(['laub.k1.brief']);
+  for (let i = 0; i < 13; i++) presenter.update(0.25);
   expect(shown).toEqual(['laub.k1.brief', 'laub.tut.dodge']);
   expect(presenter.current?.id).toBe('laub.tut.dodge');
 });
@@ -187,7 +187,7 @@ it('keeps a short recording visible for the full reading time with other speaker
   expect(shown).toEqual(['laub', 'marlene']);
 });
 
-it('resumes reading after a warning when a short recording already ended', () => {
+it('shows whole silent text after a warning when a short recording already ended', () => {
   const clip = { playing: true, done: false, state: 'playing', pause: vi.fn(), stop: vi.fn() };
   const clips = {
     preload: vi.fn(),
@@ -195,8 +195,8 @@ it('resumes reading after a warning when a short recording already ended', () =>
   } as PresenterOptions['clips'];
   const voice = { playClip: () => clip } as unknown as PresenterOptions['voice'];
   const { presenter, shown } = setup(false, undefined, { voice, clips });
-  presenter.enqueue(line('laub', { ms: 7000 }));
-  presenter.update(1);
+  presenter.enqueue(line('laub', { ms: 7000, required: true }));
+  presenter.update(2.4);
   clip.playing = false;
   clip.done = true;
   clip.state = 'ended';
@@ -204,7 +204,7 @@ it('resumes reading after a warning when a short recording already ended', () =>
   presenter.enqueue(line('marlene'));
   presenter.skip();
   expect(presenter.current?.id).toBe('laub');
-  presenter.update(5.9);
+  presenter.update(6.9);
   expect(presenter.current?.id).toBe('laub');
   presenter.update(0.11);
   expect(shown).toEqual(['laub', 'liese', 'marlene']);
@@ -214,7 +214,7 @@ describe('urgent dialogue presentation', () => {
   it('shows an explicit scene warning immediately with all waiting slots holding active continuations', () => {
     const { presenter, shown } = setup();
     const continuations = Array.from({ length: MAX_QUEUE }, (_, i) => `continuation-${i + 1}`);
-    presenter.enqueue(line('opening', { group: 1 }));
+    presenter.enqueue(line('opening', { group: 1, required: true }));
     presenter.update(2.3);
     for (const id of continuations.slice(0, -1)) presenter.enqueue(line(id, { group: 1 }));
     presenter.enqueue(line(continuations.at(-1)!, { group: 1, priority: 'low' }));
@@ -271,7 +271,7 @@ describe('urgent dialogue presentation', () => {
     expect(shown).toEqual(['opening', 'first-tip', 'second-tip', 'story']);
   });
 
-  it.each([false, true])('resumes the reading clock after the warning with its group and completion marker (touch: %s)', (touch) => {
+  it.each([false, true])('restarts the line after the warning with its group and completion marker (touch: %s)', (touch) => {
     const { presenter, shown } = setup(touch);
     const briefing = line('briefing', { beat: 'arrival', group: 1, completesBeat: true, ms: 4000 });
     const followup = line('followup', { beat: 'arrival', group: 1 });
@@ -284,6 +284,7 @@ describe('urgent dialogue presentation', () => {
     expect(shown).toEqual(['briefing']);
 
     presenter.setSuspended(false);
+    presenter.update(0.5);
     expect(presenter.current?.id).toBe('liese');
     expect(presenter.hasLine('briefing', 'arrival')).toBe(true);
     presenter.retireBeat('coat');
@@ -291,7 +292,7 @@ describe('urgent dialogue presentation', () => {
     presenter.skip();
     expect(presenter.current).toBe(briefing);
     expect(presenter.current).toMatchObject({ group: 1, completesBeat: true });
-    presenter.update(3.01);
+    presenter.update(4.01);
     expect(presenter.current).toBe(followup);
     expect(presenter.hasLine('briefing', 'arrival')).toBe(false);
     presenter.skip();
@@ -299,14 +300,14 @@ describe('urgent dialogue presentation', () => {
     expect(shown).toEqual(['briefing', 'liese', 'followup']);
   });
 
-  it.each([false, true])('resumes a line after its minimum time and keeps its completing group in order (touch: %s)', (touch) => {
+  it.each([false, true])('restarts a line after its initial reading time and keeps its completing group in order (touch: %s)', (touch) => {
     const { presenter, shown } = setup(touch);
     const briefing = line('briefing', { beat: 'arrival', group: 1, ms: 8915 });
     const followup = line('followup', { beat: 'arrival', group: 1, priority: 'low' });
     presenter.enqueue(briefing);
     presenter.enqueue(followup);
     presenter.keepCompletingGroup(1);
-    presenter.update(2.2);
+    presenter.update(3);
     expect(presenter.current).toBe(briefing);
     presenter.setSuspended(true);
     presenter.enqueue(line('liese', { priority: 'now', interrupt: true, group: 2 }));
@@ -317,7 +318,7 @@ describe('urgent dialogue presentation', () => {
     presenter.retireBeat('coat');
     presenter.skip();
     expect(presenter.current).toBe(briefing);
-    presenter.update(6.72);
+    presenter.update(8.92);
     expect(presenter.current).toBe(followup);
     expect(presenter.current).toMatchObject({ group: 1, completesBeat: true });
     presenter.skip();
@@ -566,7 +567,7 @@ it('drops ordinary chapter dialogue on handoff while retaining the completing gr
 });
 
 it('restarts a line put aside for a payout from its beginning, text and recording (train 30)', () => {
-  const clip = { playing: true, done: false, pause: vi.fn(), start: vi.fn(), stop: vi.fn() };
+  const clip = { playing: true, done: false, progress: 1 / 3, pause: vi.fn(), start: vi.fn(), stop: vi.fn() };
   const clips = {
     preload: vi.fn(),
     take: (id: string) => ({ id, seconds: 6, buffer: {} }),

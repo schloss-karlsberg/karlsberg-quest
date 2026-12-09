@@ -122,12 +122,7 @@
         "voice": "laub"
       },
       "turnin": "auto",
-      "offer": [
-        {
-          "speaker": "laub",
-          "text": "Nun haben Sie einen Grund, beim Hof vorzusprechen."
-        }
-      ],
+      "offer": [],
       "turnin_lines": [
         {
           "speaker": "laub",
@@ -284,12 +279,6 @@
         {
           "speaker": "laub",
           "text": "Papier, Siegel, ein Name. Den Namen erfinde ich. Das Papier hat der Hofgärtner."
-        }
-      ],
-      "turnin_lines": [
-        {
-          "speaker": "laub",
-          "text": "Gesiegelt. Grünes Wachs, für Kübelpflanzen. Die Wache wird es für Celler Mode halten."
         }
       ],
       "history": [

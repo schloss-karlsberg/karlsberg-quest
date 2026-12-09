@@ -1668,14 +1668,6 @@
               "objective": "rock",
               "n": 1,
               "onResume": true
-            },
-            {
-              "do": "say",
-              "id": "laub.k1.rock.genommen",
-              "startWithin": 0.8,
-              "speaker": "laub",
-              "delay": 1.2,
-              "text": "Genommen. Im Dienst der Wissenschaft. Ich trage es ein, unter „geliehen, ohne zu fragen“."
             }
           ]
         },
@@ -1843,35 +1835,23 @@
             "k1.vorspiel": true
           }
         },
+        { "do": "objective", "id": "k1.brief.zuhoeren", "text": "Am Schreibtisch: Laub zuhören" },
         {
-          "do": "quest",
-          "op": "offer",
-          "id": "q.k1.ankunft",
+          "do": "say",
+          "line": "laub.k1.brief",
+          "turninQuest": "q.k1.brief",
+          "wait": true,
           "onResume": true
         },
         {
           "do": "say",
-          "id": "laub.k1.brief",
-          "speaker": "laub",
-          "delay": 0.8,
-          "text": "Wir schreiben im Namen des Hofrats Justus Amsel aus Celle. Er reist, er schreibt Bücher, eins heißt „Vom Betragen bei Hofe“. Sie sind sein Sekretär, vorausgeschickt. Den Hofrat gibt es nicht. Das weiß die Wache nicht. Ich weiß es. Ich sage es nur Ihnen."
+          "line": "laub.k1.erlaubnis",
+          "turninQuest": "q.k1.brief",
+          "wait": true,
+          "onResume": true
         },
-        {
-          "do": "say",
-          "id": "laub.k1.erlaubnis",
-          "until": { "flag": "court.admitted" },
-          "speaker": "laub",
-          "delay": 0.4,
-          "text": "Ohne ausdrückliche Erlaubnis des Herzogs kommt keiner hier herauf. Und jeder, der mitkommt, muss mit Namen drinstehen. Also schreiben wir Sie hinein."
-        },
-        {
-          "do": "say",
-          "id": "laub.k1.umgang",
-          "until": { "any": [{ "flag": "court.admitted" }, { "enter": { "x": 1191, "z": -1113, "r": 30, "era": "1789" } }] },
-          "speaker": "laub",
-          "delay": 0.4,
-          "text": "Ein echtes Buch über den Umgang mit Menschen gibt es schon, vom Freiherrn Knigge, letztes Jahr erschienen. Seinen Namen leihen wir uns nicht."
-        }
+        { "do": "flag", "set": { "k1.brief.gehoert": true } },
+        { "do": "quest", "op": "offer", "id": "q.k1.ankunft", "onResume": true }
       ],
       "on": [
         {
@@ -1899,9 +1879,7 @@
         },
         {
           "id": "k1_0c.damals",
-          "when": {
-            "era": "1789"
-          },
+          "when": { "all": [{ "era": "1789" }, { "flag": "k1.brief.gehoert" }] },
           "repeat": true,
           "do": [
             {
@@ -1920,38 +1898,34 @@
           ]
         },
         {
-          "id": "k1_0c.annaeherung",
+          "id": "k1_0c.am-schreibtisch",
           "when": { "all": [
-            { "enter": { "x": 1191, "z": -1113, "r": 42, "era": "1789" } },
-            { "not": { "flag": "court.admitted" } }
+            { "flag": "k1.brief.gehoert" },
+            { "timer": 24 },
+            { "enter": { "x": 1226, "z": -1003, "r": 8, "era": "1789" } }
           ] },
           "sameEra": true,
           "do": [
             {
               "do": "say",
-              "id": "laub.k1.gitterweg",
-              "interrupt": true,
+              "id": "laub.k1.umgang",
+              "routine": true,
               "speaker": "laub",
-              "until": { "flag": "court.admitted" },
-              "text": "Wir gehen hinein. Zu Fuß, wie alle. Am Gitter steht eine Wache, die sehr genau weiß, wer fahren darf und wer nicht."
+              "text": "Ein echtes Buch über den Umgang mit Menschen gibt es schon, vom Freiherrn Knigge, letztes Jahr erschienen. Seinen Namen leihen wir uns nicht."
             }
           ]
         },
         {
           "id": "k1_0c.gitter",
           "when": { "all": [
-            { "enter": { "x": 1191, "z": -1113, "r": 14, "era": "1789" } },
+            { "enter": { "x": 1191, "z": -1113, "r": 28, "era": "1789" } },
             { "not": { "flag": "court.admitted" } }
           ] },
           "sameEra": true,
           "do": [
             {
               "do": "say",
-              "id": "laub.k1.musterung",
-              "interrupt": true,
-              "speaker": "laub",
-              "until": { "any": [{ "flag": "court.admitted" }, { "not": { "era": "1789" } }] },
-              "text": "Jetzt ruhig. Stab weg, Laterne aus und stehen bleiben, wenn er schaut. Die Wache liest nicht. Sie schaut aufs Wachs."
+              "line": "laub.k1.musterung"
             }
           ]
         }
@@ -1984,13 +1958,6 @@
           "data": {
             "open": true
           }
-        },
-        {
-          "do": "say",
-          "id": "laub.k1.start",
-          "speaker": "laub",
-          "text": "1789. Der Hof auf seiner Höhe. Genießen Sie die Aussicht, sie ist bezahlt. Nicht vom Herzog, aber bezahlt.",
-          "delay": 2.5
         }
       ],
       "on": [
@@ -2099,7 +2066,7 @@
           "id": "q.k1.ankunft"
         }
       },
-      "exit": [{ "do": "say", "line": "laub.k1.wahrhaftig" }]
+      "exit": [{ "do": "say", "line": "laub.k1.wahrhaftig", "routine": true }]
     },
     {
       "id": "k1_2",
@@ -2111,6 +2078,15 @@
         "era": "today",
         "text": "Du kommst am Ehrenhof zu dir, im Heute. Nichts ist verloren."
       },
+      "enter": [
+        {
+          "do": "say",
+          "id": "laub.k1.start",
+          "speaker": "laub",
+          "routine": true,
+          "text": "1789. Der Hof auf seiner Höhe. Genießen Sie die Aussicht, sie ist bezahlt. Nicht vom Herzog, aber bezahlt."
+        }
+      ],
       "on": [
         {
           "id": "k1_2.heute",
@@ -2975,6 +2951,7 @@
             {
               "do": "say",
               "id": "laub.k1.zaehl.1",
+              "routine": true,
               "speaker": "laub",
               "text": "Eine Seite gezählt. Ich zähle mit. Zählen ist das Einzige, was man mir nie verboten hat."
             }
@@ -3050,6 +3027,7 @@
             {
               "do": "say",
               "id": "laub.k1.zaehl.2",
+              "routine": true,
               "speaker": "laub",
               "text": "Zehn."
             }
@@ -3117,6 +3095,7 @@
             {
               "do": "say",
               "id": "laub.k1.zaehl.3",
+              "routine": true,
               "speaker": "laub",
               "text": "Vierzehn. Der Affe hat zweimal herübergesehen. Ich zähle ihn nicht mit."
             }
@@ -3159,6 +3138,7 @@
             {
               "do": "say",
               "id": "laub.k1.zaehl.4",
+              "routine": true,
               "speaker": "laub",
               "text": "Neunzehn. Neunzehn Häuschen mit Schieferdach, neunzehn Türen, keine Klinke innen."
             },
@@ -4039,15 +4019,7 @@
           "caption": "[Eis knistert]",
           "delay": 2
         },
-        { "do": "cue", "id": "k2-frost", "data": { "on": true }, "delay": 0.1 },
-        {
-          "do": "say",
-          "id": "laub.k1.ende",
-          "speaker": "laub",
-          "text": "Februar dreiundneunzig. Da rennt einer durch die Nacht. Und hinter ihm bläst jemand zur Jagd.",
-          "delay": 1.5,
-          "ms": 6500
-        }
+        { "do": "cue", "id": "k2-frost", "data": { "on": true }, "delay": 0.1 }
       ]
     },
     {
@@ -4083,12 +4055,21 @@
           }
         },
         {
+          "do": "say",
+          "id": "laub.k1.ende",
+          "speaker": "laub",
+          "text": "Februar dreiundneunzig. Da rennt einer durch die Nacht. Und hinter ihm bläst jemand zur Jagd.",
+          "delay": 7,
+          "ms": 6500,
+          "wait": true,
+          "onResume": true
+        },
+        { "do": "flag", "set": { "k1.ende.gehoert": true } },
+        {
           "do": "autosave"
         }
       ],
-      "complete": {
-        "timer": 10
-      }
+      "complete": { "all": [{ "timer": 10 }, { "flag": "k1.ende.gehoert" }] }
     }
   ]
 }

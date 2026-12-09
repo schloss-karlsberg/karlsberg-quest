@@ -83,11 +83,12 @@ declare module '../core/events' {
       speaker: string;
       text: string;
       ms?: number;
-      startWithin?: number;
       fiction?: boolean;
       id?: string;
       /** 'now': first in the queue, unless the scene explicitly interrupts. */
       priority?: 'now' | 'normal' | 'low';
+      /** An attack wind-up call that must start immediately or be dropped. */
+      windup?: boolean;
       /** A scene interruption pauses the current line so it can finish afterwards. */
       interrupt?: boolean;
       /** A prompt that needs to be available on a new attempt. */

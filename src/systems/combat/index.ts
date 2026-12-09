@@ -1119,14 +1119,12 @@ class Combat {
         this.audio.telegraph(this.posOf(e), e.def.family, e.boss, ev.dur);
         // A wind-up with a useful lesson teaches dodge once per save. Before meeting
         // Laub this is a HUD caption so the encounter does not reveal him early.
-        // The Küchenhof already has an attack caption and a Foliant lesson. A queued
-        // radio call for the elite's seal can otherwise play over the book's next ram.
-        const lesson = !e.boss && e.group !== KUECHENHOF_LETTERS && ev.attack.damage > 0
+        const lesson = !e.boss && ev.attack.damage > 0
           ? dodgeLessonKey(e.kind, ev.attack.kind) : null;
         if (lesson && ctx.state.state.flags['tut.dodge'] !== true && Math.hypot(e.x - inp.x, e.z - inp.z) <= ev.attack.range + 2.5) {
           ctx.state.update((s) => (s.flags['tut.dodge'] = true), 'combat');
           const line = tInput(lesson, ctx.input.touchMode, { key: actionLabel(ctx.input, 'dodge', 0, 'Space') });
-          if (ctx.state.state.flags['story.laub'] === true) this.emit('dialogue:say', { speaker: 'laub', text: line, id: 'laub.tut.dodge', ms: 2600, priority: 'now' });
+          if (ctx.state.state.flags['story.laub'] === true) this.emit('dialogue:say', { speaker: 'laub', text: line, id: 'laub.tut.dodge', ms: 2600, priority: 'now', windup: true, interrupt: true });
           else this.caption(line, 'boss', Math.max(2200, ev.dur * 1000 + 900));
         }
         if (e.kind === 'pikeur' && ev.attack.kind === 'charge') this.audio.horn(this.posOf(e, 2.4));

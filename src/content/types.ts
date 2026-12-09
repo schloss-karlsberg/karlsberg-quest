@@ -72,6 +72,8 @@ export interface Clue {
   needsLantern?: boolean;
   /** The E prompt for this clue instead of „Untersuchen“ (a thing you take: „Rock nehmen“). */
   prompt_de?: string;
+  /** Short pickup receipt in place of a field-book page. */
+  pickupReceipt_de?: string;
   /** Story chapter this clue belongs to (e.g. 'p', 'k1' … 'k4'); for tooling and story flow. */
   chapter?: string;
   /**

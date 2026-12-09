@@ -76,6 +76,14 @@ A chapter is a **main chain** of 4–6 quests (the story beats, the set pieces, 
 Being undone costs nothing but the walk back (no lost progress, no lost items, enemies of an
 unfinished group regain their strength).
 
+### First court visit
+
+The table briefing gives the invented identity and names the Duke’s permission rule before
+the Musterung marker appears. Laub gives the held-letter instruction on the forecourt. The
+stolen coat and admission give short receipts. The Schuldbuch tracker describes both openings,
+using „Bannlicht · nach Hieb“ on narrow screens. A dodge call can take over routine radio at the
+start of a wind-up. The HUD captions the attack when the radio is occupied.
+
 ## 3. Controls
 
 The guided tour uses movement, conversation, sneaking and the phone camera. Marlene lends the

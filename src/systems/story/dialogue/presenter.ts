@@ -21,6 +21,8 @@ export { LORE_TTL, LOW_TTL, MAX_QUEUE, NORMAL_TTL, STALE_GRACE } from './queue';
 
 export interface DialogueItem extends QueuedLine {
   interrupt?: boolean;
+  /** A wind-up call has value only on the frame it was emitted. */
+  windup?: boolean;
   /** Give a clue card triggered in the same tick a chance to open first. */
   deferStart?: boolean;
   afterClueCard?: string;
@@ -244,31 +246,42 @@ export class DialoguePresenter {
     return this.cur?.item.turninQuest === id || this.queue.some((item) => item.turninQuest === id);
   }
 
+  /** A notice waits until the current speech has had an initial reading window. */
+  get payoutReady(): boolean {
+    return !this.cur || this.cur.item.priority === 'now' || this.hasReadingWindow;
+  }
+
+  private get hasReadingWindow(): boolean {
+    return !this.cur || this.cur.age >= Math.max(1.5, this.cur.hold / 3);
+  }
+
   deferForPayout(): void {
     this.queue.keepForPayout();
     // A quest's own hand-in line and an urgent call keep the screen beside the payout.
-    if (this.cur && !this.cur.item.turninQuest && this.cur.item.priority !== 'now') {
+    if (this.cur && this.payoutReady && !this.cur.item.turninQuest && this.cur.item.priority !== 'now') {
       this.cur.item.payoutDeferred = true;
       const line = this.cur;
-      const progress = line.clip ? line.clip.progress :
-        line.age / (line.hold + (this.o.reducedMotion() ? 0 : line.text.length / CHARS_PER_S));
-      if (progress >= 2 / 3) {
-        // Mostly heard: the voice is not played again, neither whole nor from the middle of a
-        // sentence (train 30 judged a mid-sentence pickup a glitch). A line the story needs comes
-        // back after the payout as whole, silent text for its reading time; an optional one ends.
-        if (line.item.required || line.item.awaited || line.item.completesBeat) {
-          line.clip?.stop();
-          Object.assign(line, { clip: null, typed: line.text.length, acc: 0, shownFor: 0, skipped: false, restartVoice: false });
-          this.deferCurrent();
-        } else this.expire((item) => item === line.item);
-        return;
-      }
-      // The line comes back whole after the payout: a voice that picked up mid-sentence after five
-      // seconds of silence read as a glitch (train 30 play judgement). Typing and recording restart.
-      line.clip?.stop();
-      Object.assign(line, { clip: null, typed: 0, acc: 0, shownFor: 0, age: 0, clipS: 0, skipped: false, restartVoice: true });
-      this.deferCurrent();
+      this.cur = null;
+      this.putAside(line);
+      this.el.classList.remove('kqs-show', 'kqs-speaking');
     }
+  }
+
+  private putAside(line: Active): void {
+    const progress = line.clip ? (line.clip.done ? 1 : line.clip.progress) :
+      line.age / (line.hold + (this.o.reducedMotion() ? 0 : line.text.length / CHARS_PER_S));
+    line.clip?.stop();
+    if (this.routine(line.item) || (progress >= 2 / 3 &&
+        !line.item.required && !line.item.awaited && !line.item.completesBeat && !line.item.turninQuest)) return;
+
+    // Restart from the beginning. If most of the line was already heard, give the reader its
+    // complete text without replaying the recording.
+    const heard = progress >= 2 / 3;
+    Object.assign(line, { clip: null, typed: heard ? line.text.length : 0, acc: 0, shownFor: 0,
+      age: 0, clipS: 0, skipped: heard, restartVoice: !heard });
+    if (line.item.group !== undefined) this.interruptedGroups.add(line.item.group);
+    this.pausedLines.set(line.item, line);
+    this.queue.resume(line.item);
   }
 
   get pending(): number {
@@ -332,12 +345,22 @@ export class DialoguePresenter {
 
   private canInterrupt(item: DialogueItem): boolean {
     const current = this.cur?.item;
-    return !this.suspended && item.priority === 'now' && current?.priority !== 'now' &&
+    // A close forced by a player action (such as a caught throw) needs its answer
+    // when the viewfinder closes, before world reactions can make it stale.
+    return (this.hasReadingWindow || item.phoneDown === true) &&
+      !this.suspended && item.priority === 'now' && current?.priority !== 'now' &&
       item.interrupt === true && !item.deferStart && !this.held(item);
   }
 
   enqueue(item: DialogueItem): void {
     if (item.expired?.() || this.repeated(item)) return;
+    if (item.windup) {
+      // The HUD already captions the attack. Keep required speech and never queue a dodge call
+      // that could outlive the wind-up.
+      if (this.suspended || this.held(item) || (this.cur && !this.routine(this.cur.item))) return;
+      this.next(item);
+      return;
+    }
     if (this.routine(item)) {
       if (this.requiredAt === this.queue.clock) return;
       item.deferStart = true;
@@ -467,13 +490,8 @@ export class DialoguePresenter {
     const item = interrupt ?? this.queue.take(this.held);
     const previous = this.cur;
     if (interrupt?.interrupt && previous && previous.item.priority !== 'now') {
-      if (previous.item.group !== undefined) this.interruptedGroups.add(previous.item.group);
       if (!this.reading && !previous.clip?.playing) this.stopClip();
-      else {
-        if (previous.clip?.playing) previous.clip.pause();
-        this.pausedLines.set(previous.item, previous);
-        this.queue.resume(previous.item);
-      }
+      else this.putAside(previous);
     } else this.stopClip();
     if (item?.group !== undefined) this.interruptedGroups.delete(item.group);
     if (item?.priority !== 'now') {
@@ -566,7 +584,7 @@ export class DialoguePresenter {
   expire(discard?: (item: DialogueItem) => boolean): void {
     this.queue.prune(discard);
     const item = this.cur?.item;
-    if (!item || (!item.expired?.() && !discard?.(item))) return;
+    if (!item || (!discard?.(item) && (!item.expired?.() || (this.routine(item) && this.cur!.age < 1.5)))) return;
     this.stopClip();
     this.cur = null;
     this.el.classList.remove('kqs-show', 'kqs-speaking');
@@ -630,6 +648,13 @@ export class DialoguePresenter {
     }
     const c = this.cur;
     c.age += dt;
+    if (this.queue.urgent && this.hasReadingWindow) {
+      const interrupt = this.queue.take(this.held, (line) => this.canInterrupt(line));
+      if (interrupt) {
+        this.next(interrupt);
+        return;
+      }
+    }
     const still = this.o.reducedMotion();
     if (still) c.shownFor += dt;
     // the clip ended before the typing did (a slow frame, a hitch): the words are all said
@@ -678,5 +703,6 @@ export class DialoguePresenter {
     // (round twenty, R20-1: the full reading time after every spoken line made the stops drag).
     const hold = c.clip && !c.skipped && c.item.ms === undefined ? Math.min(c.hold, voicedTail(c.text.length - c.pages[c.pages.length - 1]![0])) : c.hold;
     if (c.shownFor >= hold && !speaking) this.next();
+
   }
 }

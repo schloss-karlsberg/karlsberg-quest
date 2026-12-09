@@ -48,7 +48,7 @@ import { pauseHooks } from '../src/ui/menus';
 import { pausePages } from '../src/ui/pause-pages';
 import walk from '../src/systems/walk';
 import { CAMPAIGN_WALKS } from '../src/systems/walk/campaign';
-import { t } from '../src/i18n';
+import { t, tInput } from '../src/i18n';
 import { PlanQuery } from '../src/systems/interiors/collide';
 import { cataloguePlan } from './interiors-runtime-fixture';
 import { runMarkedCampaign } from './marked-campaign';
@@ -563,7 +563,7 @@ it('names the west door on the quest marker for Soll', async () => {
   expect(game.ctx.ui.hud.questLead?.label).toContain('Westtür');
 });
 
-it.each([false, true])('introduces Zu Fuß if the quest settles before its name is visible (tracker shown: %s)', async (tracker) => {
+it('drops the pending Zu Fuß banner when the quest completes before it can show', async () => {
   const initial = createInitialState();
   initial.era = '1789';
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0c' };
@@ -577,7 +577,6 @@ it.each([false, true])('introduces Zu Fuß if the quest settles before its name 
   cards.hold('test', true);
   const id = 'q.k1.ankunft';
   game.events.emit('quest:command', { op: 'start', id });
-  if (tracker) quests.frame(0.1);
   game.events.emit('court:admitted', { watcher: 'gardist-tor' });
   game.events.emit('echo:end', { id: 'clue.k1.wache' });
   game.events.emit('clue:found', { id: 'clue.k1.fluegel', kind: 'text' });
@@ -591,7 +590,7 @@ it.each([false, true])('introduces Zu Fuß if the quest settles before its name 
     if (banner && !seen.includes(banner.textContent)) seen.push(banner.textContent);
   }
   expect(seen, JSON.stringify({ reasons: cards.holdReasons(), slot: cards.showing, reward: dock.textContent,
-    radio: game.dialogue().state().dialogue })).toEqual(tracker ? [] : ['Neue AufgabeZu Fuß, außer einem']);
+    radio: game.dialogue().state().dialogue })).toEqual([]);
 });
 
 it('gives the trough approach a turn before its proximity handover', async () => {
@@ -801,7 +800,7 @@ it.each(campaignQuests.map((row) => ({ id: row.quest.id, ...row })))(
 );
 
 it.each([
-  ['q.k1.lohn', { soll: 1, zeichen: 1 }, 'k1', 'k1_3', '1789', 1300, -1254, false, 'Schuldbuch bezwingen · Bannlicht (J) / Konter'],
+  ['q.k1.lohn', { soll: 1, zeichen: 1 }, 'k1', 'k1_3', '1789', 1300, -1254, false, 'Schuldbuch bezwingen · Bannlicht (J) · oder nach seinem HiebBannlicht · nach Hieb'],
   ['q.k1.karlslust', { terrasse: 1, rund: 1, baeren: 1 }, 'k1', 'k1_11', '1789', 1852, 248, true, 'Irrlichter bannen · erst Bannlicht antippen'],
   ['q.k2.parforce', { kalk: 1 }, 'k2', 'k2_11', '1793-02', 819, -875, false, 'Bannlicht (J)'],
   ['q.k3.strohmann', { hof: 1 }, 'k3', 'k3_5', '1793-07', 1222, -1114, false, 'Von hinten treffen'],
@@ -1305,10 +1304,17 @@ it('measures dialogue lag on an uninterrupted marker walk through the tour and D
     () => { chronik.dispose(); quests.dispose(); walk.dispose(); story.dispose(); },
     'keep', true,
   );
-  const slowest = lines!.flatMap(({ start, emit, ...line }) => start === undefined ? [] : [{ ...line, lag: start - emit }])
-    .sort((a, b) => b.lag - a.lag).slice(0, 5);
-  console.info('Longest radio waits (game seconds)', slowest);
-  expect(slowest).toHaveLength(5);
+  const started = lines!.flatMap(({ start, emit, id, optional }) => start === undefined ? [] : [{ id, optional, lag: start - emit }])
+    .sort((a, b) => b.lag - a.lag);
+  const allowedLate = new Map([
+    ['imhoff.t.station1b', 'The last sentence of the station introduction follows Imhoff’s welcome and orientation.'],
+    ['imhoff.t.foto', 'The photo invitation waits for Imhoff to finish the station introduction.'],
+  ]);
+  console.info('Longest radio waits (game seconds)', started.slice(0, 10));
+  expect(started.filter(({ optional, lag, id }) => optional ? lag > 6 : lag > 12 && !allowedLate.has(id))).toEqual([]);
+  const flashes = lines!.flatMap(({ id, views }) => views.filter(({ start, end, action }) =>
+    end !== undefined && end - start < 1.5 && !action).map((view) => ({ id, ...view })));
+  expect(flashes).toEqual([]);
 });
 
 it.each(['v0.6.0', 'v0.7.0', 'v0.8.0', 'v0.9.0', 'e8c26a4c'])(
@@ -2126,15 +2132,28 @@ it('keeps the resolved objective when the story republishes the objective', asyn
   expect(view.line).toBe('Zum Tor');
 });
 
-it('drops a queued dodge lesson when the last enemy goes down', async () => {
+it.each(['required', 'routine', 'phone', 'idle'])('handles the real thrown-seal warning during %s without queuing it', async (during) => {
   const game = await boot(createInitialState(), { reducedMotion: true });
   const radio = game.dialogue();
-  game.events.emit('photo:open', {});
-  game.events.emit('dialogue:say', { id: 'laub.tut.dodge', speaker: 'laub', text: 'Leertaste: ausweichen!', priority: 'now' });
-  game.events.emit('combat:state', { inCombat: false });
-  game.events.emit('photo:close', {});
-  game.tick(0.25);
-  expect(radio.shown()).not.toContain('laub.tut.dodge');
+  if (during === 'phone') game.events.emit('photo:open', {});
+  if (during === 'required') game.events.emit('dialogue:say', {
+    id: 'laub.tut.foliant', speaker: 'laub', text: t('combat.foliant.laub'),
+  });
+  if (during === 'routine') {
+    game.events.emit('dialogue:say', { id: 'test.remark', speaker: 'laub', text: 'Am Hof.', priority: 'low' });
+    game.tick(0.25);
+    expect(radio.state().dialogue?.id).toBe('test.remark');
+  }
+  game.events.emit('dialogue:say', {
+    id: 'laub.tut.dodge', speaker: 'laub',
+    text: tInput('combat.tut.dodge.ranged', false, { key: 'Leertaste' }),
+    priority: 'now', windup: true, interrupt: true, ms: 2600,
+  });
+  const plays = during === 'routine' || during === 'idle';
+  expect(radio.shown().includes('laub.tut.dodge')).toBe(plays);
+  if (during === 'phone') game.events.emit('photo:close', {});
+  for (let i = 0; i < 56; i++) game.tick(0.25);
+  expect(radio.shown().filter((id) => id === 'laub.tut.dodge')).toHaveLength(plays ? 1 : 0);
 });
 
 it('delivers the shipped gate instructions on a continuous approach and retires its running bark', async () => {
@@ -2182,31 +2201,45 @@ it('delivers the shipped gate instructions on a continuous approach and retires 
   };
   game.state.mutable.flags['disguise.coat'] = true;
   game.state.mutable.flags['disguise.letter'] = true;
-  // Travel from the writing table, with a brief run at the outer edge of the guard's circle.
-  game.player.teleport(1150, -1170);
+  const table = game.ctx.content.clues.get('clue.k1.brief')!.where;
+  game.player.teleport(table.x, table.z);
   tick();
-  const gate = { x: 1191.5, z: -1112.5 };
-  while (Math.hypot(game.player.position.x - gate.x, game.player.position.z - gate.z) > 0.1) {
-    const { x, z } = game.player.position;
-    const distance = Math.hypot(x - gate.x, z - gate.z);
-    const speed = distance < 20 && distance > 18 ? 5 : 3.2;
-    game.player.stats.speed = speed;
-    const fraction = Math.min(1, speed * 0.1 / distance);
-    game.player.teleport(x + (gate.x - x) * fraction, z + (gate.z - z) * fraction);
-    tick();
+  expect(radio.state().objective?.id).toBe('k1.brief.zuhoeren');
+  for (let frame = 0; frame < 300 && radio.state().objective?.id !== 'k1.musterung'; frame++) tick();
+  expect(radio.state().objective?.id).toBe('k1.musterung');
+  const departure = time;
+  // Follow the outside approach around the Orangerie and onto the forecourt.
+  for (const [gx, gz] of [[1215, -1003], [1200, -1005], [1195, -1010], [1190, -1030],
+    [1185, -1050], [1172, -1085], [1170, -1112], [1191.5, -1112.5]]) {
+    while (Math.hypot(game.player.position.x - gx!, game.player.position.z - gz!) > 0.1) {
+      const { x, z } = game.player.position;
+      const distance = Math.hypot(x - gx!, z - gz!);
+      const gateDistance = Math.hypot(x - 1191.5, z + 1112.5);
+      const speed = gateDistance < 20 && gateDistance > 18 ? 5 : 3.2;
+      game.player.stats.speed = speed;
+      const fraction = Math.min(1, speed * 0.1 / distance);
+      game.player.teleport(x + (gx! - x) * fraction, z + (gz! - z) * fraction);
+      tick();
+    }
   }
   game.player.stats.speed = 0;
   game.holdListen(true);
   for (let i = 0; i < 250; i++) tick();
   expect(admitted, JSON.stringify({ lines, court: window.kq?.court?.state() })).toBeLessThan(time);
-  for (const id of ['laub.k1.gitterweg', 'laub.k1.musterung']) {
+  for (const id of ['laub.k1.brief', 'laub.k1.erlaubnis']) {
+    const line = lines.find((entry) => entry.id === id);
+    expect(line?.end, JSON.stringify(lines)).toBeLessThanOrEqual(departure);
+  }
+  expect(lines.map(({ id }) => id)).not.toContain('laub.k1.umgang');
+  for (const id of ['laub.k1.musterung']) {
     const line = lines.find((entry) => entry.id === id);
     expect(line?.start, JSON.stringify(lines)).toBeLessThan(admitted);
     expect(line!.start! - line!.emit, JSON.stringify(lines)).toBeLessThanOrEqual(6);
     expect(line?.showings.map(({ endedBy }) => endedBy)).not.toContain('wache.k1.rennen');
   }
-  const bark = lines.find((entry) => entry.id === 'wache.k1.rennen')!;
-  expect(bark.start === undefined || bark.start - bark.emit <= 0.4, JSON.stringify(lines)).toBe(true);
+  const bark = lines.find((entry) => entry.id === 'wache.k1.rennen');
+  expect(bark?.start === undefined || bark.start - bark.emit <= 0.4, JSON.stringify(lines)).toBe(true);
+  console.info('Walking gate', JSON.stringify({ lines, departure, admitted, toasts }));
   const receipt = toasts.find(({ text }) => text === 'Eingelassen.');
   expect(receipt && receipt.time - admitted, JSON.stringify({ lines, toasts, admitted })).toBeLessThanOrEqual(2);
 });
@@ -3532,6 +3565,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.player.teleport(1003.6, -875.7);
     game.tick();
     quests.frame(0.1);
+    for (let i = 0; i < 12 && dialogue.state().dialogue?.id !== 'liese.k1.sieht'; i++) game.tick(0.25);
     expect(dialogue.state().dialogue?.id).toBe('liese.k1.sieht');
     expect(game.questBannerDock.byTestId('quest-banner')).toBeUndefined();
     game.tick();
@@ -3691,7 +3725,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.events.emit('game:start', { resumed: true });
     game.events.emit('quest:command', { op: 'start', id: 'q.k1.ankunft' });
     game.tick(1);
-    const approach = expect.objectContaining({ text: expect.stringContaining('Wir gehen hinein.') });
+    const approach = expect.objectContaining({ id: 'laub.k1.musterung' });
     const knigge = expect.objectContaining({ id: 'laub.k1.wahrhaftig' });
     expect(heard).not.toHaveBeenCalledWith(approach);
     game.player.teleport(1170, -1113);
@@ -3930,9 +3964,20 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.player.teleport(COAT_REACH.x, COAT_REACH.z);
     game.tick(0.25);
     expect(game.prompt).toHaveBeenCalledWith('E', 'Rock nehmen', 'chronik');
+    const received = vi.fn();
+    const cards = new CardDirector({ inAction: false, showToast: received, holdToast: noop, closeToast: noop }, game.ctx.ui.modals);
+    cards.dialogueOpen = () => game.dialogue().state().dialogue !== null;
+    Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+    Object.assign(game.ctx.ui.hud, { noticeDock: new Element() });
+    game.initQuests();
+    game.events.emit('quest:command', { op: 'start', id: 'q.k1.kleider' });
     game.pressInteract();
-    game.tick();
+    for (let frame = 0; frame < 20; frame++) {
+      game.tick(0.1);
+      cards.tick(0.1);
+    }
     expect(game.state.state.flags['disguise.coat']).toBe(true);
+    expect(received).toHaveBeenCalledWith('Genommen.', 'receipt');
     // A notice on change only: into cover once, never once per evaluation.
     expect(covers[0]).toBe(true);
     expect(covers.length).toBeLessThanOrEqual(2);
@@ -4081,6 +4126,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
       game.player.teleport(...toWorld(0.3, 2.2));
       game.tick();
     }
+    for (let i = 0; i < 14 && current()?.id !== 'liese.k1.sieht'; i++) game.tick(0.25);
     expect(current()).toMatchObject({ id: 'liese.k1.sieht', text: expect.stringContaining('Finger von der Wäsche!') });
     for (let i = 0; i < 60 && current()?.id === 'liese.k1.sieht'; i++) game.tick(0.25);
     expect(current()).toBe(briefing);

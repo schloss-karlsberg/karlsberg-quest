@@ -853,7 +853,8 @@ it('uses the lesson and true wind-up captions for the real Küchenhof wave', () 
   expect(telegraphs).toContain('mahnbrief.siegelwurf');
   expect(telegraphs).toContain('foliant.rammen');
   expect(caption).toHaveBeenCalledWith(expect.stringContaining('er rammt'), '', expect.any(Number));
-  expect(spoken.mock.calls.map(([line]) => line.id)).toEqual(['laub.tut.foliant']);
+  expect(spoken.mock.calls.map(([line]) => line.id)).toEqual(['laub.tut.foliant', 'laub.tut.dodge']);
+  expect(spoken).toHaveBeenLastCalledWith(expect.objectContaining({ windup: true, interrupt: true }));
 });
 
 describe('a fight that opens during a story line (round 14, R14-5)', () => {

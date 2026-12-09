@@ -35,6 +35,14 @@ updated: 2026-12-09
   Check the finished clip against the protected reveal and both openings.
 
 
+## Musterung recording follow-up
+
+- Record the revised Laub lines `laub.k1.brief`, `laub.k1.erlaubnis` and
+  `laub.k1.musterung` from the generated chapter pack. Listen in sequence at the
+  writing table and on a walking approach to the guard.
+- Record the shortened Hofgärtner line `hofgaertner.k1.04`. The two old answers are
+  now one. „Genommen.“ is a pickup receipt and needs no clip.
+
 ## Description
 
 Owner (2026-11-25): "we need more voices for the tour and game in general."

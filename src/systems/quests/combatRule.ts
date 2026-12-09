@@ -11,12 +11,12 @@ import { enemyDef } from '../../rpg/enemies';
  * row may shorten to its target („Irrlichter bannen“); rows that differ only by place („Das
  * erste/zweite Licht am Hang …“) keep their words.
  */
-export function combatRow(text: string, enemy: string | undefined, control: string, alone = false, authored = true): { text: string; bannFirst?: string } {
+export function combatRow(text: string, enemy: string | undefined, control: string, alone = false, authored = true): { text: string; bannFirst?: string; bannCompact?: string } {
   const needsBann = !!enemy && !!enemyDef(enemy)?.needsBann;
   const namesBann = /Bannlicht/i.test(text);
   if (enemy === 'schuldbuch') {
     const goal = alone && authored ? t('quest.combat.schuldbuchGoal') : text;
-    return namesBann ? { text } : { text: goal, bannFirst: t('quest.combat.schuldbuch', { control }) };
+    return namesBann ? { text } : { text: goal, bannFirst: t('quest.combat.schuldbuch', { control }), bannCompact: t('quest.combat.schuldbuchCompact') };
   }
   if (needsBann) {
     if (namesBann) return { text };
