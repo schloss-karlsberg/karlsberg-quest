@@ -115,6 +115,11 @@ export class CardDirector {
   private askedAt = -1;
   /** When (clock) the level card last asked for the slot without having it (−1: never). */
   private levelAskedAt = -1;
+  private overdueLevelAt = -1;
+
+  private get overdueLevelWaiting(): boolean {
+    return this.overdueLevelAt >= 0 && this.clock - this.overdueLevelAt <= PRIORITY_ASK_S;
+  }
 
   /**
    * Nothing is on the slot and nothing waits for it: no card, no notice, no page, and no priority
@@ -286,6 +291,7 @@ export class CardDirector {
    */
   get held(): boolean {
     if (this.owner === 'reward') return this.rewardScreenHeld;
+    if (this.owner === 'level') return this.levelScreenHeld;
     if (this.owner !== null) return this.screenHeld || priorityToast(this.toast) ||
       (!this.toast && this.toasts[0]?.kind === 'pickup');
     return this.keptBack;
@@ -304,6 +310,13 @@ export class CardDirector {
   /** Payouts use the side dock during ordinary combat and patrol watch. */
   get rewardScreenHeld(): boolean {
     return this.screenCovered || this.holds.size > 0 || (this.hud.receiptBlocked ?? this.hud.inAction);
+  }
+
+  private get levelScreenHeld(): boolean {
+    // Passive echo playback is a caption, which leaves the level dock free on desktop.
+    // The active listen gesture and short-phone caption band still hold their own lanes.
+    const action = this.hud.receiptBlocked ?? this.hud.inAction;
+    return this.screenCovered || action || [...this.holds].some((hold) => hold !== 'echo');
   }
 
   private get screenCovered(): boolean {
@@ -340,11 +353,14 @@ export class CardDirector {
    * A card that already owns the slot keeps it while held (it steps aside itself).
    * Quest notices and unlock cards can take the slot from a routine toast.
    */
-  claim(token: string, dismiss?: () => void): boolean {
+  claim(token: string, dismiss?: () => void, levelOverdue = false): boolean {
     if (this.climax && this.owner !== token && (token === 'level' || token === 'reward' || token === 'skill')) return false;
     const priority = token === 'skill' || token === 'level' || token === 'reward' || token === 'quest-banner';
     if (priority) this.requestedCards.add(token);
-    if (token === 'level' && this.owner !== 'level') this.levelAskedAt = this.clock;
+    if (token === 'level' && this.owner !== 'level') {
+      this.levelAskedAt = this.clock;
+      if (levelOverdue) this.overdueLevelAt = this.clock;
+    }
     if (this.owner === token) {
       // The touch UI can switch on while the card shows (a touch laptop's first tap): follow it.
       this.dismissOwner = dismiss ?? null;
@@ -352,15 +368,18 @@ export class CardDirector {
     }
     // A waiting level card goes before a skill unlock and takes it along (one card, level first):
     // whichever asked first after a fight's hold used to win (round twenty, R20-3).
-    const levelFirst = token === 'skill' && this.levelAskedAt >= 0 && this.clock - this.levelAskedAt <= PRIORITY_ASK_S;
+    const levelFirst = (token === 'skill' && this.levelAskedAt >= 0 && this.clock - this.levelAskedAt <= PRIORITY_ASK_S) ||
+      ((token === 'reward' || token === 'quest-banner') && !this.climax && this.overdueLevelWaiting);
     const reward = token === 'reward';
     // Give a pickup or inspection its immediate receipt before starting a new payout.
     const acknowledgementFirst = reward && (this.toastVisible && acknowledgement(this.toast) ||
       !this.toast && acknowledgement(this.toasts[0]) && !this.rewardScreenHeld && !this.toastHold?.());
     // A queued page that cannot open during ordinary combat leaves the payout lane free.
     const pageFirst = (!reward || !this.busy) && this.nextModal();
-    const rewardFirst = token === 'level' && !!this.rewardWaiting?.();
-    if (this.gap > 0 || (reward ? this.rewardScreenHeld : this.keptBack) || pageFirst || levelFirst || rewardFirst || acknowledgementFirst) {
+    const levelFirstWindow = token === 'level' && levelOverdue;
+    const rewardFirst = token === 'level' && !levelFirstWindow && !!this.rewardWaiting?.();
+    const held = reward ? this.rewardScreenHeld : levelFirstWindow ? this.levelScreenHeld : this.keptBack;
+    if (this.gap > 0 || held || pageFirst || levelFirst || rewardFirst || acknowledgementFirst) {
       if (priority) this.askedAt = this.clock;
       return false;
     }
@@ -368,7 +387,9 @@ export class CardDirector {
     // payout and keep their remaining time. Skill and level cards only take a free slot.
     const receiptReading = this.toast?.kind === 'receipt' && this.toastVisible;
     if (reward && receiptReading) return false;
-    const replacesToast = this.owner === 'toast' && priority && (reward || !this.toastVisible);
+    if (levelFirstWindow && this.toastVisible && priorityToast(this.toast)) return false;
+    const replacesToast = this.owner === 'toast' && priority && (reward || !this.toastVisible ||
+      (levelFirstWindow && this.toast?.kind === 'routine'));
     if (this.owner !== null && !replacesToast) {
       if (priority) this.askedAt = this.clock;
       return false;
@@ -376,6 +397,7 @@ export class CardDirector {
     if (priority) this.askedAt = -1;
     if (replacesToast || (reward && this.toast)) this.holdToastView(true);
     this.owner = token;
+    if (token === 'level') this.overdueLevelAt = -1;
     this.dismissOwner = dismiss ?? null;
     return true;
   }
@@ -476,14 +498,14 @@ export class CardDirector {
     if (receipt(next) && subtitlesCover && !this.toast) {
       for (const toast of this.toasts) if (receipt(toast)) toast.queuedAt += dt;
     }
-    const priorityHeld = this.owner === 'reward' || (receipt(next)
+    const priorityHeld = this.owner === 'reward' || this.owner === 'level' || (receipt(next)
       ? this.screenCovered || this.holds.size > 0 || (this.hud.receiptBlocked ?? this.hud.inAction) || (subtitlesCover && !this.toast) ||
         (!this.toast && !acknowledgement(next) && this.dialogueHeld && this.clock - next!.queuedAt < RECEIPT_DIALOGUE_WAIT)
       : this.hardHeld);
     if (!this.toast) {
       if (suspended) return;
       // A pickup puts a slide-in card aside without taking away the card's ownership.
-      const mayShow = pickup ? !priorityHeld : !covered && !adviceWaits && this.toasts.length > 0 && !this.priorityWaiting && this.claim('toast', this.closeToast);
+      const mayShow = pickup ? !priorityHeld && (this.climax || !this.overdueLevelWaiting) : !covered && !adviceWaits && this.toasts.length > 0 && !this.priorityWaiting && this.claim('toast', this.closeToast);
       if (mayShow) {
         this.toast = this.toasts.shift()!;
         const text = this.toast.onShow ? this.toast.onShow() : this.toast.text;

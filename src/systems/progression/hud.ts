@@ -31,6 +31,7 @@ const FEED_MS = 4200;
 export class ProgressionHud {
   readonly xp: HTMLElement;
   readonly quick: HTMLElement;
+  private readonly talents: HTMLButtonElement;
   readonly feed: HTMLElement;
   private readonly lvl: HTMLElement;
   private readonly lvlNum: HTMLElement;
@@ -56,6 +57,7 @@ export class ProgressionHud {
   constructor(
     hud: Hud,
     private readonly layer: HTMLElement,
+    openTalents: () => void,
   ) {
     this.lvlNum = h('span.kqp-lvl-num', '1');
     this.lvl = h('div.kqp-lvl', { 'aria-hidden': 'true' }, [this.lvlNum]);
@@ -67,6 +69,10 @@ export class ProgressionHud {
     this.plus = h('span.kqp-xp-plus', { 'data-testid': 'hud-xp-plus' });
     this.xp = h('div.kqp-xp', { 'data-testid': 'hud-xp' }, [this.lvl, h('div.kqp-xp-main', [h('div.kqp-xp-top', [this.name, this.num]), this.bar]), this.plus]);
 
+    this.talents = h('button.kqp-talent-chip', {
+      type: 'button', 'data-testid': 'hud-talent-chip', 'aria-label': 'Talente öffnen', onclick: openTalents, hidden: true,
+    });
+
     this.qKey = h('kbd.kqp-q-key', 'H');
     this.qIcon = h('span.kqp-q-icon');
     this.qName = h('span.kqp-q-name');
@@ -75,6 +81,7 @@ export class ProgressionHud {
 
     this.feed = h('div.kqp-feed', { 'data-testid': 'hud-feed-lines', 'aria-live': 'polite' });
     hud.dock('vitals', this.xp, 30);
+    hud.dock('vitals', this.talents, 31);
     hud.dock('vitals', this.quick, 40);
     hud.dock('feed', this.feed, 10);
   }
@@ -146,6 +153,13 @@ export class ProgressionHud {
     void this.xp.offsetWidth;
     this.xp.classList.add(cls);
     setTimeout(() => this.xp.classList.remove(cls), ms);
+  }
+
+  setTalentPoints(points: number, key: string): void {
+    const label = points > 0 ? `${points} Talentpunkt${points === 1 ? '' : 'e'}${key ? ` · ${key}` : ''}` : '';
+    if (this.talents.textContent === label) return;
+    this.talents.textContent = label;
+    this.talents.hidden = points <= 0;
   }
 
   setQuick(key: string, item: string, name: string, count: number, icon: string): void {

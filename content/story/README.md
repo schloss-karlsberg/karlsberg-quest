@@ -35,7 +35,7 @@ A beat with `timerWhile` can set `resumeTimer: true` to keep its counted seconds
 Older saves without gated clock progress and checkpoint retries start that timer at zero.
 
 A beat can mark itself a climax with `"climax": true` (a reveal, a boss arrival, a chase, a timed
-choice, the finale, the endings). While it runs, the level card, the quest payout card and a
+choice, the finale, the endings). While it runs, the level receipts, the quest payout card and a
 standalone skill card wait and come up whole once the story is in a beat without the mark; a card
 already on screen stays. Pages the player opens, quest banners and toasts are not held. A quest
 that is ready when its turn-in person is addressed is handed over in that person's own lines, with

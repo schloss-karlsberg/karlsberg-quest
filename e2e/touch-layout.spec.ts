@@ -851,6 +851,22 @@ test.describe('production phone layout', () => {
     await expect(unlock).toHaveCount(1);
     await expect(unlock).toContainText('Wirbel');
     await fits('level card', [levelCard, unlock], [id('touch-throw')]);
+    await expect(levelCard).toContainText('1 Talentpunkt');
+    await stepToCard(page, '.kqp-card:not(.kqp-out)', 'absent');
+    const talentChip = id('hud-talent-chip');
+    await drawOnce(page);
+    await expect(talentChip).toBeVisible();
+    await expectHudLayout(page, 'talent shortcut beside the XP bar');
+    await info.attach('round25-talents-phone', { body: await page.screenshot(), contentType: 'image/png' });
+    await talentChip.tap();
+    await expect(page.getByRole('heading', { name: 'Talente', exact: true })).toBeFocused();
+    await close();
+    await page.evaluate(() => window.kq!.ctx.ui.hud.prompt('Aktion', 'Untersuchen', 'round25-review', { objective: true }));
+    await drawOnce(page);
+    await expect(talentChip).toBeHidden();
+    await expectHudLayout(page, 'objective prompt with unspent talent points');
+    await page.evaluate(() => window.kq!.ctx.ui.hud.prompt(null, undefined, 'round25-review'));
+
 
     await page.evaluate(() => {
       const k = window.kq!;

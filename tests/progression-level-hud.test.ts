@@ -9,11 +9,13 @@ import { explorationSession } from './exploration-fixture';
 const setXp = vi.fn();
 const feed = vi.fn();
 const prompt = vi.fn();
+const talentPoints = vi.fn();
 vi.mock('../src/systems/progression/hud', () => ({
   ProgressionHud: class {
     clearFloats() {}
     setXp(...args: unknown[]) { setXp(...args); }
     setQuick() {}
+    setTalentPoints(...args: unknown[]) { talentPoints(...args); }
     quickPulse() {}
     line(...args: unknown[]) { feed(...args); }
     gain() {}
@@ -140,4 +142,14 @@ it('leaves room for an interaction prompt when palace oil and smelling salts are
   }
   progression.update(1 / 60);
   expect(prompt).not.toHaveBeenCalled();
+});
+
+it('passes unspent points and the bound inventory key to the standing talent chip', () => {
+  const { hooks } = boot();
+  hooks.level(3);
+  progression.update(1 / 60);
+  expect(talentPoints).toHaveBeenLastCalledWith(2, 'I');
+  hooks.learn('feldbuch.atem');
+  progression.update(1 / 60);
+  expect(talentPoints).toHaveBeenLastCalledWith(1, 'I');
 });

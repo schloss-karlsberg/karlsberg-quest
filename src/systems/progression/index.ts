@@ -137,10 +137,9 @@ class Progression {
     layer.classList.remove('kq-hidden');
     layer.style.pointerEvents = 'none';
     layer.classList.add('kqp-layer');
-    this.hud = new ProgressionHud(ctx.ui.hud, layer);
+    this.hud = new ProgressionHud(ctx.ui.hud, layer, () => this.openGear(true));
     this.cards = new LevelCards(layer, () => this.core.slice().points);
     this.cards.onStamp = (req) => levelSound(ctx.audio, req.level);
-    this.cards.levelNow = () => this.core.slice().level;
     // skill unlocks waiting as the level card comes up ride along on it (src/systems/skills)
     this.cards.absorb = () => [...ctx.ui.cards.drain<MergedSkillRow>('skill'), ...ctx.ui.cards.drain<MergedSkillRow>('ability')];
     this.world = new PickupWorld(
@@ -449,12 +448,20 @@ class Progression {
 
   // ---- loop ---------------------------------------------------------------------------------------
 
+  private openGear(talents: boolean): void {
+    if (this.ctx.ui.modals.count > 0) return;
+    const page = openPausePage(this.ctx.ui.modals, 'gear');
+    const heading = talents ? page?.el.querySelector<HTMLElement>('#talents-heading') : null;
+    heading?.scrollIntoView({ block: 'start' });
+    heading?.focus({ preventScroll: true });
+  }
+
   update(dt: number): void {
     this.time += dt;
     if (this.ctx.input.wasPressed('quickUse')) this.quickUse();
-    if (this.ctx.input.wasPressed('inventory') && this.ctx.ui.modals.count === 0) {
-      openPausePage(this.ctx.ui.modals, 'gear');
-    }
+    const points = this.core.slice().points;
+    if (this.ctx.input.wasPressed('inventory')) this.openGear(points > 0);
+    this.hud.setTalentPoints(points, this.ctx.input.touchMode ? '' : this.key('inventory'));
     this.pickupTick();
     this.tickCard(this.ctx.pause.paused ? 0 : dt);
   }
@@ -486,7 +493,7 @@ class Progression {
     // on touch a tap on the play surface sends the card off (CardDirector.dismissNotice); on a
     // desktop Escape keeps opening the pause menu
     const dismiss = ctx.input.touchMode ? () => this.cards.dismiss() : undefined;
-    if (!hold && !ctx.ui.cards.claim('level', dismiss)) hold = true;
+    if (!hold && !ctx.ui.cards.claim('level', dismiss, this.cards.waitingSeconds >= 1)) hold = true;
     this.cards.frame(dt, ctx.settings.state.reducedMotion, hold || ctx.ui.cards.held);
     if (!this.cards.wants) ctx.ui.cards.release('level');
   }

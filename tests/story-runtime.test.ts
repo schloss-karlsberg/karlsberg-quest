@@ -26,6 +26,7 @@ import { COAT_REACH, LIESE, toWorld } from '../src/systems/bleiche/layout';
 import chronik from '../src/systems/chronik';
 import court from '../src/systems/court';
 import type { QuestProgress } from '../src/rpg/types';
+import progressionSystem from '../src/systems/progression';
 import { createProgressionSlice, ProgressionCore } from '../src/systems/progression/logic';
 import { SHIFT_DURATION, SHIFT_DURATION_REDUCED, SHIFT_MID, SHIFT_MID_REDUCED } from '../src/systems/fx/shift/timeline';
 import { arrivalSpot } from '../src/systems/quelle/layout';
@@ -143,7 +144,7 @@ function storyContent(campaign: boolean, withChronik: boolean, withK3: boolean):
   return content;
 }
 
-async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false, campaign = false, withK3 = false, storage = new MemoryStorage() } = {}) {
+async function boot(initial: GameState, { withFx = false, reducedMotion = false, withChronik = false, withCourt = false, campaign = false, measureLevels = false, withK3 = false, storage = new MemoryStorage() } = {}) {
   vi.stubGlobal('Node', Element);
   vi.stubGlobal('document', { createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { text }), querySelector: () => null, querySelectorAll: () => [], addEventListener: noop, removeEventListener: noop, body: new Element(), documentElement: { hasAttribute: () => true } });
   vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener: noop, removeEventListener: noop, setInterval: noop, setTimeout: noop, clearTimeout: noop, clearInterval: noop });
@@ -186,6 +187,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   const prompt = vi.fn();
   const confirm = vi.fn(async () => true);
   const pauseReasons = new Set<string>();
+  let gameClock = 0;
   const ctx = {
     events, state, save, era, player, scene: new Scene(), t,
     assets: { licences: async () => null },
@@ -229,10 +231,23 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       isDown: (key: string) => key === 'shift' ? shiftHeld : key === 'listen' && listenHeld,
     },
     settings: { state: { reducedMotion } },
-    loop: { manual: true, time: 0 },
+    loop: { manual: true, get time() { return gameClock; } },
     pause: { paused: false, reasons: pauseReasons },
     systems: { get: (id: string) => (id === 'fx' && withFx) || (id === 'chronik' && withChronik) },
   } as unknown as GameContext;
+  const progressionLayer = new Element();
+  const levels: { level: string; seconds: number; held: boolean }[] = [];
+  if (measureLevels) {
+    Object.assign(ctx.ui.hud, { noticeDock: new Element(), promptOwner: () => null, promptFree: () => true, inAction: false, showToast: noop, holdToast: noop, closeToast: noop });
+    const cards = new CardDirector(ctx.ui.hud, ctx.ui.modals);
+    cards.extraHold = () => !!storyLayer.byTestId('story-card');
+    const layer = ctx.ui.layer.bind(ctx.ui);
+    Object.assign(ctx.ui, {
+      cards, layer: (id: string) => id === 'progression' ? progressionLayer : layer(id),
+      toast: cards.enqueueToast.bind(cards),
+    });
+    progressionSystem.init(ctx);
+  }
   // Stand in for the NPC renderer while keeping the authored placement events and real quest offers.
   events.on('npc:spawn', (placement) => {
     const npc = state.slice('npc', () => ({ placed: {}, said: [] }));
@@ -242,7 +257,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
   await story.init(ctx);
   if (withCourt) court.init(ctx);
   return {
-    prompt, ctx, events, state, save, storage, era, player, confirm, storyLayer, questBannerDock, pauseReasons, modalLayer,
+    prompt, ctx, events, state, save, levels, measureLevels, storage, era, player, confirm, storyLayer, questBannerDock, pauseReasons, modalLayer,
     initQuests() {
       quests.init(ctx);
       if (window.kq) quests.attachDebug(window.kq);
@@ -251,6 +266,7 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       window.kq = {} as KqHooks;
       story.attachDebug(window.kq);
       quests.attachDebug(window.kq);
+      if (measureLevels) progressionSystem.attachDebug(window.kq);
       return window.kq.story!;
     },
     start: () => events.emit('game:start', { resumed: false }),
@@ -260,6 +276,16 @@ async function boot(initial: GameState, { withFx = false, reducedMotion = false,
       story.update(dt);
       quests.update(dt);
       if (withCourt) court.update(dt);
+      if (measureLevels) {
+        gameClock += dt;
+        progressionSystem.update(dt);
+        ctx.ui.cards.tick(dt);
+        const card = progressionLayer.byTestId('level-card');
+        const level = card?.attributes.get('aria-label');
+        if (card && level && levels.at(-1)?.level !== level) {
+          levels.push({ level, seconds: ctx.loop.time, held: card.classList.contains('kqp-held') });
+        }
+      }
       if (withChronik) chronik.frame(dt, ctx);
       interactPressed = shiftPressed = false;
     },
@@ -1377,6 +1403,37 @@ it.each((['keep', 'burn', 'museum'] as const).flatMap((ending) => [false, true].
     }
   },
 );
+
+it('announces every level earned along the uninterrupted marked campaign', { timeout: 90000 }, async () => {
+  const game = await boot(createInitialState(), { campaign: true, withChronik: true, reducedMotion: true, measureLevels: true });
+  const earned: { level: number; seconds: number; climax: boolean }[] = [];
+  const holds: { start: number; end: number }[] = [];
+  let activeHold: number | null = null;
+  game.events.on('level:up', ({ level }) => earned.push({ level, seconds: game.ctx.loop.time, climax: game.ctx.ui.cards.climax }));
+  await runMarkedCampaign(() => Promise.resolve(game), () => {
+    chronik.dispose();
+    quests.dispose();
+    walk.dispose();
+    story.dispose();
+    progressionSystem.dispose();
+  }, 'keep', false, () => {
+    const { loop, ui } = game.ctx;
+    if (ui.cards.climax || ui.cards.holdReasons().includes('westblick')) activeHold ??= loop.time;
+    else if (activeHold !== null) {
+      holds.push({ start: activeHold, end: loop.time });
+      activeHold = null;
+    }
+  });
+  const shown = game.levels.map(({ level, seconds, held }) => ({ level: Number(level.match(/\d+/)?.[0]), seconds, held }));
+  expect(earned.length).toBeGreaterThan(7);
+  expect(shown.map(({ level }) => level), JSON.stringify({ earned, shown })).toEqual(earned.map(({ level }) => level));
+  for (const [index, grant] of earned.entries()) {
+    const announcement = shown[index]!;
+    const afterHold = holds.find(({ start, end }) => grant.seconds >= start - 1 && grant.seconds < end)?.end ?? grant.seconds;
+    expect(announcement.held, String(grant.level)).toBe(false);
+    expect(announcement.seconds - afterHold, String(grant.level)).toBeLessThanOrEqual(10);
+  }
+});
 
 it('measures dialogue lag on an uninterrupted marker walk through the tour and Der Hof', { timeout: 90000 }, async () => {
   const { radioLines: lines } = await runMarkedCampaign(

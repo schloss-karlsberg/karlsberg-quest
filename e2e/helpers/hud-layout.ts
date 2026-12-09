@@ -17,7 +17,7 @@ const HUD = [
 
 /** Boxes whose text must stay inside their own border box (a pill, chip, card or caption line). */
 const CONTAINED = [
-  '.kq-t-btn.interact', '.kq-prompt.show', '.kq-toasts > .kq-notice', '.kq-action-notice', '.kq-court-meter',
+  '.kq-t-btn.interact', '.kqp-talent-chip', '.kq-prompt.show', '.kq-toasts > .kq-notice', '.kq-action-notice', '.kq-court-meter',
   '.kqs-wait', '.kqp-card', '.kqk-card', '.kqq-banner', '.kq-subtitles .line', '.kq-photo-card',
 ].join(', ');
 

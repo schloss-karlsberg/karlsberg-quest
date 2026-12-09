@@ -910,3 +910,24 @@ html[data-kq-reduced-motion] .kqp-xp-plus.show {
 .kqp-card-skill-desc kbd {
   margin-right: 5px;
 }
+
+/* The talent shortcut belongs to the XP dock. Yield its row to active guidance on short screens. */
+.kqp-talent-chip {
+  align-self: flex-start;
+  justify-self: start;
+  pointer-events: auto;
+  padding: 3px 8px;
+  border: 1px solid rgba(242, 199, 107, 0.4);
+  border-radius: 999px;
+  background: var(--hud-glass, #221b11);
+  color: #f1e6cc;
+  font: 600 12px/1.2 var(--ui);
+  white-space: nowrap;
+}
+.kqp-talent-chip[hidden] { display: none; }
+html[data-kq-touch] .kqp-talent-chip { min-height: 44px; }
+@media (max-height: 500px) {
+  .kq-root:has(:is(.kq-prompt.show, .kq-subtitles .line, .kqs-dlg.kqs-show, .kqc-boss:not([style*='display: none']), .kqp-card:not(.kqp-out, .kqp-held))) .kqp-talent-chip {
+    display: none;
+  }
+}

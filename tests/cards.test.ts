@@ -475,17 +475,17 @@ describe('HUD toast slot', () => {
     expect(toast()).toBeNull();
   });
 
-  it('puts a slide-in card aside for the pickup and gives it back the slot afterwards', () => {
+  it('puts a skill card aside for the pickup and gives it back the slot afterwards', () => {
     const { d, toast } = rig();
-    const dismiss = () => d.release('level');
-    expect(d.claim('level', dismiss)).toBe(true);
+    const dismiss = () => d.release('skill');
+    expect(d.claim('skill', dismiss)).toBe(true);
     d.enqueueToast('Eine Messing-Bussole', 4200, undefined, 'pickup');
     expect(d.held).toBe(true);
     d.tick(0.1);
     expect(d.showing).toBe('toast');
     expect(toast()).toBe('Eine Messing-Bussole');
     expect(d.dismissNotice()).toBe(true);
-    expect(d.showing).toBe('level');
+    expect(d.showing).toBe('skill');
     expect(d.held).toBe(false);
     expect(d.dismissNotice()).toBe(true);
   });

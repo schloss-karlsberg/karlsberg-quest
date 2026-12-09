@@ -80,7 +80,7 @@ it('preserves the level-card reading time and touch dismissal fade while stepped
   expect(cards.onStamp).not.toHaveBeenCalled();
   cards.frame(0.91, true, false);
   expect(cards.onStamp).toHaveBeenCalledTimes(1);
-  cards.frame(4.68, true, false);
+  cards.frame(LevelCards.DURATION - 0.92, true, false);
   expect(cards.showing?.level).toBe(2);
   cards.frame(0.02, true, false);
   expect(cards.showing).toBeNull();
