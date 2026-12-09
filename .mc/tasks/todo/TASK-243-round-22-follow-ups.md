@@ -105,3 +105,16 @@ recorded-audio timing remain in the checklist above.
   six seconds and the bot cleaned up the third. Finishing before the first stone
   is intended. The runtime tests separately prove a sustained fight can start the
   hazard and that damage requires a visible landing warning.
+
+## Train 34 follow-up
+
+- [x] Resume the beat after an answered growl. The 15-seed grid covers 10,425
+  visits without captures. Each hound that warned the visitor reaches its beat
+  more than six metres away within 12 seconds of the answer.
+- [x] Keep the unaccepted jaguar in its enclosure in July. The authored k3_7 spawn
+  test keeps the jaguar quiet until its errand is active and then hears its growl.
+- [ ] Trigger a fire catch while following the new escape route and read the wake text.
+- [ ] Walk the February Orangerie and the 1796 Taleingang–Kuppe route and listen for
+  repeated lines in both directions. The review reached only the February approach.
+- [ ] Fight the Steinbrecher with combat enabled and read the first Quaderwurf prompt
+  at the actual wind-up. The debug jump at the horn left combat disabled.

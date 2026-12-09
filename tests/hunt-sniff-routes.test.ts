@@ -13,6 +13,8 @@ import { createInitialState, GameStateStore } from '../src/core/state';
 import { MemoryStorage, SaveManager } from '../src/core/save';
 import { GROUND, GROUND_NAMES } from '../src/data/types';
 import { t } from '../src/i18n';
+import { segmentDistance } from '../src/systems/combat/rules';
+import { huntMeterView, MeterMemory } from '../src/systems/hunt/alertMeter';
 import { PATROL_SNIFF } from '../src/systems/hunt/sniff';
 import { Rng, hashSeed } from '../src/systems/hunt/rng';
 import { DEFAULT_BINDINGS } from '../src/player/input';
@@ -308,6 +310,8 @@ describe('sniff on the real campaign marker', () => {
       }
     }
     const failures: string[] = [];
+    const parked: string[] = [];
+    let answered = 0;
     let crosses = 0;
     for (const [spot, { x, z }] of grid) {
       for (let offset = 0; offset < (gridReport ? 15 : 1); offset++) {
@@ -321,16 +325,46 @@ describe('sniff on the real campaign marker', () => {
         const p = { x, z, y: ctx.world.heightAt(x, z), stance: 'crouch' as const, speed: 0, noise: 0, visibility, lanternLit: false, flying: false };
         crosses++;
         let sawSettle = false;
+        let houndIndex: number | undefined;
+        let settledAt = 0;
+        let resumed = false;
+        let sawClear = false;
+        let bestGap = 0;
+        let beatGap = Infinity;
+        const meter = new MeterMemory();
         const hz = gridReport ? 30 : 60;
-        for (let tick = 0; tick < 24 * hz && !patrol.caught; tick++) {
-          patrol.update(1 / hz, p);
-          sawSettle ||= patrol.settleLeft > 0;
+        for (let tick = 0; (tick < 24 * hz || (sawSettle && patrol.time < settledAt + 12)) && !patrol.caught; tick++) {
+          const events = patrol.update(1 / hz, p);
+          for (const event of events) if (event.type === 'bay' && event.kind === 'growl' && houndIndex === undefined) houndIndex = event.idx;
+          if (!sawSettle && patrol.settleLeft > 0) {
+            sawSettle = true;
+            settledAt = patrol.time;
+          }
+          if (houndIndex === undefined || !sawSettle || patrol.time > settledAt + 12) continue;
+          const hound = patrol.agents[houndIndex]!;
+          const beat = pack.beats![hound.idx % pack.beats!.length]!;
+          const noseBeat = hound.idx === patrol.opt.nose?.hound ? patrol.opt.nose.beat : undefined;
+          const lineDistance = Math.min(
+            segmentDistance(beat.a.x, beat.a.z, beat.b.x, beat.b.z, hound.x, hound.z).d,
+            noseBeat ? segmentDistance(noseBeat.a.x, noseBeat.a.z, noseBeat.b.x, noseBeat.b.z, hound.x, hound.z).d : Infinity,
+          );
+          const onBeat = lineDistance <= 1.5;
+          if (onBeat) bestGap = Math.max(bestGap, Math.hypot(x - hound.x, z - hound.z));
+          if (Math.hypot(x - hound.x, z - hound.z) > 6) beatGap = Math.min(beatGap, lineDistance);
+          resumed ||= onBeat && hound.speed > 0 && Math.hypot(x - hound.x, z - hound.z) > 6;
+          sawClear ||= huntMeterView(patrol, meter, { reducedMotion: true, reducedFlash: true }).cue === 'clear';
         }
         if (patrol.caught) failures.push(`${spot}/${offset}${sawSettle ? ' after settle' : ''}`);
+        if (sawSettle && houndIndex !== undefined) {
+          answered++;
+          if (!resumed || !sawClear) parked.push(`${spot}/${offset} (hound ${houndIndex}, resumed ${resumed}, clear ${sawClear}, gap ${bestGap.toFixed(1)}, line ${beatGap.toFixed(1)})`);
+        }
       }
     }
-    console.table([{ patrol: leg.id, stationary: crosses, caught: failures.length }]);
+    console.table([{ patrol: leg.id, stationary: crosses, caught: failures.length, answered, parked: parked.length }]);
     expect(failures.length, failures.slice(0, 5).join(', ')).toBe(0);
+    if (parked.length) console.log(parked.slice(0, 25));
+    expect(parked.length, parked.slice(0, 5).join(', ')).toBe(0);
   }, 300_000);
 
   it.each(patrols)('$id gives an attentive walker a safe crossing', (leg) => {

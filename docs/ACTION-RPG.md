@@ -1137,7 +1137,9 @@ screens (landscape up to 950×430): its right edge stays at least 8 px left of K
 whatever the text length. At widths up to 600 px the chip shows words alone. „Knurren ·
 ducken · 3“, „Schnüffelt · still“, „Warten“, „Weiter“ and „Hetzt!“ distinguish the states
 without colour or motion, including the countdown digit. Patrol, court and story timer
-chips have priority over projected giver glyphs and waypoint labels. On short keyboard views the Festsaal choice reserves space for the
+chips have priority over projected giver glyphs and waypoint labels. A hound that has warned a still, crouched visitor in the dark turns back onto its
+beat as the pack settles. A later pass keeps four metres clear of the same quiet spot,
+and movement, light or standing brings back ordinary sight and scent. On short keyboard views the Festsaal choice reserves space for the
 whole instruction above the full vitals dock. On short keyboard views the quick-use
 and chestnut slots share a row. A payout takes the right reading lane while the
 caption band keeps clear. When the smoke gauge is active, the receipt moves left of it. The touch Bussole sits right of the resting stick.
