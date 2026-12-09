@@ -1898,6 +1898,19 @@ only in era `today`: other eras hide the bodies and pause the behaviour.
   smoke creeping in slowly — the Festsaal already threatens on arrival. The player's room drives
   the post heat shimmer (`ctx.post.uniforms.uHeat`). Per-room uniforms `uRoomFire/Smoke/Heat/Floor`.
   `collapsed` → ceiling gone, debris, doors blocked once the player is out (caption for the sound).
+  In July's `k3_3` through `k3_5`, the marked climb and both escape routes
+  cap their scheduled room state at burning. The clock and other rooms still
+  follow the schedule. The cap comes from the active beat, so a saved clock
+  reconstructs the same protection. Once the escape beat advances, the overdue
+  route rooms come down one at a time, 1.2 s apart in schedule order, through the
+  normal fire events (a load past the escape applies them at once, silently). FX
+  checks for a lost route after side-room collapses and gives the normal fire catch
+  to a visitor stranded off the marked path. A minute spent still inside during the
+  escape also fills the smoke gauge, including while crouched: the idle time counts
+  only on fixed steps (so not while paused, in a modal card, document, conversation
+  or on a hidden tab), not while the player is frozen or an enemy is in smoke-fight
+  range, and any walking movement resets it. Its last eight seconds raise the gauge,
+  switch its label to the warning and caption it (`fx.smoke.warning`).
   A shared door reopens when both adjoining rooms are clear.
   A room near the player that catches fire or collapses drops charred beams out of its ceiling
   (`beams.ts`: they tip at one end, swing, fall and lie glowing; no collider; reduced motion: just

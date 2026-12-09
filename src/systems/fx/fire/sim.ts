@@ -50,6 +50,7 @@ export class FireSim {
   /** Story hold (bible W5: the timeline stands still while the Festsaal choice runs). */
   hold = false;
   readonly states: UnitState[];
+  protectedRooms?: ReadonlySet<string>;
 
   constructor(
     readonly units: FireUnit[],
@@ -78,7 +79,8 @@ export class FireSim {
     const out: FireChange[] = [];
     const order: UnitState[] = ['none', 'smoke', 'burning', 'collapsed'];
     this.units.forEach((u, i) => {
-      const s = unitStateAt(u, this.clock, this.seconds);
+      const scheduled = unitStateAt(u, this.clock, this.seconds);
+      const s = scheduled === 'collapsed' && this.protectedRooms?.has(u.id) ? 'burning' : scheduled;
       const prev = this.states[i]!;
       if (s === prev) return;
       // report every intermediate state once (a big dt may skip 'smoke')
@@ -91,7 +93,8 @@ export class FireSim {
   }
 
   intensity(i: number): number {
-    return burnIntensity(this.units[i]!, this.clock, this.seconds);
+    const unit = this.units[i]!;
+    return burnIntensity(unit, this.clock, this.seconds, this.protectedRooms?.has(unit.id) ? null : unit.collapse);
   }
 
   smokeOf(i: number): number {

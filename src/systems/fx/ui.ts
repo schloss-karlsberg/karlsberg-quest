@@ -75,13 +75,13 @@ export class FxUI {
     }
   }
 
-  /** Gauge value 0..1, or null to hide. */
-  setGauge(which: 'smoke' | 'oblivion', v: number | null): void {
+  /** Gauge value 0..1, or null to hide. `alarm` shows the warning before the value reaches it. */
+  setGauge(which: 'smoke' | 'oblivion', v: number | null, alarm = false): void {
     const g = which === 'smoke' ? this.smoke : this.obl;
     g.el.classList.toggle('off', v === null);
     if (v === null) return;
     g.fill.style.height = `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`;
-    const warn = v > (which === 'smoke' ? 2 / 3 : 0.7);
+    const warn = alarm || v > (which === 'smoke' ? 2 / 3 : 0.7);
     g.el.classList.toggle('warn', warn);
     if (which === 'smoke') {
       const label = this.ctx.t(warn ? 'fx.smoke.warning' : 'fx.gauge.smoke');

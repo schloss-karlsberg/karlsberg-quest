@@ -233,13 +233,13 @@ export function unitStateAt(u: FireUnit, t: number, seconds = FIRE_BASE_SECONDS)
 }
 
 /** 0..1 visual burn intensity (grows over ~20 s after ignition, sinks after collapse). */
-export function burnIntensity(u: FireUnit, t: number, seconds = FIRE_BASE_SECONDS): number {
+export function burnIntensity(u: FireUnit, t: number, seconds = FIRE_BASE_SECONDS, collapse = u.collapse): number {
   const k = seconds / FIRE_BASE_SECONDS;
   const since = t - u.ignite * k;
   if (since < 0) return 0;
   let v = Math.min(1, 0.25 + since / (20 * k));
-  if (u.collapse !== null) {
-    const after = t - u.collapse * k;
+  if (collapse !== null) {
+    const after = t - collapse * k;
     if (after > 0) v = 0.35 + 0.65 * Math.exp(-after / (25 * k));
   }
   return v;

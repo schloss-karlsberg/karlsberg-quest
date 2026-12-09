@@ -24,6 +24,7 @@ import {
   sootAt,
   unitStateAt,
 } from '../src/systems/fx/fire/schedule';
+import { PALACE_ROUTE_ROOMS } from '../src/systems/fx/fire/palace-route';
 import { FireSim, SMOKE_FIRST_EASE, SMOKE_RATES } from '../src/systems/fx/fire/sim';
 import { distToOutline } from '../src/systems/fx/geom';
 
@@ -123,6 +124,28 @@ describe('FireSim ("Rauch statt Öl")', () => {
     expect(sim.states.every((s) => s !== 'none')).toBe(true);
   });
 
+  it('holds only the marked collapses and delivers overdue ones when the escape ends', () => {
+    const sim = new FireSim(units, FIRE_BASE_SECONDS);
+    const stair = units.findIndex((unit) => unit.id.endsWith('/B01.1.eg-prunktreppe'));
+    const south = units.findIndex((unit) => unit.id.endsWith('/B01.1.eg-dienertreppe-sued'));
+    sim.protectedRooms = PALACE_ROUTE_ROOMS;
+    const changes = sim.setClock(600);
+    expect(sim.states[stair]).toBe('burning');
+    expect(sim.states[south]).toBe('burning');
+    expect(sim.intensity(stair)).toBe(1);
+    expect(sim.states).toEqual(units.map((unit) => {
+      const expected = unitStateAt(unit, 600);
+      return expected === 'collapsed' && PALACE_ROUTE_ROOMS.has(unit.id) ? 'burning' : expected;
+    }));
+    expect(changes.some(({ state }) => state === 'collapsed')).toBe(true);
+    sim.protectedRooms = undefined;
+    const overdue = sim.advance(0);
+    expect(overdue.map(({ index }) => index)).toContain(stair);
+    expect(overdue.map(({ index }) => index)).toContain(south);
+    expect(sim.states).toEqual(units.map((unit) => unitStateAt(unit, 600)));
+    expect(sim.advance(0)).toEqual([]);
+  });
+
   it('fills the smoke meter in a burning room in ~15 s on a first attempt; crouching halves, gentle slows', () => {
     const run = (low: boolean, gentle: boolean) => {
       const sim = new FireSim(units, FIRE_BASE_SECONDS);
@@ -163,6 +186,7 @@ describe('smoke teaching and retries', () => {
     const caught = vi.fn();
     const prompt = vi.fn();
     const gauge = vi.fn();
+    const caption = vi.fn();
     events.on('player:caught', caught);
     const ctx = {
       state, events, t, scene: new Scene(), systems: new Map([['story', {}]]),
@@ -171,11 +195,11 @@ describe('smoke teaching and retries', () => {
       player: { position: new Vector3(unit.cx, unit.floor + 0.1, unit.cz), stance: crouched ? 'crouch' : 'stand' },
       settings: { state: { gentleMode: false } },
     } as unknown as GameContext;
-    const fire = new FireController(ctx, { setSmokeHint: hint, setGauge: gauge } as unknown as FxUI, {} as Quality);
+    const fire = new FireController(ctx, { setSmokeHint: hint, setGauge: gauge, caption } as unknown as FxUI, {} as Quality);
     fire.units = [unit];
     fire.sim = new FireSim(fire.units, FIRE_BASE_SECONDS);
     fire.sim.setClock(5);
-    return { state, events, ctx, hint, caught, fire, prompt, gauge };
+    return { state, events, ctx, hint, caught, fire, prompt, gauge, caption };
   }
 
   it.each([false, true])('warns upright visitors at the Prunktreppe and grants at least eight seconds (touch %s)', (touch) => {
@@ -193,6 +217,75 @@ describe('smoke teaching and retries', () => {
     fire.update(1 / 60);
     expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'smoke-crouch');
     fire.update(1 / 60);
+    expect(caught).toHaveBeenCalledExactlyOnceWith({ by: 'fire' });
+  });
+
+  it('warns during the last eight seconds of a still crouched escape before a catch', () => {
+    const { fire, ctx, caught, state, caption } = attempt(createInitialState(), false, true, 'KB-B01', 'eg-dienertreppe-sued');
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
+    state.mutable.flags['interior.building'] = 'KB-B01';
+    fire.update(1 / 60);
+    for (let tick = 0; tick < 51.9 * 60; tick++) fire.update(1 / 60);
+    expect(caption).not.toHaveBeenCalledWith('fx.smoke.warning', expect.anything(), expect.anything());
+    for (let tick = 0; tick < 2.1 * 60; tick++) fire.update(1 / 60);
+    // The crouched visitor gets a truthful cue (no „Ducken“): the existing warning, once.
+    expect(caption).toHaveBeenCalledExactlyOnceWith('fx.smoke.warning', 0, 8000);
+    expect(caught).not.toHaveBeenCalled();
+    expect(fire.sim!.smoke).toBeCloseTo(0.25);
+    ctx.player.position.x += 0.1;
+    fire.update(1 / 60);
+    expect(fire.sim!.smoke).toBeLessThan(0.25);
+    // A frozen visitor (a story hold) and a fight do not count as standing about.
+    Object.assign(ctx.player, { frozen: true });
+    for (let tick = 0; tick < 90 * 60; tick++) fire.update(1 / 60);
+    Object.assign(ctx.player, { frozen: false });
+    Object.assign(ctx, { combatTargets: () => [{ x: ctx.player.position.x + 1, y: ctx.player.position.y, z: ctx.player.position.z }] });
+    for (let tick = 0; tick < 90 * 60; tick++) fire.update(1 / 60);
+    Object.assign(ctx, { combatTargets: () => [] });
+    for (let tick = 0; tick < 59 * 60; tick++) fire.update(1 / 60);
+    expect(caught).not.toHaveBeenCalled();
+    for (let tick = 0; tick < 61; tick++) fire.update(1 / 60);
+    expect(caught).toHaveBeenCalledExactlyOnceWith({ by: 'fire' });
+    expect(caption).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets the overdue route collapses follow one by one after the escape', () => {
+    const { fire, state } = attempt(createInitialState(), false, true, 'KB-B01', 'eg-dienertreppe-sued');
+    fire.units = units;
+    fire.sim = new FireSim(units, FIRE_BASE_SECONDS);
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
+    fire.setClock(600);
+    const held = units.filter((unit) => PALACE_ROUTE_ROOMS.has(unit.id) && unit.collapse !== null && unit.collapse <= 600);
+    expect(held.length).toBeGreaterThan(1);
+    expect(held.every((unit) => fire.sim!.states[units.indexOf(unit)] === 'burning')).toBe(true);
+    const fallen: string[] = [];
+    const events = (fire as unknown as { ctx: GameContext }).ctx.events;
+    events.on('fire:room', ({ roomId, state: room }) => {
+      if (room === 'collapsed') fallen.push(roomId);
+    });
+    state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_6' };
+    fire.update(1 / 60);
+    expect(fallen).toHaveLength(1);
+    for (let tick = 0; tick < 60; tick++) fire.update(1 / 60);
+    expect(fallen).toHaveLength(1);
+    for (let tick = 0; tick < 1.3 * 60 * held.length; tick++) fire.update(1 / 60);
+    expect(new Set(fallen)).toEqual(new Set(held.map((unit) => unit.id)));
+    expect(fire.sim!.protectedRooms).toBeUndefined();
+    expect(fire.sim!.states).toEqual(units.map((unit) => unitStateAt(unit, fire.sim!.clock)));
+  });
+
+  it('uses the fire catch promptly if a collapsed detour has no route out', () => {
+    const { fire, ctx, caught, state } = attempt(createInitialState(), false, true, 'KB-B01', 'og-gardesaal');
+    state.mutable.systems.story = {
+      ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5',
+      objective: { id: 'k3.hinaus', x: 1233, z: -1103, text: 'Südliche Dienertreppe, dann Durchfahrt' },
+    };
+    state.mutable.flags['interior.building'] = 'KB-B01';
+    state.mutable.flags['interior.room'] = 'B01.2.og-gardesaal';
+    Object.assign(ctx, { world: { spaceAt: () => 1, routeTo: () => null } });
+    fire.setClock(fire.units[0]!.collapse! + 1);
+    expect(fire.sim!.states[0]).toBe('collapsed');
+    for (let tick = 0; tick < 60 && caught.mock.calls.length === 0; tick++) fire.update(1 / 60);
     expect(caught).toHaveBeenCalledExactlyOnceWith({ by: 'fire' });
   });
 

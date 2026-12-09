@@ -278,10 +278,10 @@ export default defineSystem({
       scanPing(ctx.audio, ctx.audio.bus('sfx'));
     });
     ctx.events.on('threat:configure', (c) => configureThreat(ctx, c));
-    ctx.events.on('era:change', ({ to }) => {
+    ctx.events.on('era:change', ({ to, restoring }) => {
       if (to !== '1793-07') fire.stop();
       // The July arrival is still daylight. Later visits show the fire as scenery.
-      else {
+      else if (!restoring) {
         const threat = ctx.state.state.systems.story?.threats.fire;
         if (threat?.active) configureThreat(ctx, threat);
         else if (!fire.active && !julyAfternoon(ctx)) startAmbientFire();
@@ -297,7 +297,12 @@ export default defineSystem({
     ctx.events.on('shift:settle', () => {
       if (shift.active) shift.finish();
     });
-    ctx.events.on('save:loaded', () => resume(ctx));
+    ctx.events.on('save:loaded', () => {
+      fire.restore(julyAfternoon(ctx) ? null : slice(ctx).fire);
+      if (ctx.era.current === '1793-07' && !fire.active && !julyAfternoon(ctx) &&
+          !ctx.state.state.systems.story?.threats.fire?.active) startAmbientFire();
+      resumeOblivion(ctx);
+    });
     // a fire resumed during init ran before later systems (interiors) listened: tell them again
     ctx.events.on('game:start', () => fire.replay());
     resume(ctx);
@@ -392,5 +397,10 @@ function resume(ctx: GameContext): void {
   else if (s.fire?.active && ctx.era.current === '1793-07') {
     fire.start({ seconds: s.fire.seconds, center: { x: s.fire.cx, z: s.fire.cz }, radius: s.fire.radius }, s.fire.clock);
   }
-  if (s.oblivion?.active && ctx.era.current === '1796') obl.start(s.oblivion.seconds, s.oblivion.t);
+  resumeOblivion(ctx);
+}
+
+function resumeOblivion(ctx: GameContext): void {
+  const saved = slice(ctx).oblivion;
+  if (saved?.active && ctx.era.current === '1796') obl.start(saved.seconds, saved.t);
 }

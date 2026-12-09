@@ -63,7 +63,7 @@ export function interiorGame(initial: GameState = createInitialState(), shellRea
   const ui = { modals: { count: 0 }, cards: { hold: vi.fn() }, hud: { prompt: vi.fn(), subtitle: vi.fn() }, toast: vi.fn() };
   const ctx = {
     world, data: { rooms, footprints: { buildings: footprints } }, scene: new Scene(), era, player,
-    state, events, input, ui, params: new URLSearchParams(), quality: { level: 'low' },
+    state, events, input, ui, save, params: new URLSearchParams(), quality: { level: 'low' },
     content: { clues: new Map() }, settings: { state: { reducedMotion: true } },
     camera: { position: new Vector3() }, post: { uniforms: {} },
   } as unknown as GameContext;

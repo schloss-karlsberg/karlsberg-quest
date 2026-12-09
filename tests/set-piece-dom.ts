@@ -4,6 +4,8 @@ import { vi } from 'vitest';
 export function stubSetPieceDom() {
   class ElementStub extends EventTarget {
     hidden = false;
+    textContent = '';
+    getContext() { return null; }
     readonly dataset: Record<string, string> = {};
     readonly style: Record<string, string> = {};
     readonly attributes = new Map<string, string>();
@@ -49,6 +51,13 @@ export function stubSetPieceDom() {
 
     append(child: ElementStub) {
       this.appendChild(child);
+    }
+
+    prepend(child: ElementStub) { this.appendChild(child); }
+
+    replaceChildren(...children: (ElementStub | string)[]) {
+      for (const child of this.children) child.remove();
+      for (const child of children) if (typeof child !== 'string') this.appendChild(child);
     }
 
     querySelector() {
