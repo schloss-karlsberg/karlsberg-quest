@@ -58,9 +58,10 @@ addStrings('de', {
   // Laub (FIKTION) – one line per new tier; silent before he has spoken in the story
   'skills.laub.relief.1': 'Schummerung. Licht von Nordwesten, wie es sich gehört. Ich habe dafür 1840 noch Kerzen gebraucht.',
   'skills.laub.relief.2': 'Lokales Relief. Rot ist höher, Blau ist tiefer. Politisch ist das nicht gemeint.',
-  // „VAT“ is the only name the player cannot look up, so Laub spells it out once (TASK-093). Fact:
-  // Visualization for Archaeological Topography, four relief views blended (hillshade, slope, positive
-  // openness, sky-view factor): Kokalj & Somrak 2019, Remote Sensing 11(7) 747, doi:10.3390/rs11070747.
+  // Round 25: Laub says what the player sees instead of expanding „VAT“ (the unlock card names the
+  // tier and says „Kanten, Gruben und Rinnen auf einmal“; Codex cx.34 explains the DGM1 views). Fact:
+  // VAT blends hillshade, slope, positive openness and sky-view factor, so relief reads without
+  // depending on one light direction: Kokalj & Somrak 2019, Remote Sensing 11(7) 747, doi:10.3390/rs11070747.
   'skills.laub.relief.3': 'So sehen Sie die Hänge und die alten Linien im Boden, auch wo kein Schatten fällt.',
   'skills.laub.kartograf.1': 'Meine Karte. Fünfzig Meter Versatz am Schloss. Ich bestehe darauf, dass sich der Berg bewegt hat.',
   'skills.laub.kartograf.2': 'Das Messtischblatt. Zehn bis fünfzehn Meter daneben. Mit hundert Jahren Vorsprung ist das keine Kunst.',
