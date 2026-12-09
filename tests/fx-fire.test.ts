@@ -6,7 +6,7 @@ import type { GameContext } from '../src/core/context';
 import { EventBus } from '../src/core/events';
 import { createInitialState, deserializeState, GameStateStore, serializeState } from '../src/core/state';
 import { t } from '../src/i18n';
-import { FireController } from '../src/systems/fx/fire/fire';
+import { FireController, fireConfig } from '../src/systems/fx/fire/fire';
 import type { Quality } from '../src/systems/fx/quality';
 import { FxUI } from '../src/systems/fx/ui';
 import { stubSetPieceDom } from './set-piece-dom';
@@ -194,6 +194,17 @@ describe('smoke teaching and retries', () => {
     expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'smoke-crouch');
     fire.update(1 / 60);
     expect(caught).toHaveBeenCalledExactlyOnceWith({ by: 'fire' });
+  });
+
+  it('keeps the restored fire clock when a July beat re-arms the smoke on Continue', () => {
+    // fx loads before story: Continue first restores the saved fire (resume), then k3_3–k3_5 re-run
+    // their smoke meter with onResume. That second start must not light a fresh fire.
+    const { fire } = attempt();
+    const saved = fireConfig({ seconds: 300 }, false);
+    (fire as unknown as { cfg: unknown }).cfg = { seconds: saved.seconds, center: { ...saved.center }, radius: saved.radius };
+    fire.setClock(137);
+    fire.start(fireConfig({ seconds: 300 }, false));
+    expect(fire.sim!.clock).toBe(137);
   });
 
   it('shelters the choice in the Festsaal but exposes a player who steps back onto the stair', () => {
