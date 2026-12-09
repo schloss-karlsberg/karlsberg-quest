@@ -156,7 +156,7 @@ test('compact keyboard HUD boxes fit at 640×360 and 800×450', async ({ page },
     const k = window.kq!;
     k.ctx.ui.hud.subtitle(null, '[Ein hoher, reiner Ton aus der Bussole.]', 600_000);
     k.ctx.events.emit('dialogue:say', {
-      speaker: 'laub', ms: 600_000,
+      speaker: 'laub', priority: 'now', ms: 600_000,
       text: 'Angeblich heißt dort heute sogar eine Straße nach ihm. Nachgeguckt habe ich es nicht, aber das wird schon stimmen.',
     });
     k.step(1);

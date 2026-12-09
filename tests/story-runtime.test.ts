@@ -3764,7 +3764,7 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     expect(heard).toHaveBeenCalledWith(knigge);
   });
 
-  it('shows the gate payout promptly after the first echo page closes with the permission line still pending', async () => {
+  it('shows the gate payout promptly after the first echo page closes', async () => {
     const initial = createInitialState();
     initial.era = '1789';
     initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0c' };
@@ -3781,8 +3781,9 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     game.era.set('1789');
     game.player.teleport(1191.5, -1112.5);
     const tick = () => { game.tick(0.1); cards.tick(0.1); };
-    for (let i = 0; i < 250 && dialogue.state().dialogue?.id !== 'laub.k1.erlaubnis'; i++) tick();
-    expect(dialogue.state().dialogue?.id).toBe('laub.k1.erlaubnis');
+    for (let i = 0; i < 250 && dialogue.state().objective?.id !== 'k1.musterung'; i++) tick();
+    expect(dialogue.state().objective?.id).toBe('k1.musterung');
+    expect(dialogue.state().dialogue?.id).not.toBe('laub.k1.erlaubnis');
     const id = 'q.k1.ankunft';
     game.events.emit('quest:command', { op: 'start', id });
     game.state.mutable.flags['court.admitted'] = true;
@@ -3797,7 +3798,8 @@ describe('the first time travel in the story runtime (TASK-089)', () => {
     let seconds = 0;
     while (seconds < 3 && cards.showing !== 'reward') { tick(); seconds += 0.1; }
     expect(cards.showing).toBe('reward');
-    expect(seconds).toBeLessThan(1.5);
+    // The first phrase after the page may finish its 1.5 s reading window.
+    expect(seconds).toBeLessThan(2);
     if (process.env.KQ_R22_REPORT) console.log({ gateAfterPage: seconds });
   });
 

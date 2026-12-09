@@ -566,6 +566,16 @@ it('drops ordinary chapter dialogue on handoff while retaining the completing gr
   expect(shown).toEqual(['marlene.k1.abend', 'completing']);
 });
 
+it('releases the payout only after putting the letter briefing aside', () => {
+  const { presenter } = setup();
+  presenter.enqueue(authored('laub.k1.brief'));
+  presenter.update(3);
+  expect(presenter.payoutReady).toBe(false);
+  presenter.deferForPayout();
+  expect(presenter.current).toBeNull();
+  expect(presenter.payoutReady).toBe(true);
+});
+
 it('restarts a line put aside for a payout from its beginning, text and recording (train 30)', () => {
   const clip = { playing: true, done: false, progress: 1 / 3, pause: vi.fn(), start: vi.fn(), stop: vi.fn() };
   const clips = {

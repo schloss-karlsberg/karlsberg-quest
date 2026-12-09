@@ -246,9 +246,9 @@ export class DialoguePresenter {
     return this.cur?.item.turninQuest === id || this.queue.some((item) => item.turninQuest === id);
   }
 
-  /** A notice waits until the current speech has had an initial reading window. */
+  /** Claim only after ordinary speech has stepped aside, even on its last reading tick. */
   get payoutReady(): boolean {
-    return !this.cur || this.cur.item.priority === 'now' || this.hasReadingWindow;
+    return !this.cur || this.cur.item.priority === 'now';
   }
 
   private get hasReadingWindow(): boolean {
@@ -258,7 +258,7 @@ export class DialoguePresenter {
   deferForPayout(): void {
     this.queue.keepForPayout();
     // A quest's own hand-in line and an urgent call keep the screen beside the payout.
-    if (this.cur && this.payoutReady && !this.cur.item.turninQuest && this.cur.item.priority !== 'now') {
+    if (this.cur && this.hasReadingWindow && !this.cur.item.turninQuest && this.cur.item.priority !== 'now') {
       this.cur.item.payoutDeferred = true;
       const line = this.cur;
       this.cur = null;

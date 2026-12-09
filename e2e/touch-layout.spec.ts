@@ -1140,7 +1140,7 @@ test.describe('production phone layout', () => {
     await dismissRadio(page);
     await page.evaluate((text) => {
       const k = window.kq!;
-      k.ctx.events.emit('dialogue:say', { speaker: 'laub', text, ms: 600_000 });
+      k.ctx.events.emit('dialogue:say', { speaker: 'laub', text, priority: 'now', ms: 600_000 });
       k.story!.finishTyping();
       k.step(1, { draw: true });
     }, bossOpeningLesson('pikeur', false));
