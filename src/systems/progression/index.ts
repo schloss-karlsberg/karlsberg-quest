@@ -110,7 +110,9 @@ class Progression {
   private atHome = false;
   private promptFor: string | null = null;
   private promptText = '';
-  private lastRefuse = 0;
+  private lastRefuse = -Infinity;
+  /** Items whose full stack was explained at a pickup this session (no prompt shows for them). */
+  private readonly fullNoted = new Set<string>();
   private time = 0;
   private started = false;
   private xpDirty = false;
@@ -426,8 +428,17 @@ class Progression {
     let near: { p: PlacedPickup; d: number } | null = null;
     if (!ctx.player.flying) {
       for (const p of this.core.pickups()) {
-        if (!this.shown(p) || this.core.room(p.item) <= 0) continue;
+        if (!this.shown(p)) continue;
         const d = Math.hypot(pl.x - p.x, pl.z - p.z);
+        if (this.core.room(p.item) <= 0) {
+          // A full stack offers no prompt (two of them flickered in the palace, round 25); the
+          // first time the player stands at one, a feed line says why, once per item and session.
+          if (d < PICKUP_REACH && !this.fullNoted.has(p.item) && this.time - this.lastRefuse >= 1.5) {
+            this.fullNoted.add(p.item);
+            this.refuse(`${this.name(p.item)}: Beutel voll (${this.core.count(p.item)})`);
+          }
+          continue;
+        }
         if (d < (p.drop ? WALK_R_DROP : WALK_R)) {
           this.take(p.id);
           continue;
