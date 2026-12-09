@@ -1,13 +1,13 @@
 import { type Page, expect } from '@playwright/test';
-import { logicTest as test } from './helpers/logic-page';
+import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { ciScale } from './helpers/ci';
 import { trackErrors } from './helpers/common';
 import { waitForHooks } from './helpers/pause';
 
 /**
  * The tour's chestnuts (TASK-002, content/story/00-tour.story.json): t3 places the first three by
- * the path from the car park. One is picked with E, one by walking over it, one with the touch
- * interact button; the feed counts them, Gerold remarks on the first; the count and the taken ones
+ * the path from the car park. Walking over them collects them on keyboard and touch.
+ * The feed counts them, Gerold remarks on the first, and the count and the taken ones
  * survive a reload and the saved count is shown in the journal. The tour's end clears the
  * chestnuts left lying.
  */
@@ -24,13 +24,13 @@ const step = (page: Page, n: number) => page.evaluate((k) => window.kq!.step(k),
 const count = (page: Page) => page.evaluate((item) => window.kq!.progression!.state().inventory[item] ?? 0, NUT);
 const lying = (page: Page) =>
   page.evaluate(() => window.kq!.progression!.pickups().filter((p) => p.id.startsWith('tour.kastanie.')).map((p) => p.id).sort());
-/** Stand at an offset from a chestnut (inside E's 2.7 m, outside the 1.3 m walk-over) and let the prompt settle. */
+/** Stand at an offset from a chestnut (within prompt reach, outside the 1.3 m walk-over) and let the prompt settle. */
 const standBy = async (page: Page, k: { x: number; z: number }, dx: number, dz: number) => {
   await page.evaluate(({ x, z }) => window.kq!.teleport(x, z, 0, -25), { x: k.x + dx, z: k.z + dz });
   await step(page, 10);
 };
 
-test('kastanien: E, walking over and the touch button pick them up; the count is saved; the tour end clears the rest (TASK-002)', async ({ page }) => {
+test('kastanien: walking collects them on keyboard and touch, preserves the count, and clears the rest at the tour end (TASK-002)', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto(`./?notitle&fresh&manual&x=${K1.x}&z=${K1.z + 6}`);
   await waitForHooks(page, ['story', 'progression']);
@@ -42,11 +42,15 @@ test('kastanien: E, walking over and the touch button pick them up; the count is
   for (let i = 0; i < 40 && (await lying(page)).length < 3; i++) await step(page, 60);
   expect(await lying(page)).toEqual([K1.id, K2.id, K3.id]);
 
-  // E: the prompt names the action, E takes the nearest one (here K1, 2 m off; K2 is 4.3 m away)
   await standBy(page, K1, -1.4, -1.4);
-  await expect(page.locator('.kq-prompt')).toContainText('Kastanie aufheben');
-  await page.keyboard.press('KeyE');
-  await step(page, 5);
+  await drawOnce(page);
+  await expect(page.locator('.kq-prompt')).toContainText('Kastanie: Lauf einfach drüber.');
+  expect(await count(page)).toBe(0);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.player.yaw = -3 * Math.PI / 4;
+    k.press('KeyW', 30);
+  });
   expect(await count(page)).toBe(1);
   expect(await lying(page)).toEqual([K2.id, K3.id]);
   // Gerold says his line on the first one
@@ -67,11 +71,16 @@ test('kastanien: E, walking over and the touch button pick them up; the count is
     settings.update((d) => (d.touchControls = 'on'), 'touchControls');
   });
   await standBy(page, K3, 0, 2);
-  const interact = page.getByTestId('touch-interact');
-  await expect(interact).toBeVisible();
-  await expect(interact).toContainText('Kastanie aufheben');
-  await interact.tap();
-  await step(page, 5);
+  const viewport = page.viewportSize()!;
+  const point = { id: 1, x: viewport.width * 0.18, y: viewport.height * 0.7 };
+  const cdp = await page.context().newCDPSession(page);
+  await drawOnce(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...point, y: point.y - 45 }] });
+  expect(await page.evaluate(() => window.kq!.ctx.input.isDown('forward'))).toBe(true);
+  await step(page, 60);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
   expect(await count(page)).toBe(3);
   expect(await lying(page)).toEqual([]);
   await page.evaluate(() => window.kq!.ctx.settings.update((d) => (d.touchControls = 'off'), 'touchControls'));
