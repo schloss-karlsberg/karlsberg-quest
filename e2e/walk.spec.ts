@@ -167,6 +167,71 @@ test('a tour body at the lens dithers without extra draws', async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
+test('the group photo (t2b): through the viewfinder the group looks into the lens and waves now and then (TASK-243)', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, '&manual');
+  await waitForHooks(page, ['story', 'photo', 'people']);
+  // t1 builds the group, t2b gathers it facing the visitor at the car park
+  const gathered = await page.evaluate(() => {
+    const k = window.kq!;
+    k.story!.goto('tour', 't1');
+    for (let i = 0; i < 30 && !k.walk!.groups().length; i++) k.step(30);
+    for (let i = 0; i < 10; i++) k.step(60);
+    k.story!.goto('tour', 't2b');
+    for (let i = 0; i < 20; i++) k.step(60);
+    // in front of the group, looking at it
+    k.teleport(524, -761, 0, -3);
+    k.step(30);
+    const list = k.walk!.list();
+    return { beat: k.state().systems.story?.beat, figures: list.length, moving: list.filter((n) => n.speed > 0.05).length, posing: list.filter((n) => n.posing).length };
+  });
+  expect(gathered).toEqual({ beat: 't2b', figures: 15, moving: 0, posing: 0 });
+  // the head turn of each visible figure (rad); the bodies already face the visitor, so looking
+  // into the lens is a small turn, mostly pitch (up for the child, down for Gerold)
+  const heads = () => page.evaluate(() => window.kq!.people!.list().filter((p) => p.visible).map((p) => Math.round((Math.abs(p.head.yaw) + Math.abs(p.head.pitch)) * 1000) / 1000));
+  expect((await heads()).every((turn) => turn < 0.002)).toBe(true);
+  // the phone up: one fixed update and one animation frame per step, so the waves play out in
+  // game time; sampled every quarter second for eight seconds
+  const pose = await page.evaluate(() => {
+    const k = window.kq!;
+    if (!k.photo!.open()) throw new Error('The viewfinder did not open');
+    const waving: number[] = [];
+    for (let i = 0; i < 32; i++) {
+      for (let j = 0; j < 15; j++) k.step(1);
+      waving.push(k.people!.list().filter((p) => p.visible && p.shot === 'wave').length);
+    }
+    const list = k.walk!.list();
+    return { waving, posing: list.filter((n) => n.posing).length, waved: list.filter((n) => n.waves > 0).length };
+  });
+  console.log(`[walk photo] waving per quarter second: ${pose.waving.join(' ')}`);
+  expect(pose.posing).toBe(15);
+  expect(pose.waved).toBe(15);
+  expect(Math.max(...pose.waving)).toBeGreaterThanOrEqual(3);
+  expect(Math.max(...pose.waving)).toBeLessThan(15);
+  const turned = await heads();
+  console.log(`[walk photo] head turns: ${turned.join(' ')}`);
+  expect(turned.filter((turn) => turn > 0.005).length).toBeGreaterThanOrEqual(8);
+  // what the lens sees, at 2×; the picture still scores the group
+  await page.evaluate(async () => {
+    const k = window.kq!;
+    k.photo!.zoom(2);
+    k.step(1);
+    await k.screenshotReady();
+  });
+  await page.screenshot({ path: `${OUT}/group-photo-pose.png` });
+  const shot = await page.evaluate(() => window.kq!.photo!.shoot(true));
+  expect(shot?.good).toContain('tour.gruppe');
+  // the phone down: the pose ends
+  const after = await page.evaluate(() => {
+    const k = window.kq!;
+    k.photo!.close();
+    for (let i = 0; i < 30; i++) k.step(1);
+    return k.walk!.list().filter((n) => n.posing).length;
+  });
+  expect(after).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test('walk (c): a teleport > 60 m ahead snaps the guide to the stop ahead (skipped); warp goes on', async ({ page }) => {
   const errors = trackErrors(page);
   await bootLogic(page);

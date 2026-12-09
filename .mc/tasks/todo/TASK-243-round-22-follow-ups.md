@@ -131,7 +131,7 @@ the walk system's bodies pass on nothing except locomotion (R21-5: "the walk bod
 for it yet"). The walk runtime makes a gather that faces the player (`gather … face: player`,
 today only `t2b`) pose while the phone is up (`photo:open` until `photo:close`). Every still figure
 of that group within 40 m looks into the lens and waves now and then: first after a staggered
-0.3–1.5 s, then every 3.5–6 s, seeded per figure. They never wave in unison, and about a third
+0.2–4.7 s, then every 4–7 s, seeded per figure (changed after the live check, see Progress). They never wave in unison, and about a third
 wave at any moment. The pose ends when the phone goes down, the group moves off or a conversation
 takes the body. Reduced motion keeps the look and drops the waves, like the warm NPC greeting.
 
@@ -147,8 +147,8 @@ takes the body. Reduced motion keeps the look and drops the waves, like the warm
 - [x] 1. Runtime: the `wave` clip, the optional look, the lens state, the seeded pose schedule, the end rules, reduced motion.
 - [x] 2. Wiring: `personBody` (wave, look) and the lens position in `index.ts`.
 - [x] 3. Unit tests (`tests/walk-system.test.ts`): a pose only with the phone up and only for a gather facing the player; staggered first waves; repeats; the pose ends on close, release and a conversation; reduced motion looks without waving; no pose beyond 40 m.
-- [ ] 4. E2E (`e2e/walk.spec.ts`): `story.goto('tour', 't2b')`, stand in front of the group, open the viewfinder; visitors wave (`kq.people` shot `wave`) and turn their heads; a screenshot through the viewfinder; the shot still scores `tour.gruppe`; phone down, heads forward.
-- [ ] 5. Docs: tour README (R21-5 note), `docs/ACTION-RPG.md` §14 row, `docs/PRD.md` changelog row.
+- [x] 4. E2E (`e2e/walk.spec.ts`): `story.goto('tour', 't2b')`, stand in front of the group, open the viewfinder; visitors wave (`kq.people` shot `wave`) and turn their heads; a screenshot through the viewfinder; the shot still scores `tour.gruppe`; phone down, heads forward.
+- [x] 5. Docs: tour README (R21-5 note), `docs/ACTION-RPG.md` §14 row, `docs/PRD.md` changelog row.
 - [ ] 6. Four gates, the e2e specs below, after screenshots.
 
 **Test plan:** `pnpm exec vitest run tests/walk-system.test.ts`; `pnpm typecheck`, `pnpm test`,
@@ -166,7 +166,7 @@ already keeps its hands off a talking body). People animation freezes beyond 40 
 matches). The photo judge scores positions, not clips, so the stars do not change.
 
 **Open questions:** Gerold waves too (he asked for the photo), or only the visitors? Default: he
-waves too. Is a wave every 3.5–6 s per figure the right rhythm?
+waves too. Is a wave every 3.5–6 s per figure the right rhythm? Decided: Gerold waves too (approval); the rhythm became 4–7 s (Progress).
 
 ## Progress
 - Branch: `fix/task-243-round-22`
@@ -182,3 +182,10 @@ waves too. Is a wave every 3.5–6 s per figure the right rhythm?
   the lens is `ctx.camera.position`; `kq.walk.list()` reports `posing` and `waves`.
 - 2026-12-09: step 3 done - five cases in `tests/walk-system.test.ts` (41 pass); breaking the
   reduced-motion or the 40 m rule fails two of them.
+- 2026-12-09: step 4 done - `e2e/walk.spec.ts` „the group photo (t2b)“: with the phone up all 15
+  figures pose and wave; waving per quarter second peaks at 11 of 15 (never all); every head turns
+  by 0.013–0.072 rad against 0 before; the 2× shot still scores `tour.gruppe`; phone down, no pose.
+  The planned yaw-only head check failed (the bodies already face the visitor, so the look is
+  mostly pitch): it now measures yaw plus pitch. Screenshot `test-results/walk/group-photo-pose.png`.
+- 2026-12-09: step 5 done - tour README (the R21-5 note), a `docs/ACTION-RPG.md` §14 row and a
+  `docs/PRD.md` changelog row.
