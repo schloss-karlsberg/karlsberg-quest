@@ -296,3 +296,9 @@ and the next key press.
   (holding Enter skips). The pull request lists the moments to look at.
 - [ ] The party has no group photo of its own to take; the tour's group pose
   (TASK-243) is still open.
+
+## Real-screen render follow-up
+
+- [ ] At Hoch on a real GPU, watch the running pack in the February 1793 par force chase
+  with and without the Pikeur. Check for black discs or bloom halos. The fixed-step unit
+  test verifies finite breath-puff alpha at expiry, including two ticks between frames.

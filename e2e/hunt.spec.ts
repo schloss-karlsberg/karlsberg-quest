@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { type Page, expect } from '@playwright/test';
-import { logicTest as test } from './helpers/logic-page';
+import { drawOnce, logicTest as test } from './helpers/logic-page';
 import { ciScale, reviewShots } from './helpers/ci';
 import { SCREENS, trackErrors } from './helpers/common';
 
@@ -216,3 +216,66 @@ test.describe('hunt', () => {
     expect(errors).toEqual([]);
   });
 });
+
+for (const quality of ['low', 'high'] as const) {
+  test(`February chase review on ${quality}`, async ({ page }, info) => {
+    test.setTimeout(ciScale(150_000));
+    const errors = trackErrors(page);
+    await page.goto(`./?notitle&nosave&fresh&manual&holdvisuals&q=${quality}`);
+    await page.waitForFunction(() => !!window.kq?.hunt && !!window.kq.lantern, null, { timeout: 90_000 });
+    const scene = await page.evaluate(() => {
+      const k = window.kq!;
+      const { world, player, input, cinematic } = k.ctx;
+      k.setEra('1793-02');
+      k.teleport(1150, -1040, 245, -3);
+      k.lantern!.refill();
+      k.lantern!.toggle(true);
+      const yaw = player.yaw;
+      const fx = -Math.sin(yaw);
+      const fz = -Math.cos(yaw);
+      const rx = Math.cos(yaw);
+      const rz = -Math.sin(yaw);
+      const { x, z } = player.position;
+      k.hunt!.start({
+        x: 1170, z: -1050, radius: 200, intensity: 1, hounds: 6, pikeur: false, seed: 11,
+        mode: 'parforce', headStart: 0, target: { x: x + 120 * fx, z: z + 120 * fz },
+      });
+      const spots: [number, number][] = [[10, 0.5], [11.5, -2.5], [12.5, 3], [14.5, -0.5], [16, 2], [17, -3]];
+      spots.forEach(([back, right], i) => {
+        k.hunt!.place(i, x - back * fx + right * rx, z - back * fz + right * rz, 245);
+      });
+      k.hunt!.setState('chasing');
+      const camera = cinematic.takeCamera('hound-review', (cam) => {
+        const { x, z } = player.position;
+        const y = world.heightAt(x, z);
+        cam.position.set(x - 7 * rx + 5 * fx, y + 1.3, z - 7 * rz + 5 * fz);
+        cam.lookAt(x - 6 * fx, y + 1, z - 6 * fz);
+        cam.fov = 52;
+        cam.updateProjectionMatrix();
+      }, { freeze: false });
+      input.simulate('KeyW', true, true);
+      input.simulate('ShiftLeft', true, true);
+      for (let frame = 0; frame < 50; frame++) k.step(2);
+      return { camera, quality: k.ctx.quality.level };
+    });
+    expect(scene).toEqual({ camera: true, quality });
+    for (let frame = 0; frame < (quality === 'low' ? 2 : 1); frame++) {
+      if (frame) await page.evaluate(() => { window.kq!.step(2); window.kq!.step(2); });
+      await drawOnce(page);
+      const runningInView = await page.evaluate(() => {
+        const k = window.kq!;
+        const camera = k.ctx.camera;
+        return k.hunt!.sim()!.hounds.filter((hound) => {
+          const ndc = camera.position.clone().set(hound.x, hound.y + 0.8, hound.z).project(camera);
+          return hound.speed > 2.4 && Math.abs(ndc.x) < 1 && Math.abs(ndc.y) < 1 && Math.abs(ndc.z) < 1;
+        }).length;
+      });
+      expect(runningInView).toBeGreaterThan(0);
+      await info.attach(`hound-chase-${quality}-${frame + 1}`, {
+        body: await page.screenshot({ timeout: ciScale(60_000) }),
+        contentType: 'image/png',
+      });
+    }
+    expect(errors).toEqual([]);
+  });
+}

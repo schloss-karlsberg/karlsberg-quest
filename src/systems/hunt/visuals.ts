@@ -25,6 +25,7 @@ import {
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { assertGpu } from '../../render/assertGpu';
 import { ATMOS_GLSL, atmosphere } from '../../world/atmosphere';
 import { Rng } from './rng';
 import { type Agent, PackSim, type PackState } from './sim';
@@ -386,6 +387,12 @@ class GlowPool {
 
   push(x: number, y: number, z: number, size: number, intensity: number, kind: number, aspect: number): void {
     if (this.n >= this.max) return;
+    if (import.meta.env?.DEV) {
+      assertGpu('pack glow position', [x, y, z]);
+      assertGpu('pack glow size/aspect', [size, aspect], 0.001, 25);
+      assertGpu('pack glow intensity', [intensity], 0, 5);
+      assertGpu('pack glow kind', [kind], 0, 2);
+    }
     const i = this.n++;
     (this.pos.array as Float32Array).set([x, y, z], i * 3);
     (this.data.array as Float32Array).set([size, intensity, kind, aspect], i * 4);
@@ -437,6 +444,12 @@ class SmokePool {
 
   push(x: number, y: number, z: number, size: number, alpha: number, seed: number, heat: number, kind = K_SMOKE, ground = 0): void {
     if (this.n >= this.max || alpha <= 0.002) return;
+    if (import.meta.env?.DEV) {
+      assertGpu('pack smoke position/ground', [x, y, z, ground]);
+      assertGpu('pack smoke size', [size], 0.001, 25);
+      assertGpu('pack smoke alpha/seed', [alpha, seed], 0, 1);
+      assertGpu('pack smoke heat/kind', [heat, kind], 0, K_BREATH);
+    }
     const o = this.n++ * SMOKE_STRIDE;
     const s = this.stage;
     s[o] = x;
@@ -684,6 +697,7 @@ export class PackVisuals {
     const dt = Math.min(0.1, o.dt);
     const cam = o.camera;
     const px = (2 * Math.tan(((cam.fov / 2) * Math.PI) / 180)) / Math.max(1, o.viewportH);
+    if (import.meta.env?.DEV) assertGpu('pack glow pixel size', [px], 0);
     for (const m of this.glowMats) m.uniforms.uPixel!.value = px;
     this.smoke.begin();
     this.mistPool.begin();
@@ -741,12 +755,16 @@ export class PackVisuals {
     for (const w of this.breath) {
       if (w.age >= w.life) continue;
       w.age += dt;
+      // The step can cross the lifetime boundary. A negative fade base raised to
+      // a fractional power yields NaN and would reach the smoke blend.
+      if (w.age >= w.life) continue;
       w.x += w.vx * dt;
       w.y += w.vy * dt;
       w.z += w.vz * dt;
       w.vx *= 1 - dt * 1.6;
       w.vz *= 1 - dt * 1.6;
       w.vy += dt * 0.08;
+      if (w.age < 0) continue;
       const t = w.age / w.life;
       const al = w.alpha * Math.pow(1 - t, 1.3) * Math.min(1, w.age / 0.12);
       this.smoke.push(w.x, w.y, w.z, w.size * (1 + 2.6 * t), al, (w.size * 11.7) % 1, 0, K_BREATH);
@@ -763,6 +781,10 @@ export class PackVisuals {
       hm.makeRotationY(v.h + Math.PI / 2);
       hm.multiply(_m.makeRotationZ(0.25));
       hm.setPosition(v.x + local.x, v.y + local.y, v.z + local.z);
+      if (import.meta.env?.DEV) {
+        assertGpu('Pikeur horn matrix', hm.elements);
+        assertGpu('Pikeur horn glow/fade', [o.hornGlow, v.presence], 0, 1);
+      }
       this.horn.matrixWorldNeedsUpdate = true;
       this.horn.visible = true;
       this.hornMat.uniforms.uGlow!.value = o.hornGlow;
@@ -1055,7 +1077,7 @@ export class PackVisuals {
       const z = r.sz + (ez - r.sz) * e;
       const rx = -O.fz;
       const rz = O.fx;
-      const inten = (0.7 + 1.5 * k) * Math.min(1, (t - r.delay) * 4);
+      const inten = (0.7 + 1.5 * k) * Math.min(1, Math.max(0, (t - r.delay) * 4));
       for (const s of [-1, 1]) this.glowFront.push(x + rx * s * 0.06, y, z + rz * s * 0.06, 0.08, inten, 0, 1.35);
       for (let j = 0; j < 3; j++) {
         const back = 0.3 + j * 0.55;
