@@ -523,6 +523,12 @@ test('Kisten für Mannheim tracks the hounds before the crates', async ({ page }
     k.teleport(1294, -986, 298);
     k.step(60 * 6);
     k.quests!.complete('q.k2.spur');
+    // Clear the unrelated main-quest radio before dialing in the encounter view.
+    for (let i = 0; i < 12; i++) {
+      document.querySelector<HTMLButtonElement>('.kqs-show .kqs-skip')?.click();
+      k.step(30);
+    }
+    k.teleport(1300, -990, 298);
   });
   const id = 'q.k2.kisten';
   const accepted = await page.evaluate((quest) => window.kq!.quests!.accept(quest), id);
@@ -532,6 +538,7 @@ test('Kisten für Mannheim tracks the hounds before the crates', async ({ page }
   const tracker = page.getByTestId('quest-tracker').locator(`[data-quest="${id}"]`);
   await drawOnce(page);
   await info.attach('kisten-hunde-900x520', { body: await page.screenshot(), contentType: 'image/png' });
+  await expect(tracker.locator('[data-obj="hunde"]')).toBeVisible();
   await expect(tracker.locator('[data-obj="hunde"]')).toContainText('0/4');
   await expect(tracker.locator('[data-obj="kisten"]')).toHaveCount(0);
   await page.evaluate(() => {
@@ -544,5 +551,6 @@ test('Kisten für Mannheim tracks the hounds before the crates', async ({ page }
   });
   await drawOnce(page);
   await info.attach('kisten-kisten-900x520', { body: await page.screenshot(), contentType: 'image/png' });
+  await expect(tracker.locator('[data-obj="kisten"]')).toBeVisible();
   await expect(tracker.locator('[data-obj="kisten"]')).toContainText('0/4');
 });

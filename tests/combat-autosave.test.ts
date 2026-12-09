@@ -394,6 +394,7 @@ it('checkpoints the reached Strohmann phase in the automatic Continue slot', () 
   const boss = sim.live().find((e) => e.group === group)!;
   const phase = boss.def.phases![0]!;
   boss.hp = Math.floor(boss.maxHp * phase) + 1;
+  boss.openingsThisPhase = 2;
   boss.state = 'stagger';
   boss.stagger = 10;
   const stepSim = sim.step.bind(sim);
@@ -686,6 +687,7 @@ it.each([
     boss.state = 'stagger';
     boss.stagger = 10;
     boss.sealOpen = 10;
+    boss.openingsThisPhase = 2;
     const step = g.sim.step.bind(g.sim);
     const swing = vi.spyOn(g.sim, 'step').mockImplementationOnce((dt, input) => step(dt, { ...input, attackPressed: true }));
     g.step(30);

@@ -89,7 +89,7 @@ it('starts the palace fire with the shipped smoke beat instead of the July arriv
   expect(rooms).not.toHaveBeenCalled();
   expect(caption).not.toHaveBeenCalled();
 
-  const smoke = (july as StoryFile).beats.find((beat) => beat.id === 'k3_2')!.exit!
+  const smoke = (july as StoryFile).beats.find((beat) => beat.id === 'k3_3')!.enter!
     .find((action): action is MeterAction => action.do === 'meter' && action.id === 'smoke')!;
   events.emit('threat:configure', { kind: 'fire', active: true, seconds: smoke.seconds });
   expect(caption).toHaveBeenCalledWith('fx.cap.fire', 2, 3500);

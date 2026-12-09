@@ -295,6 +295,7 @@ describe('combat encounter lifecycle', () => {
       boss.state = 'stagger';
       boss.stagger = 10;
       boss.sealOpen = 10;
+      boss.openingsThisPhase = 2;
       boss.hp = Math.floor(boss.maxHp * threshold) + 1;
       sim.step(DT, { ...at, attackPressed: true });
       for (let i = 0; i < 26; i++) sim.step(DT, at);

@@ -218,7 +218,7 @@ export class QuestRoute {
         this.path[this.cursor++] = { x: from.x, z: from.z };
         this.checkedAt = null;
         this.approach = null;
-        return leadOnPath();
+        return isGoal(ahead) ? arrive() : ahead;
       }
       if (d <= 0.18 || (leg.progress >= distance(before, current) && leg.deviation < WAYPOINT_RADIUS)) {
         this.cursor++;
@@ -231,8 +231,7 @@ export class QuestRoute {
       // bearing down the incoming leg until the next leg opens, with the lead beyond the ring.
       if (ahead && (!this.approach || distance(from, this.approach) <= WAYPOINT_RADIUS)) {
         const length = WAYPOINT_RADIUS * 2 + 0.2;
-        const farther = { x: from.x + (current.x - from.x) * length / d, z: from.z + (current.z - from.z) * length / d };
-        this.approach = !indoors || visible(farther) ? farther : current;
+        this.approach = { x: from.x + (current.x - from.x) * length / d, z: from.z + (current.z - from.z) * length / d };
       }
       return this.approach;
     };

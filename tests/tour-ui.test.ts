@@ -476,6 +476,7 @@ it.each([false, true])('shows the throw hint on the first pickup during a cut ti
   const muted = new Set<string>();
   const ctx = {
     events, state, save: { autosave }, scene: new Scene(),
+    era: { current: 'today' },
     input: {
       enabled: true, muted, touchMode, bindings: { throw: ['KeyF'] },
       wasPressed: () => false, wasCancelled: () => false,

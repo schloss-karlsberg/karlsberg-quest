@@ -1422,18 +1422,14 @@ test.describe('production phone layout', () => {
           k.step(60 * 6);
           const line = k.ctx.content.dialogue.get('laub.k3.jaguar')!;
           k.ctx.events.emit('dialogue:say', { id: line.id, speaker: line.speaker, text: line.text_de, interrupt: true, repeatable: true });
-          k.ctx.ui.hud.setMarker('round26-distance', k.ctx.player.yaw * 180 / Math.PI, undefined, { dist: 330, edge: true, kind: 'obj' });
           k.step(2);
         });
         await view('long-radio-page', width, height);
         if (width === 568) {
-          const markers = page.locator('.kq-compass-marker[data-marker="round26-distance"][data-dist="330 m"]');
-          await expect(markers.first()).toHaveCount(1);
-          const chip = await markers.first().evaluate((el) => {
-            const style = getComputedStyle(el, '::after');
-            return { text: style.content, displayed: style.display !== 'none' };
-          });
-          expect(chip.displayed && chip.text.includes('330 m')).toBe(false);
+          await expect(page.locator('.kq-compass')).toBeHidden();
+          const distance = page.getByTestId('waymark').locator('.kq-wm-dist');
+          await expect(distance).toHaveText(/\d+ m/);
+          await expect(distance).toBeHidden();
         }
         const box = page.locator('.kqs-dlg-text');
         const first = await box.locator('.kqs-typed').textContent();
