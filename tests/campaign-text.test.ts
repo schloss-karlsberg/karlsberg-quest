@@ -179,6 +179,14 @@ it('keeps the shipped subtitle and speech hashes matched to each recording', () 
     expect(textHash(speech.text ?? ''), id).toBe(entry.speechHash);
     expect(spokenWords(prepareTtsText(line.text) ?? ''), id).toBe(spokenWords(speech.text ?? ''));
   }
-  // The runtime declines stale recordings for these changed directions until the voice pass.
-  expect(stale).toEqual(['laub.k1.enge', 'laub.k2.augen', 'laub.k2.gitter', 'laub.k2.sichern', 'laub.k3.draussen', 'laub.k3.jaguar', 'laub.k4.x.kuppe', 'laub.k4.x.relief']);
+  // The runtime declines stale recordings for these changed or retired directions until the voice pass.
+  expect(stale).toEqual(['laub.k1.enge', 'laub.k2.augen', 'laub.k2.gitter', 'laub.k2.sicher', 'laub.k2.sichern', 'laub.k3.draussen', 'laub.k3.jaguar', 'laub.k4.x.kuppe', 'laub.k4.x.relief']);
+});
+
+it('names the Strohmann’s weak spot once: in the voiced line when it stands up, not again in the offer before it (round 25)', () => {
+  const quests = JSON.parse(readFileSync('content/quests/03-kapitel-3.quests.json', 'utf8')) as { quests: { id: string; offer?: { text: string }[] }[] };
+  const offer = quests.quests.find((quest) => quest.id === 'q.k3.strohmann')!.offer!.map((line) => line.text).join(' ');
+  const story = readFileSync('content/story/03-kapitel-3.story.json', 'utf8');
+  expect(story).toContain('Am Rücken, wo die Garben gebunden sind!');
+  expect(offer).not.toMatch(/Garben gebunden/);
 });

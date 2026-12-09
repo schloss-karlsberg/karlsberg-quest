@@ -8,11 +8,14 @@ import { explorationSession } from './exploration-fixture';
 
 const setXp = vi.fn();
 const feed = vi.fn();
+const prompt = vi.fn();
+const talentPoints = vi.fn();
 vi.mock('../src/systems/progression/hud', () => ({
   ProgressionHud: class {
     clearFloats() {}
     setXp(...args: unknown[]) { setXp(...args); }
     setQuick() {}
+    setTalentPoints(...args: unknown[]) { talentPoints(...args); }
     quickPulse() {}
     line(...args: unknown[]) { feed(...args); }
     gain() {}
@@ -49,7 +52,7 @@ function boot() {
     camera: new PerspectiveCamera(), renderer: { domElement: { clientHeight: 720 } },
     world: { heightAt: () => 0 }, player, cinematic, storySpeech: speech,
     settings: { state: {} }, input: { wasPressed: () => false }, pause,
-    ui: { modals, layer: element, hud: { promptOwner: () => null, prompt: vi.fn() }, cards: { release: vi.fn() } },
+    ui: { modals, layer: element, toast: vi.fn(), hud: { promptOwner: () => null, promptFree: () => true, prompt }, cards: { release: vi.fn() } },
     audio: {},
   } as unknown as GameContext;
   progression.init(ctx);
@@ -129,4 +132,38 @@ it('still uses a consumable explicitly from the gear page during Pause', () => {
   expect(hooks.use()).toBe(false);
   expect(gearUse(balm)).toBe(true);
   expect(hooks.state().inventory[balm]).toBe(1);
+});
+
+it('leaves room for an interaction prompt when palace oil and smelling salts are full', () => {
+  const { state, hooks } = boot();
+  for (const [index, [item, cap]] of Object.entries([['item.lampenoel', 5], ['item.riechsalz', 5]] as const)) {
+    state.mutable.systems.progression!.inventory[item] = cap;
+    hooks.place(`palace-${index}`, item, 0.1, 0, 'today');
+  }
+  progression.update(1 / 60);
+  expect(prompt).not.toHaveBeenCalled();
+});
+
+it('passes unspent points and the bound inventory key to the standing talent chip', () => {
+  const { hooks } = boot();
+  hooks.level(3);
+  progression.update(1 / 60);
+  expect(talentPoints).toHaveBeenLastCalledWith(2, 'I');
+  hooks.learn('feldbuch.atem');
+  progression.update(1 / 60);
+  expect(talentPoints).toHaveBeenLastCalledWith(1, 'I');
+});
+
+it('reports full story rewards and stows a new charm when the only slot is occupied', () => {
+  const { events, hooks } = boot();
+  hooks.grant('item.balsam', 9, true);
+  hooks.grant('item.charm.rechenpfennig', 1, true);
+  const balsam = { amount: 0 };
+  const handle = { amount: 0 };
+  events.emit('item:grant', { item: 'item.balsam', count: 2, reason: 'quest:q.k3.nachmittag', receipt: balsam });
+  events.emit('item:grant', { item: 'item.charm.tuergriff', reason: 'story:k3', receipt: handle });
+  expect(balsam).toEqual({ amount: 0, bag: 'full' });
+  expect(handle).toEqual({ amount: 1, bag: 'stowed' });
+  expect(hooks.state().inventory).toMatchObject({ 'item.balsam': 9, 'item.charm.tuergriff': 1 });
+  expect(hooks.state().equipped.charms).toEqual(['item.charm.rechenpfennig']);
 });

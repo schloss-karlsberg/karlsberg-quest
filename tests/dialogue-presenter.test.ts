@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DialoguePresenter, MAX_QUEUE, PAGE_CHARS, subtitlePages, type DialogueItem, type PresenterOptions } from '../src/systems/story/dialogue/presenter';
+import { DialoguePresenter, MAX_QUEUE, PAGE_CHARS, phoneSubtitlePages, subtitlePages, type DialogueItem, type PresenterOptions } from '../src/systems/story/dialogue/presenter';
 import hofPack from '../content/packs/kapitel-1.pack.json';
 import fluchtPack from '../content/packs/kapitel-2.pack.json';
 import hofQuests from '../content/quests/01-kapitel-1.quests.json';
@@ -602,4 +602,38 @@ it('restarts a line put aside for a payout from its beginning, text and recordin
   expect(playClip).toHaveBeenCalledTimes(2);
   expect((presenter as unknown as { cur: { typed: number } }).cur.typed).toBeLessThan(5);
   expect(shown).toEqual(['grau']);
+});
+
+it('pages the shipped horn interpretation into whole rows at a phone radio width', () => {
+  const text = 'Ein langer Ton. Die Jagd beginnt.';
+  const chunks = phoneSubtitlePages(text, 13, (part) => part.length).map(([from, to]) => text.slice(from, to));
+  expect(chunks).toEqual(['Ein langer Ton. Die Jagd ', 'beginnt.']);
+});
+
+it('brings back a situational instruction put aside for a payout while its step is open, not after (round 25 review)', () => {
+  let payout = false;
+  let done = false;
+  const { presenter, shown } = setup(false, () => payout);
+  const text = 'Augen. Gelb, auf Kniehöhe. Das ist der Jaguar. Zielen Sie auf ihn. Zweimal Bannlicht, dann zieht er ab.';
+  const jaguar = () => line('laub.k3.jaguar', { text, expired: () => done });
+  presenter.enqueue(jaguar());
+  presenter.update(2.5);
+  expect(presenter.current?.id).toBe('laub.k3.jaguar');
+  payout = true;
+  presenter.deferForPayout();
+  expect(presenter.current).toBeNull();
+  payout = false;
+  presenter.update(0.1);
+  // the jaguar still stands: the whole instruction comes back
+  expect(presenter.current?.id).toBe('laub.k3.jaguar');
+  expect(shown).toEqual(['laub.k3.jaguar']);
+  presenter.clear();
+  presenter.enqueue(jaguar());
+  presenter.update(2.5);
+  payout = true;
+  presenter.deferForPayout();
+  done = true;
+  payout = false;
+  for (let i = 0; i < 20; i++) presenter.update(0.1);
+  expect(presenter.current).toBeNull();
 });

@@ -265,19 +265,31 @@
           "era": "1789"
         },
         {
-          "do": "say",
-          "id": "laub.k1.schuldbuch",
-          "speaker": "laub",
-          "text": "Es dämmert am Bauplatz. Und da liegt ein Buch im Gras, das sich selbst aufschlägt. Ich kenne diese Handschrift. Es ist meine Branche.",
-          "delay": 1.5,
-          "ms": 6500
-        },
-        {
           "do": "objective",
           "id": "k1.schuldbuch",
           "text": "Das Schuldbuch am Bauplatz mit Bannlicht entsiegeln",
           "x": 1300,
           "z": -1254
+        }
+      ]
+    },
+    {
+      "id": "bauplatz-schuldbuch",
+      "when": {
+        "all": [
+          { "quest": { "id": "q.k1.lohn", "objective": "soll" } },
+          { "quest": { "id": "q.k1.lohn", "objective": "zeichen" } },
+          { "not": { "quest": { "id": "q.k1.lohn", "objective": "buch" } } },
+          { "enter": { "x": 1300, "z": -1254, "r": 30, "era": "1789" } }
+        ]
+      },
+      "do": [
+        {
+          "do": "say",
+          "id": "laub.k1.schuldbuch",
+          "speaker": "laub",
+          "text": "Es dämmert am Bauplatz. Und da liegt ein Buch im Gras, das sich selbst aufschlägt. Ich kenne diese Handschrift. Es ist meine Branche.",
+          "ms": 6500
         }
       ]
     },
@@ -299,7 +311,7 @@
       "do": [
         {
           "do": "say",
-          "id": "laub.k1.schuldbuch.weg",
+          "id": "laub.k1.schuldbuch.weg", "until": {"quest": {"id": "q.k1.lohn", "objective": "zettel"}},
           "speaker": "laub",
           "text": "Zugeklappt. Die Seiten fliegen davon, nur eine nicht. Heben Sie sie auf, bevor der Wind sie verbucht.",
           "delay": 1,
@@ -1009,9 +1021,8 @@
           "do": "npc",
           "op": "spawn",
           "npc": "diener",
-          "room": "B10.1.s-pfeilersaal",
-          "x": 1241.9,
-          "z": -967.1,
+          "x": 1260,
+          "z": -972,
           "era": "1789",
           "chapter": "k1",
           "yaw": 180
@@ -2808,8 +2819,8 @@
               "do": "objective",
               "id": "k1.zaehlen",
               "text": "Zum Rund: Laub zählt die Häuschen, du siehst zu",
-              "x": 1918,
-              "z": 72
+              "x": 1899,
+              "z": 87
             }
           ]
         },
@@ -3718,7 +3729,7 @@
             },
             {
               "do": "say",
-              "id": "laub.k1.enge.kreis",
+              "id": "laub.k1.enge.kreis", "until": {"any": [{"not": {"era": "1789"}}, {"enter": {"x": 1812, "z": 203, "r": 12}}]},
               "speaker": "laub",
               "text": "Bleiben Sie im Kreis. Wer hinausläuft, den beißt die Meute.",
               "wait": true,
@@ -3758,7 +3769,7 @@
           "do": [
             {
               "do": "say",
-              "id": "laub.k1.enge.2",
+              "id": "laub.k1.enge.2", "until": {"any": [{"not": {"era": "1789"}}, {"enter": {"x": 1812, "z": 203, "r": 12}}]},
               "speaker": "laub",
               "text": "Noch nicht. Da kommen mehr. Links!"
             },
@@ -3928,6 +3939,18 @@
         "text": "Du kommst an der Tschifflik-Terrasse zu dir, im Heute. Nichts ist verloren."
       },
       "enter": [
+        {
+          "do": "threat",
+          "kind": "pack",
+          "active": false
+        },
+        {
+          "do": "quest",
+          "op": "progress",
+          "id": "q.k1.karlslust",
+          "objective": "heim",
+          "onResume": true
+        },
         {
           "do": "say",
           "id": "laub.k1.nach_rondell",

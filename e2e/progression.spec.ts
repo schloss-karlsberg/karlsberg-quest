@@ -140,15 +140,21 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
   const card = page.getByTestId('level-card');
   await stepToCard(page, '.kqp-card:not(.kqp-held)', 'present');
   await expect(card).toBeVisible();
+  // One grant, two levels: one receipt naming the last level and the points the grant gave.
   await expect(card).toHaveAttribute('data-level', '3');
-  await expect(card).toContainText('Stufe III');
-  await expect(card).toContainText('2 Talentpunkte frei');
+  await expect(card).toContainText('Stufe 3 · 2 Talentpunkte');
+  await expect(page.getByTestId('hud-talent-chip')).toHaveText('2 Talentpunkte · I');
   await stepToCard(page, '.kqp-card.kqp-stamped', 'present');
   // and the quick slot shows the default item (none yet)
   await expect(page.getByTestId('hud-quick')).toHaveAttribute('data-item', 'item.balsam');
   await page.evaluate(() => window.kq!.progression!.grant('item.balsam', 3));
   await expect(page.getByTestId('hud-quick')).toHaveAttribute('data-count', '3');
   await page.waitForTimeout(700);
+  await drawOnce(page);
+  const cardBox = await card.boundingBox();
+  expect(cardBox?.y, 'level receipt top').toBeGreaterThanOrEqual(0);
+  expect(cardBox!.y + cardBox!.height, 'level receipt bottom').toBeLessThanOrEqual(page.viewportSize()!.height + 1);
+  await info.attach('round25-level-desktop', { body: await page.screenshot(), contentType: 'image/png' });
   await shot(page, 'levelup-card');
   if (reviewShots) await page.locator('[data-testid="hud-vitals"]').screenshot({ path: `${SCREENS}/prg-vitals.png` });
 
@@ -175,6 +181,10 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
     window.kq!.step(2);
   });
   await expect(card).not.toHaveClass(/kqp-held/);
+  await stepToCard(page, '.kqp-card[data-level="3"].kqp-in', 'present');
+  await drawOnce(page);
+  await expect(card).toContainText('Stufe 3 · 2 Talentpunkte');
+  await expect(card).toHaveCount(1);
 
   await applyCampaignHud(page, 'k1/k1_0');
   // A pickup receipt follows a field scavenging step. Advance past the level cards first.
@@ -189,13 +199,22 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
     // Resize and warm the scene before creating the short-lived inventory feed.
     await drawOnce(page);
     await page.evaluate(() => {
-      window.kq!.progression!.grant('item.riechsalz', 1);
+      // The feed line fades in on the next animation frame and out after 3.6 real seconds. Software
+      // GL can starve animation frames that long: the line then went straight to „out“ without ever
+      // being „in“ (flaky in three runs). Stretch only this line's timers, as the pickup test below does.
+      const st = window.setTimeout;
+      (window as unknown as { setTimeout: typeof setTimeout }).setTimeout = ((fn: () => void, ms?: number) => st(fn, (ms ?? 0) > 2000 ? (ms ?? 0) * 20 : ms)) as typeof setTimeout;
+      try {
+        window.kq!.progression!.grant('item.riechsalz', 1);
+      } finally {
+        (window as unknown as { setTimeout: typeof setTimeout }).setTimeout = st;
+      }
       window.kq!.ctx.ui.toast('Gespeichert.');
       window.kq!.step(2);
     });
     const pickup = page.getByTestId('feed-line').filter({ hasText: 'Riechsalz' }).last();
     await expect(pickup).toHaveCSS('opacity', '1');
-    // The feed line lives 3.6 real seconds: measure it at once, while a player would read it.
+    // Measure the line at once, while a player would read it.
     const bs = await boxes(page, HUD_BOXES);
     await expectHudLayout(page, `progression HUD at ${vw}×${vh}`);
     expect(bs.some((b) => b.name.startsWith('vitals'))).toBe(true);
@@ -204,6 +223,8 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
     await drawOnce(page);
     await info.attach(`progression HUD ${vw}x${vh}`, { body: await page.screenshot(), contentType: 'image/png' });
     await shot(page, `hud-${vw}x${vh}`);
+    // the stretched line would otherwise still stand in the next size's measurement
+    await pickup.evaluate((el) => el.remove());
   }
   await page.setViewportSize({ width: 1280, height: 720 });
 

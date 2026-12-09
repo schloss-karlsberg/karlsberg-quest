@@ -281,11 +281,15 @@ describe('the first fight points at nothing that is not there (R21-3)', () => {
 
 describe('the deer stop after a flight (R21-4)', () => {
   const t10 = beat('t10');
-  it('moves the group on a few seconds after Gerold\'s two lines, not at the minute', () => {
+  it('moves the group on shortly after Gerold’s flight line and gives the stillness tip only for movement', () => {
     const flight = t10.on!.find((r) => r.id === 'bei-der-gruppe')!;
     expect(flight.when).toEqual({ flag: 'tour.reh.weg' });
     const steps = flight.do.map((a) => (a.do === 'say' ? `${a.id}${a.wait ? ' (wait)' : ''}` : a.do === 'flag' ? `flag ${Object.keys(a.set).join()} +${a.delay}s` : a.do));
-    expect(steps).toEqual(['prompt', 'objective', 'imhoff.t.reh.flucht (wait)', 'imhoff.t.reh.flucht.tipp (wait)', 'flag tour.reh.aus +3s']);
+    expect(steps).toEqual(['prompt', 'objective', 'imhoff.t.reh.flucht (wait)', 'flag tour.reh.aus +3s']);
+    const running = t10.on!.find((r) => r.id === 'zu-schnell')!;
+    const impact = t10.on!.find((r) => r.id === 'getroffen')!;
+    expect(running.do).toContainEqual(expect.objectContaining({ id: 'imhoff.t.reh.flucht.tipp', wait: true }));
+    expect(impact.do).not.toContainEqual(expect.objectContaining({ id: 'imhoff.t.reh.flucht.tipp' }));
     // the tip is no longer on the stop's clock (it came at 38 s, sometimes after the group had gone)
     expect(t10.on!.some((r) => r.id === 'tipp-nach-flucht')).toBe(false);
     expect(evaluate(t10.complete, env({ era: 'today', flags: { 'tour.reh.weg': true, 'tour.reh.aus': true }, photoClosedFor: Infinity }), {}, 'c', 1)).toBe(true);

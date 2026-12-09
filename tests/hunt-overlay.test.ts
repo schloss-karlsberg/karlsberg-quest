@@ -40,8 +40,9 @@ function setupOverlay() {
   const viewport = { innerWidth: 800, innerHeight: 600 };
   vi.stubGlobal('window', viewport);
   const head = new FakeElement();
-  const blockers: { checkVisibility: () => boolean; getBoundingClientRect: () => object }[] = [];
-  vi.stubGlobal('document', { head, querySelectorAll: () => blockers, getElementById: () => null, createElement: () => new FakeElement() });
+  const blockers: { selector?: string; checkVisibility: () => boolean; getBoundingClientRect: () => object }[] = [];
+  const queryBlockers = (selectors: string) => blockers.filter((box) => !box.selector || selectors.split(', ').includes(box.selector));
+  vi.stubGlobal('document', { head, querySelectorAll: queryBlockers, getElementById: () => null, createElement: () => new FakeElement() });
   const layer = new FakeElement();
   const overlay = new HuntOverlay(layer as unknown as HTMLElement, { caught: '', caughtSub: '' });
   const frame = { dt: 1 / 60, alert: 0, caught: -1, reducedMotion: true, showArrows: true };
@@ -201,4 +202,21 @@ it('reserves the reading lane on the first frame of a caption fade', () => {
   overlay.arrow('sound', 'hound', 90, 'Hund', 4);
   overlay.frame(frame);
   expect(Number.parseFloat(arrow.style.left ?? '')).toBeLessThan(320);
+});
+
+it('keeps the horn label clear of vitals that extend past their dock', () => {
+  const { overlay, root, frame, viewport, blockers } = setupOverlay();
+  Object.assign(viewport, { innerWidth: 640, innerHeight: 360 });
+  const bannlicht = { left: 18, right: 215.1, top: 160.7, bottom: 185.7 };
+  blockers.push({
+    selector: '.kq-dock-vitals > *',
+    checkVisibility: () => true,
+    getBoundingClientRect: () => bannlicht,
+  });
+  const arrow = root.children.find((el) => el.className === 'kq-hunt-arrow')!;
+  overlay.arrow('sound', 'horn', -80, 'Horn', 4);
+  overlay.frame(frame);
+  const x = Number.parseFloat(arrow.style.left ?? '');
+  const y = Number.parseFloat(arrow.style.top ?? '');
+  expect(x - 32 >= bannlicht.right || x + 32 <= bannlicht.left || y + 48 <= bannlicht.top || y - 34 >= bannlicht.bottom).toBe(true);
 });

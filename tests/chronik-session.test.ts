@@ -133,7 +133,7 @@ it('restores the Taleingang listen prompt after an early release and starts only
   held.mockReturnValue(false);
   chronik.update(1 / 60, ctx);
   chronik.frame(1 / 60, ctx);
-  expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.listen', 'chronik');
+  expect(prompt).toHaveBeenLastCalledWith('E', 'chronik.prompt.longer', 'chronik');
   expect(start).not.toHaveBeenCalled();
 
   held.mockReturnValue(true);
@@ -830,4 +830,78 @@ it('measures the authored runtime durations of long echoes in chapters 1–4', (
   }
   expect(Object.keys(durations)).toEqual(expect.arrayContaining(['clue.k2.wache', 'clue.k3.galerie', 'clue.k4.karren']));
   if (process.env.KQ_R22_REPORT) console.log(durations);
+});
+
+it('listens to the König inside the Naturalienkabinett while the Küchenhof echo is also in range', () => {
+  const { ctx, state, pressed, events } = setup();
+  const id = 'clue.k3.koenig';
+  const clue = ctx.content.clues.get(id)!;
+  const room = clue.where.anchor!;
+  ctx.era.set('1793-07');
+  state.mutable.flags['interior.room'] = room;
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_1' };
+  const court = ctx.content.clues.get('clue.k3.kuechenhof')!;
+  const x = court.where.x - court.where.radius + 0.3;
+  ctx.player.position.set(x, 0, clue.where.z);
+  expect(ctx.content.cluesAt(x, clue.where.z, '1793-07').map((c) => c.id)).toEqual(expect.arrayContaining([id, court.id]));
+  // The competing echo is an active quest step. The room still owns E.
+  ctx.questClueActive = (candidate) => candidate === court.id;
+  const started = vi.fn();
+  events.on('echo:start', started);
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1, ctx);
+  expect(started).toHaveBeenCalledExactlyOnceWith({ id });
+});
+
+it('still hears the Warnung through the Schreibkabinett door from the vestibule', () => {
+  const { ctx, state, pressed, events } = setup();
+  const id = 'clue.k2.warnung';
+  const clue = ctx.content.clues.get(id)!;
+  ctx.era.set('1793-02');
+  state.mutable.flags['interior.room'] = 'B01.1.eg-vestibuel';
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_5' };
+  state.mutable.inventory.clues = [...ctx.content.clues.keys()].filter((clueId) => clueId !== id);
+  ctx.player.position.set(clue.where.x, 0, clue.where.z);
+  const started = vi.fn();
+  events.on('echo:start', started);
+  pressed.mockReturnValueOnce(true);
+  chronik.update(1, ctx);
+  expect(started).toHaveBeenCalledExactlyOnceWith({ id });
+});
+
+it('opens the Bodenbrett candle page after an explicit examine even with earlier Chronik finds', () => {
+  const { ctx, state, pressed, prompt } = setup();
+  const id = 'clue.k2.soll';
+  const clue = ctx.content.clues.get(id)!;
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_11' };
+  state.mutable.flags['k2.galerie_frei'] = true;
+  state.mutable.inventory.clues.push('clue.k2.wachbuch');
+  ctx.questClueActive = (target) => target === id;
+  ctx.player.position.set(clue.where.x, 0, clue.where.z);
+  ctx.ui.hud.prompt('Q', 'Rückkehr zur Quelle', 'return-deadline', { low: true });
+  chronik.update(1 / 60, ctx);
+  expect(state.state.inventory.clues).not.toContain(id);
+  expect(prompt).toHaveBeenLastCalledWith('E', 'Nach der Kerze schauen', 'chronik', { objective: true });
+  pressed.mockImplementationOnce((action) => action === 'listen');
+  chronik.update(1 / 60, ctx);
+  expect(state.state.inventory.clues).toContain(id);
+  expect(ctx.ui.cards.modal).toHaveBeenCalledExactlyOnceWith(`clue:${id}`, expect.any(Function), expect.any(Function));
+});
+
+it('answers one blocked press at the Fuhrleute with the lantern instruction while facing away', () => {
+  const { ctx, state, pressed, prompt } = setup();
+  const clue = ctx.content.clues.get('clue.k4.karren')!;
+  const feedback = vi.fn();
+  ctx.ui.feedback = feedback;
+  ctx.era.set('1796');
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_2' };
+  ctx.player.position.set(clue.where.x, 0, clue.where.z - 1);
+  ctx.player.yaw = 0;
+  ctx.player.stats.lanternLit = true;
+  chronik.update(1 / 60, ctx);
+  expect(prompt).toHaveBeenLastCalledWith('L', 'chronik.prompt.light', 'chronik');
+  pressed.mockImplementationOnce((action) => action === 'listen');
+  for (let frame = 0; frame < 60; frame++) chronik.update(1 / 60, ctx);
+  expect(feedback).toHaveBeenCalledExactlyOnceWith('chronik.prompt.light');
+  expect(state.state.inventory.clues).not.toContain(clue.id);
 });

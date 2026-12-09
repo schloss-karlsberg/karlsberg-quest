@@ -349,7 +349,7 @@
   perspective: 900px;
 }
 /* a boss bar (top 108 px, about 80 px with its phase line) keeps the card below it */
-body:has(.kq-dock-boss:not(:empty)) .kqp-cards {
+body:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])) .kqp-cards {
   top: max(206px, 29vh);
 }
 /* TASK-085: a radio line (the raised dialogue card under the compass, about 56 px + min(130px, 24vh)
@@ -909,4 +909,68 @@ html[data-kq-reduced-motion] .kqp-xp-plus.show {
 }
 .kqp-card-skill-desc kbd {
   margin-right: 5px;
+}
+
+/* Keep the shortcut inside the vitals column when it has room for another row. */
+.kqp-xp-dock {
+  display: grid;
+  gap: 6px;
+}
+.kqp-talent-chip {
+  justify-self: start;
+  /* Above the touch surface (z-index 14), whose look and stick handlers would take the tap
+     otherwise; the hit area is the chip's own box. Below cards (16) and modals (30). */
+  position: relative;
+  z-index: 15;
+  touch-action: manipulation;
+  pointer-events: auto;
+  padding: 3px 8px;
+  border: 1px solid rgba(242, 199, 107, 0.4);
+  border-radius: 999px;
+  background: var(--hud-glass, #221b11);
+  color: #f1e6cc;
+  font: 600 12px/1.2 var(--serif);
+  white-space: pre;
+}
+.kqp-talent-chip[hidden],
+html[data-kq-photo] .kqp-talent-chip { display: none; }
+html[data-kq-touch] .kqp-talent-chip {
+  min-width: calc(44px / var(--kq-t-hud-zoom, 1));
+  min-height: calc(44px / var(--kq-t-hud-zoom, 1));
+  font-size: calc(12px / var(--kq-t-hud-zoom, 1));
+}
+@media (max-height: 500px) {
+  html:not([data-kq-touch]) {
+    .kqp-card { gap: 12px; padding: 8px 16px 9px 10px; }
+    .kqp-card-medal { width: 60px; height: 60px; flex-basis: 60px; }
+    .kqp-card-kicker { font-size: 15px; }
+    .kqp-card-title { font-size: 24px; }
+    .kqp-card-stamp {
+      top: 3px;
+      right: 9px;
+      padding: 1px 5px;
+      font-size: 10px;
+      line-height: 1;
+    }
+    .kqp-card.kqp-stamped .kqp-card-stamp { transform: rotate(-4deg); }
+    .kqp-card-skill { margin-top: 4px; padding-top: 4px; }
+  }
+  .kqp-xp-dock {
+    position: relative;
+  }
+  /* The short dock can keep its height when the shortcut moves beside XP. */
+  .kqp-talent-chip {
+    position: absolute;
+    left: calc(100% + 6px);
+    top: 50%;
+    translate: 0 -50%;
+  }
+  html[data-kq-touch]:has(.kq-t-stick:not(.kq-hidden), .kq-t-stick-ghost:not(.kq-hidden)) .kqp-talent-chip {
+    display: none;
+  }
+  .kqp-talent-chip::before { content: "✦"; margin-right: 3px; }
+  .kqp-talent-label { display: none; }
+  body:has(:is(.kq-prompt.show, .kq-subtitles .line, .kqs-wait[data-meter="k3.wahl"], .kqs-dlg.kqs-show, .kqc-boss:not([style*='display: none']), .kqp-card.kqp-in:not(.kqp-out, .kqp-held), .kq-notice:not([hidden], .kq-notice-out), .kqs-curtain.kqs-show)) .kqp-talent-chip {
+    display: none;
+  }
 }

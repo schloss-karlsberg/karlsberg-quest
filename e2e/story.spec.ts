@@ -366,6 +366,7 @@ test('story: caught by the pack → home at the Quelle', async ({ page }) => {
   });
   await expect(page.getByTestId('story-curtain')).toHaveClass(/kqs-down/);
   await page.waitForTimeout(1500);
+  await ready(page);
   await page.screenshot({ path: `${SCREENS}/story-caught.png` });
   // the curtain runs on game time: nothing happens until the loop steps (9 s hold)
   expect(await page.evaluate(() => window.kq!.story!.state().era)).toBe('1789');
@@ -376,8 +377,7 @@ test('story: caught by the pack → home at the Quelle', async ({ page }) => {
   expect(await page.evaluate(() => window.kq!.story!.state().beat)).toBe('k1_0b');
   expect(await page.evaluate(() => window.kq!.story!.state().objective?.id)).toBe('k1.zurueck-q');
 
-  // the choice in the burning hall (chapter 3): four things in the room, E on one (the fuse: 40 s
-  // after the offer, Hanne takes you by the arm; chapter-k3.spec.ts)
+  // The props appear first. Taking one unlocks when the explanation starts the choice clock.
   await waitForHooks(page, ['interiors', 'npc', 'fx']);
   await page.evaluate(() => {
     const k = window.kq!;
@@ -389,15 +389,22 @@ test('story: caught by the pack → home at the Quelle', async ({ page }) => {
     k.interiors!.enter('B01.2.og-festsaal', { u: 0.5, v: 0.3 });
     k.step(6);
     for (let i = 0; i < 80 && !k.interiors!.festsaal().active; i++) k.step(30);
-    k.step(120);
   });
   expect(await page.evaluate(() => window.kq!.interiors!.festsaal().spots.length)).toBe(4);
-  await shot(page, 'choice');
-  await page.evaluate(() => {
+  expect(await page.evaluate(() => window.kq!.interiors!.festsaalTake('uhr'))).toBe(false);
+  const clockStarted = await page.evaluate(() => {
     const k = window.kq!;
-    k.interiors!.festsaalTake('uhr');
-    k.step(6);
+    for (let i = 0; i < 90 && !k.story!.meters()['k3.wahl']; i++) k.step(30);
+    return !!k.story!.meters()['k3.wahl'];
   });
+  expect(clockStarted).toBe(true);
+  await shot(page, 'choice');
+  expect(await page.evaluate(() => {
+    const k = window.kq!;
+    const taken = k.interiors!.festsaalTake('uhr');
+    k.step(6);
+    return taken;
+  })).toBe(true);
   expect(await page.evaluate(() => window.kq!.state().flags['flag.k3_objekt'])).toBe('uhr');
   expect(errors).toEqual([]);
 });

@@ -124,6 +124,7 @@ let clueCard: ModalHandle | null = null;
 let automaticEcho = false;
 let hud: HTMLElement | null = null;
 let holdRing: SVGSVGElement | null = null;
+let shortHold: { id: string; left: number } | null = null;
 let shifting = false;
 let rondellWait = 0;
 let rondellReminded = false;
@@ -270,12 +271,13 @@ function firstFind(ctx: GameContext): boolean {
 
 /** A thing examined (E, the tape, a debug call): filed, then a page for reading matter or a note. */
 function found(ctx: GameContext, clue: ChronikClue): void {
-  const page = opensPage(clue, { firstFind: firstFind(ctx), firstEcho: false });
+  const candleInspection = clue.id === 'clue.k2.soll';
+  const page = candleInspection || opensPage(clue, { firstFind: firstFind(ctx), firstEcho: false });
   const d = doDiscover(ctx, clue);
   if (d && clue.pickupReceipt_de) {
     ctx.ui.toast(clue.pickupReceipt_de, 2200, undefined, 'acknowledgement');
     ctx.events.emit('chronik:noted', { id: clue.id });
-  } else if (page) showCard(ctx, clue, d);
+  } else if (page) showCard(ctx, clue, d, undefined, false, candleInspection);
   else if (d) note(ctx, clue);
 }
 
@@ -441,21 +443,37 @@ function refreshTarget(ctx: GameContext): void {
   const nearby = ctx.content.cluesAt(x, z, ctx.era.current);
   if (!nearby.length) return;
   const e = env(ctx);
+  const localEcho = nearby.some(({ id }) => {
+    const clue = content.clues.get(id);
+    return clue?.kind === 'echo' && echoInRoom(ctx, clue) &&
+      ['available', 'needs-dark', 'needs-lantern', 'needs-scan'].includes(statusOf(ctx, clue, e));
+  });
   const running = runningChapter(ctx);
-  // Active objectives come first, then current-chapter clues, then the closest relative distance.
-  let best = Infinity;
+  // Active objectives and the current chapter take priority. Within that tier, a small
+  // distance margin prevents the prompt changing when the player turns at the object itself.
+  const forwardX = -Math.sin(ctx.player.yaw);
+  const forwardZ = -Math.cos(ctx.player.yaw);
+  let bestRank = Infinity;
+  let bestDistance = Infinity;
+  let bestAim = -Infinity;
   for (const raw of nearby) {
     const c = content.clues.get(raw.id);
-    if (!c || c.requires?.skill === 'kartograf:3' || npcOwnsTalk(ctx, c) || !echoFree(c)) continue;
+    if (!c || (localEcho && c.kind === 'echo' && !echoInRoom(ctx, c)) || c.requires?.skill === 'kartograf:3' || npcOwnsTalk(ctx, c) || !echoFree(c)) continue;
     const st = statusOf(ctx, c, e);
     if (st !== 'available' && st !== 'needs-lantern' && st !== 'needs-dark' && st !== 'needs-scan') continue;
     const other = running !== null && c.chapter !== undefined && c.chapter !== running ? 1 : 0;
     const objective = ctx.questClueActive?.(c.id) ? 0 : 2;
-    const d = clueDistance(c, x, z) / c.where.radius + other + objective;
-    if (d < best) {
-      best = d;
-      target = { clue: c, status: st };
-    }
+    const rank = other + objective;
+    const dx = c.where.x - x;
+    const dz = c.where.z - z;
+    const distance = Math.hypot(dx, dz) / c.where.radius;
+    const aim = distance <= 0.08 ? 1 : (dx * forwardX + dz * forwardZ) / Math.hypot(dx, dz);
+    if (rank > bestRank || (rank === bestRank &&
+        (distance > bestDistance + 0.08 || (distance >= bestDistance - 0.08 && aim <= bestAim)))) continue;
+    bestRank = rank;
+    bestDistance = distance;
+    bestAim = aim;
+    target = { clue: c, status: st };
   }
 }
 
@@ -496,6 +514,13 @@ function tapTarget(ctx: GameContext): ChronikClue | null {
     ? target.clue : null;
 }
 
+function prerequisiteText(ctx: GameContext, entry: NonNullable<typeof target>): string | null {
+  if (entry.status === 'needs-scan') return ctx.t(`chronik.prompt.scan.${requiredScan(entry.clue)}`);
+  if (entry.status === 'needs-lantern') return ctx.t('chronik.prompt.dark');
+  if (entry.status === 'needs-dark') return ctx.t('chronik.prompt.light');
+  return null;
+}
+
 function updatePrompt(ctx: GameContext): void {
   let key = '';
   let text = '';
@@ -513,12 +538,12 @@ function updatePrompt(ctx: GameContext): void {
     key = actionLabel(ctx.input, 'listen', 0, 'KeyE');
     if (target.status === 'needs-scan') {
       key = actionLabel(ctx.input, 'scan', 0, 'Digit2');
-      text = ctx.t(`chronik.prompt.scan.${requiredScan(target.clue)}`);
+      text = prerequisiteText(ctx, target)!;
     } else if (target.status === 'needs-lantern' || target.status === 'needs-dark') {
       key = actionLabel(ctx.input, 'lantern', 0, 'KeyL');
-      text = ctx.t(target.status === 'needs-lantern' ? 'chronik.prompt.dark' : 'chronik.prompt.light');
+      text = prerequisiteText(ctx, target)!;
     } else if (target.clue.kind === 'echo') {
-      text = ctx.t('chronik.prompt.listen');
+      text = ctx.t(shortHold?.id === target.clue.id ? 'chronik.prompt.longer' : 'chronik.prompt.listen');
     } else {
       // an echo close by as well → offer both
       const echoNear = !!echoTargetNear(ctx, objective);
@@ -533,9 +558,22 @@ function updatePrompt(ctx: GameContext): void {
   promptKey = key ? k : '';
 }
 
+/** An outdoor echo's listening radius can overlap several floors indoors. */
+function echoInRoom(ctx: GameContext, clue: ChronikClue): boolean {
+  const room = ctx.state.state.flags['interior.room'];
+  if (typeof room !== 'string' || !room) return false;
+  const anchor = clue.where.anchor;
+  const place = anchor ? ctx.world.roomAnchor?.(anchor) : null;
+  return place ? place.roomId === room : anchor === room;
+}
+
 function echoTargetNear(ctx: GameContext, objectiveOnly = false): ChronikClue | null {
   const p = ctx.player.position;
   const nearby = ctx.content.cluesAt(p.x, p.z, ctx.era.current);
+  for (const raw of nearby) {
+    const clue = content.clues.get(raw.id);
+    if (clue?.kind === 'echo' && echoInRoom(ctx, clue) && echoFree(clue) && statusOf(ctx, clue) === 'available') return clue;
+  }
   const preferred = target?.clue;
   if (preferred?.kind === 'echo' && nearby.some((c) => c.id === preferred.id) &&
       echoFree(preferred) && statusOf(ctx, preferred) === 'available') return preferred;
@@ -757,12 +795,23 @@ export default defineSystem({
     }
     // E: tap = examine, hold = listen (when both are near, the tap waits for the release)
     const pressE = inp.wasPressed('listen');
+    if (shortHold) {
+      shortHold.left -= dt;
+      if (pressE || shortHold.left <= 0 || target?.clue.id !== shortHold.id) shortHold = null;
+    }
     if (!clueInputAvailable(ctx)) {
       holding = null;
       updatePrompt(ctx);
       return;
     }
     const objective = !!target && ctx.questClueActive?.(target.clue.id) === true;
+    if (pressE && target && clueHasInput(ctx, target.clue)) {
+      const blocked = prerequisiteText(ctx, target);
+      if (blocked) {
+        inp.consumePress('listen');
+        ctx.ui.feedback?.(blocked);
+      }
+    }
     if ((pressE || (inp.wasPressed('interact') && inp.locked)) && target?.status === 'available' &&
         clueHasInput(ctx, target.clue)) {
       const echo = pressE ? echoTargetNear(ctx, objective) : null;
@@ -783,6 +832,7 @@ export default defineSystem({
       else if (!inp.isDown('listen')) {
         holding = null;
         if (attempt.tap && tapTarget(ctx) === attempt.tap && examine(ctx, attempt.tap)) refreshTarget(ctx);
+        else if (attempt.t > 0) shortHold = { id: attempt.clue.id, left: 2.2 };
       } else {
         attempt.t += dt;
         if (attempt.t >= HOLD_SECONDS && startEcho(ctx, attempt.clue, false, false, attempt.t)) refreshTarget(ctx);
@@ -829,6 +879,9 @@ export default defineSystem({
     for (const off of offs.splice(0)) off();
     director?.dispose();
     clueCard = null;
+    shortHold = null;
+    holding = null;
+    listenHeld = false;
     markers?.dispose();
     hud?.remove();
     if (ctxRef) {

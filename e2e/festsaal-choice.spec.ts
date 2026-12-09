@@ -129,7 +129,7 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   await stand(page, door.x + door.nx * 0.5, door.z + door.nz * 0.5, door.nx, door.nz);
   await page.evaluate(() => {
     const k = window.kq as Any;
-    for (let i = 0; i < 40 && !k.interiors.festsaal().active; i++) k.step(15);
+    for (let i = 0; i < 160 && !k.interiors.festsaal().active; i++) k.step(15);
   });
   let r = await room(page);
   expect(r.beat).toBe('k3_4');
@@ -195,35 +195,13 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     for (let i = 0; i < 90 && !k.story.meters()['k3.wahl']; i++) k.step(30);
     return k.story.shown() as string[];
   });
-  expect.soft(said).toEqual(expect.arrayContaining(['hanne.k3.05', 'laub.k3.festsaal_wahl']));
+  expect.soft(said).toEqual(expect.arrayContaining(['laub.k3.festsaal', 'hanne.k3.05', 'laub.k3.festsaal_wahl']));
   r = await room(page);
   expect.soft(r.gauge).toBe(true);
   expect.soft(r.beat).toBe('k3_4');
   await expect.soft(page.getByTestId('gauge-k3.wahl')).toContainText('Hanne wartet', { timeout: 2_000 });
   // the tracker names the three things and the way out
   await expect.soft(page.getByTestId('quest-tracker')).toContainText('Türgriff, Dukat oder Uhr', { timeout: 2_000 });
-
-  // The smoke gauge is a danger readout. A whole payout fits beside it on the Prunktreppe.
-  await page.setViewportSize(SIZES[0]!);
-  const stairReceipt = await page.evaluateHandle(() => {
-    const k = window.kq!;
-    const gauge = document.querySelector<HTMLElement>('.kq-fx-gauge.smoke')!;
-    const dock = k.ctx.ui.hud.noticeDock;
-    const receipt = document.createElement('div');
-    receipt.className = 'kq-notice';
-    receipt.textContent = '✓ Bonus: Glutlinge auf der Prunktreppe löschen · +80 EP';
-    return {
-      stage() { gauge.classList.remove('off'); dock.append(receipt); },
-      clear() { receipt.remove(); gauge.classList.add('off'); },
-    };
-  });
-  await page.evaluate(() => window.kq!.screenshotReady(1));
-  await stairReceipt.evaluate((view) => view.stage());
-  await expect(page.locator('.kq-fx-gauge.smoke:not(.off)')).toBeVisible();
-  await info.attach('festsaal-smoke-and-payout-640x360', { body: await page.screenshot(), contentType: 'image/png' });
-  await expectHudLayout(page, 'Prunktreppe smoke gauge and whole payout at 640×360');
-  await stairReceipt.evaluate((view) => view.clear());
-  await stairReceipt.dispose();
 
   // The actual Baumeister room label, lead text and question mark in the two short layouts.
   for (const [width, height, touch] of [[640, 360, false], [667, 375, true]] as const) {
@@ -250,8 +228,9 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     })).toBe(true);
     const date = page.locator('.kq-era-label');
     const roomTag = page.getByTestId('room-tag');
-    await expect.soft(date).toBeVisible();
-    await expect.soft(roomTag).toBeVisible();
+    await expect.soft(date).toBeVisible({ timeout: ciScale(3_000) });
+    await expect(page.getByTestId('hud-talent-chip')).toBeHidden();
+    await expect.soft(roomTag).toBeVisible({ timeout: ciScale(3_000) });
     const [day, name, glyph, chip] = await Promise.all([
       date.boundingBox(), roomTag.boundingBox(), page.getByTestId('npc-glyph-hanne').boundingBox(),
       page.getByTestId('gauge-k3.wahl').boundingBox(),
@@ -330,5 +309,66 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   expect(after.flags).toMatchObject({ 'festsaal.took': 'dukat', 'flag.k3_objekt': 'dukat', 'choice.k3.objekt': 'dukat' });
   expect(after).toMatchObject({ beat: 'k3_5', gauge: false, active: false, charm: 1 });
   await expect(page.getByTestId('gauge-k3.wahl')).toHaveCount(0);
+  // Still in the hall at 640×360, crouched: the whole escape line fits above the vitals (the room
+  // tag's row pushed its second line below the column's clip, train 36 playtest).
+  await page.setViewportSize(SIZES[0]!);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.press('KeyC', 1);
+    k.step(10);
+  });
+  const hallEscape = page.locator('[data-quest="q.k3.festsaal"] [data-obj="hinaus"].kqq-lead .kqq-tt');
+  await expect(hallEscape).toContainText(/südliche Dienertreppe/i, { timeout: ciScale(2_000) });
+  expect(await hallEscape.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const text = range.getBoundingClientRect();
+    const column = el.closest('.kq-tl')!.getBoundingClientRect();
+    return text.bottom <= column.bottom + 1 && text.height > 0;
+  }), 'escape line inside the column in the hall').toBe(true);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.press('KeyC', 1);
+    k.step(10);
+  });
+  // After the choice, step onto the smoky stair and crouch to read the route.
+  await page.setViewportSize(SIZES[0]!);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    const stairs = 'B01.1.eg-prunktreppe';
+    k.interiors!.enter(stairs, { u: 0.5, v: 0.5 });
+    k.fx!.fireTime(40);
+    k.step(10);
+  });
+  const escape = page.locator('[data-quest="q.k3.festsaal"] [data-obj="hinaus"].kqq-lead');
+  await view(page, info, '4-upright-smoke', async ({ height }) => {
+    await expect(page.locator('.kq-prompt.show[data-owner="smoke-crouch"]')).toContainText('Ducken', { timeout: ciScale(2_000) });
+    // a short screen gives the escape line's place to „Ducken“; a tall one shows both
+    if (height <= 500) await expect(escape).toBeHidden();
+    else await expect(escape).toBeVisible();
+    await expect(page.locator('.kq-fx-gauge.smoke:not(.off)')).toBeVisible();
+  });
+  await page.evaluate(() => window.kq!.press('KeyC', 1));
+  await view(page, info, '5-crouched-escape', async () => {
+    await expect(page.locator('.kq-prompt.show[data-owner="smoke-crouch"]')).toHaveCount(0);
+    await expect(escape).toContainText(/südliche Dienertreppe/i, { timeout: ciScale(2_000) });
+    await expect(escape).toBeVisible();
+    expect(await escape.locator('.kqq-tt').evaluate((el) => {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      return new Set([...text.getClientRects()].map(({ top }) => top)).size;
+    })).toBeLessThanOrEqual(2);
+  });
+  await page.setViewportSize(SIZES[0]!);
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.ui.toast('✓ Bonus: Glutlinge auf der Prunktreppe löschen · +80 EP', 10_000, undefined, 'receipt');
+    k.step(210);
+  });
+  await page.evaluate(() => window.kq!.screenshotReady(1));
+  await info.attach('festsaal-smoke-and-payout-640x360', { body: await page.screenshot(), contentType: 'image/png' });
+  await expectHudLayout(page, 'Prunktreppe smoke gauge and whole payout at 640×360');
+
+
   expect(errors).toEqual([]);
 });

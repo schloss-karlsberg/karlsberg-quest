@@ -299,7 +299,7 @@ export class Hud {
         // zones (round 6, docs/ACTION-RPG.md §10): the top-left column ends a gap above the
         // bottom-left zone (vitals, Bannlicht, abilities, level, quick slot — and the oil gauge
         // under them); too little room → the tracker goes compact (titles and the next goal),
-        // with the era label also yielding if the instruction needs its space
+        // with vertical padding yielding if the instruction needs more space
         const top = this.bottomLeftTop();
         // the phone dialogue card ends above this zone too (touch.css reads --kq-bl-top)
         document.documentElement.style.setProperty('--kq-bl-top', `${Math.round(top)}px`);
@@ -435,7 +435,7 @@ export class Hud {
       all.filter(([, p]) => !p.low).pop() ?? all.pop();
     const previous = this.promptTop;
     this.promptTop = topEntry?.[0] ?? null;
-    if (previous !== this.promptTop) this.onPromptProgress?.(0);
+    if (previous !== this.promptTop) this.setPromptProgress(0);
     const top = topEntry?.[1];
     if (this.promptTop) this.promptEl.dataset.owner = this.promptTop;
     else delete this.promptEl.dataset.owner;
@@ -474,7 +474,13 @@ export class Hud {
 
   /** A hold belongs to the prompt currently on screen. */
   promptProgress(owner: string, progress: number): void {
-    if (owner === this.promptTop) this.onPromptProgress?.(Math.min(1, Math.max(0, progress)));
+    if (owner === this.promptTop) this.setPromptProgress(progress);
+  }
+
+  private setPromptProgress(progress: number): void {
+    const fraction = Math.min(1, Math.max(0, progress));
+    this.promptEl.style.setProperty('--kq-hold-progress', `${fraction * 100}%`);
+    this.onPromptProgress?.(fraction);
   }
 
   private readonly promptBlocks = new Set<string>();

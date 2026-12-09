@@ -69,7 +69,7 @@ interface PeltQuery {
   bx: number;
   by: number;
   bz: number;
-  receipt: { hit: boolean; at?: number; x?: number; z?: number; npc?: string };
+  receipt: { hit: boolean; at?: number; x?: number; z?: number; npc?: string; landShort?: boolean };
 }
 
 /** forage: a thrown chestnut's first impact (`forage:impact`); `npc` = the body `world:pelt` named. */
@@ -108,6 +108,7 @@ export interface AnimalsWorld {
   clutter?(x: number, z: number): number;
   tourVisitors?(): readonly CrowdCircle[];
   atTourCarPark?(): boolean;
+  protectTourDeer?(): boolean;
   /** Can the deer at (ax, az) see the player at (bx, bz) in this stance? Default: yes. */
   los?(ax: number, az: number, bx: number, bz: number, stance: Stance): boolean;
   /** Live people (ctx.people.list()). */
@@ -261,7 +262,10 @@ export class AnimalsRuntime {
         best = d;
       }
     }
-    if (best) Object.assign(q.receipt, { hit: true, npc: PELT_REF + best.id, at: bestT, x: best.x, z: best.z });
+    if (best) Object.assign(q.receipt, {
+      hit: true, npc: PELT_REF + best.id, at: bestT, x: best.x, z: best.z,
+      landShort: this.deps.world.protectTourDeer?.() === true,
+    });
   }
 
   /**
@@ -269,7 +273,7 @@ export class AnimalsRuntime {
    * ground at a deer's feet (on a slope the arc often ends a step short of the body), is a hit.
    */
   private impact(hit: NutImpact): void {
-    if (!this.active || !this.deer.length || !hit) return;
+    if (!this.active || !this.deer.length || !hit || this.deps.world.protectTourDeer?.()) return;
     const up = (d: Deer): boolean => d.state !== 'gone' && this.slots.get(d.id)?.visible === true;
     let d: Deer | undefined;
     if (hit.on === 'body' && hit.npc?.startsWith(PELT_REF)) d = this.deer.find((e) => e.id === hit.npc!.slice(PELT_REF.length) && up(e));

@@ -203,3 +203,16 @@ it('lets an untaught Bleiche Foliant fold away with its pages and keeps the less
   expect(run.sim.live()).toHaveLength(0);
   expect(flags['combat.foliantLesson']).toBeUndefined();
 });
+
+it('spawns the three opening papers at least six metres beyond the Küchenhof entry', () => {
+  const { sim } = markerRun(spec);
+  // A visitor entering the courtyard from the Nordflügel passage.
+  const entrance = { x: 1217, z: -1176 };
+  sim.step(1 / 60, standingInput(entrance.x, entrance.z));
+  const opening = sim.live();
+  expect(opening).toHaveLength(3);
+  for (const paper of opening) {
+    expect(Math.hypot(paper.x - entrance.x, paper.z - entrance.z)).toBeGreaterThanOrEqual(6);
+    expect(paper.z).toBeLessThan(entrance.z);
+  }
+});

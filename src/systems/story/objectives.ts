@@ -103,6 +103,7 @@ export class ObjectiveView {
 
   set(o: ObjectiveState | null): void {
     this.obj = o;
+    this.el.dataset.objective = o?.id ?? '';
   }
 
   /**

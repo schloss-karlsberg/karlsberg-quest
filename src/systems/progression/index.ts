@@ -111,6 +111,8 @@ class Progression {
   private promptFor: string | null = null;
   private promptText = '';
   private lastRefuse = 0;
+  /** Items whose full stack was explained at a pickup this session (no prompt shows for them). */
+  private readonly fullNoted = new Set<string>();
   private time = 0;
   private started = false;
   private xpDirty = false;
@@ -137,10 +139,9 @@ class Progression {
     layer.classList.remove('kq-hidden');
     layer.style.pointerEvents = 'none';
     layer.classList.add('kqp-layer');
-    this.hud = new ProgressionHud(ctx.ui.hud, layer);
+    this.hud = new ProgressionHud(ctx.ui.hud, layer, () => this.openGear(true));
     this.cards = new LevelCards(layer, () => this.core.slice().points);
     this.cards.onStamp = (req) => levelSound(ctx.audio, req.level);
-    this.cards.levelNow = () => this.core.slice().level;
     // skill unlocks waiting as the level card comes up ride along on it (src/systems/skills)
     this.cards.absorb = () => [...ctx.ui.cards.drain<MergedSkillRow>('skill'), ...ctx.ui.cards.drain<MergedSkillRow>('ability')];
     this.world = new PickupWorld(
@@ -222,8 +223,15 @@ class Progression {
     on('item:grant', ({ item, count, reason, quiet, receipt }) => {
       const want = Math.max(1, count ?? 1);
       const got = this.core.grantItem(item, want, { reason, quiet });
-      if (receipt) receipt.amount = got;
-      if (got < want && !quiet) this.refuse(`Kein Platz mehr: ${this.name(item)} (${this.core.count(item)})`);
+      const noSpace = got < want && this.core.room(item) === 0;
+      const stowed = got > 0 && this.stowedCharm(item);
+      if (receipt) {
+        receipt.amount = got;
+        if (noSpace || stowed) receipt.bag = noSpace ? 'full' : 'stowed';
+      } else if (!quiet) {
+        if (noSpace) this.refuse(`Kein Platz mehr: ${this.name(item)} (${this.core.count(item)})`);
+        if (stowed) this.showStowedCharm(item);
+      }
       this.changed('item');
     });
     on('item:take', ({ item, count, receipt }) => {
@@ -373,6 +381,15 @@ class Progression {
 
   // ---- pickups in the world ---------------------------------------------------------------------
 
+  private stowedCharm(item: string): boolean {
+    return this.item(item)?.kind === 'charm' && !this.core.slice().equipped.charms.includes(item);
+  }
+
+  private showStowedCharm(item: string): void {
+    const key = this.ctx.input.touchMode ? '' : ` (${this.key('inventory')})`;
+    this.ctx.ui.toast(`${this.name(item)}: Im Beutel · Ausrüstung${key}`, 2600, undefined, 'acknowledgement');
+  }
+
   /** Is the pickup in what the player sees now (era, storey)? */
   private shown = (p: PlacedPickup): boolean => {
     if (p.era !== this.ctx.era.current) return false;
@@ -397,6 +414,7 @@ class Progression {
         flags['progression.starterBalsam'] = true;
         this.ctx.events.emit('item:grant', { item: 'item.balsam', count: 2 });
       }
+      if (this.stowedCharm(p.item)) this.showStowedCharm(p.item);
       this.changed('pickup');
       if (starter && this.started) this.ctx.save.autosave('progression-starter', true);
     } else this.refuse(`Kein Platz mehr: ${this.name(p.item)} (${this.core.count(p.item)})`);
@@ -412,11 +430,20 @@ class Progression {
       for (const p of this.core.pickups()) {
         if (!this.shown(p)) continue;
         const d = Math.hypot(pl.x - p.x, pl.z - p.z);
-        if (d < (p.drop ? WALK_R_DROP : WALK_R) && this.core.room(p.item) > 0) {
+        if (this.core.room(p.item) <= 0) {
+          // A full stack offers no prompt (two of them flickered in the palace, round 25); the
+          // first time the player stands at one, a feed line says why, once per item and session.
+          if (d < PICKUP_REACH && !this.fullNoted.has(p.item) && this.time - this.lastRefuse >= 1.5) {
+            this.fullNoted.add(p.item);
+            this.refuse(`${this.name(p.item)}: Beutel voll (${this.core.count(p.item)})`);
+          }
+          continue;
+        }
+        if (d < (p.drop ? WALK_R_DROP : WALK_R)) {
           this.take(p.id);
           continue;
         }
-        if (p.item === CHESTNUT && this.core.room(p.item) > 0 &&
+        if (p.item === CHESTNUT &&
             ctx.state.state.flags[CHESTNUT_PICKUP_HINT] && this.promptFor !== p.id) continue;
         if (d < PICKUP_REACH && (!near || d < near.d)) near = { p, d };
       }
@@ -433,14 +460,12 @@ class Progression {
     const want = near?.p.id ?? null;
     if (want !== this.promptFor) {
       if (want && (!shownText || ours)) {
-        // a full stack cannot take more: say so instead of offering E
-        const full = this.core.room(near!.p.item) <= 0;
         // the prompt names the action (playtest 2026-11-19): "E  Messstab nehmen"
-        const walking = !full && near!.p.item === CHESTNUT;
+        const walking = near!.p.item === CHESTNUT;
         if (walking) ctx.state.mutable.flags[CHESTNUT_PICKUP_HINT] = true;
         this.promptText = walking ? 'Kastanie: Lauf einfach drüber.'
-          : full ? `${this.name(near!.p.item)}: voll` : `${this.name(near!.p.item)} ${this.verb(near!.p.item)}`;
-        hud.prompt(full || walking ? null : this.key('listen'), this.promptText, 'progression');
+          : `${this.name(near!.p.item)} ${this.verb(near!.p.item)}`;
+        hud.prompt(walking ? null : this.key('listen'), this.promptText, 'progression');
         this.promptFor = want;
       } else if (!want) {
         hud.prompt(null, undefined, 'progression');
@@ -451,12 +476,20 @@ class Progression {
 
   // ---- loop ---------------------------------------------------------------------------------------
 
+  private openGear(talents: boolean): void {
+    if (this.ctx.ui.modals.count > 0) return;
+    const page = openPausePage(this.ctx.ui.modals, 'gear');
+    const heading = talents ? page?.el.querySelector<HTMLElement>('#talents-heading') : null;
+    heading?.scrollIntoView({ block: 'start' });
+    heading?.focus({ preventScroll: true });
+  }
+
   update(dt: number): void {
     this.time += dt;
     if (this.ctx.input.wasPressed('quickUse')) this.quickUse();
-    if (this.ctx.input.wasPressed('inventory') && this.ctx.ui.modals.count === 0) {
-      openPausePage(this.ctx.ui.modals, 'gear');
-    }
+    const points = this.core.slice().points;
+    if (this.ctx.input.wasPressed('inventory')) this.openGear(points > 0);
+    this.hud.setTalentPoints(points, this.ctx.input.touchMode ? '' : this.key('inventory'));
     this.pickupTick();
     this.tickCard(this.ctx.pause.paused ? 0 : dt);
   }
@@ -488,7 +521,7 @@ class Progression {
     // on touch a tap on the play surface sends the card off (CardDirector.dismissNotice); on a
     // desktop Escape keeps opening the pause menu
     const dismiss = ctx.input.touchMode ? () => this.cards.dismiss() : undefined;
-    if (!hold && !ctx.ui.cards.claim('level', dismiss)) hold = true;
+    if (!hold && !ctx.ui.cards.claim('level', dismiss, this.cards.waitingSeconds >= 1)) hold = true;
     this.cards.frame(dt, ctx.settings.state.reducedMotion, hold || ctx.ui.cards.held);
     if (!this.cards.wants) ctx.ui.cards.release('level');
   }

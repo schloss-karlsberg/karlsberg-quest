@@ -173,6 +173,12 @@ html[data-kq-photo] .kq-t-stick-ghost {
     0 0 0 3px rgba(217, 130, 43, 0.35),
     0 2px 10px rgba(0, 0, 0, 0.35);
 }
+html:not([data-kq-reduced-motion]) .kq-root:has(.kq-prompt.show[data-owner='smoke-crouch']) .kq-t-btn.crouch.cue {
+  animation: kq-touch-smoke-cue 1s ease-in-out infinite alternate;
+}
+@keyframes kq-touch-smoke-cue {
+  to { box-shadow: 0 0 0 5px rgba(217, 130, 43, 0.6); }
+}
 .kq-t-btn.kq-hidden {
   display: none;
 }
@@ -441,6 +447,8 @@ html[data-kq-photo] .kq-t-stick-ghost {
 
 /* ---- the HUD in touch mode: safe areas, room for the controls, smaller on phones */
 html[data-kq-touch] .kq-hud {
+  /* The fixed root sets the bounds. A HUD button can then stack above the touch surface. */
+  position: absolute;
   inset: var(--kq-safe-t) var(--kq-safe-r) var(--kq-safe-b) var(--kq-safe-l);
 }
 html[data-kq-touch] .kqn-glyph-caught {
@@ -803,6 +811,21 @@ html[data-kq-touch] .kqp-q-key {
     overscroll-behavior: contain;
     touch-action: pan-y;
   }
+  html[data-kq-touch] body .kqs-dlg.kqs-two-rows .kqs-dlg-body {
+    grid-template-rows: auto auto;
+    overflow: hidden;
+  }
+  html[data-kq-touch] body .kqs-dlg.kqs-two-rows :is(.kqs-dlg-goal, .kqs-src) {
+    display: none;
+  }
+  html[data-kq-touch] body .kqs-dlg.kqs-two-rows .kqs-skip {
+    grid-area: 2 / 2;
+  }
+  html[data-kq-touch] body .kqs-dlg.kqs-two-rows .kqs-dlg-text {
+    min-height: 2.5em;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
   html[data-kq-touch] body .kqs-dlg :is(.kqs-dlg-head, .kqs-src) {
     grid-column: 1;
     margin: 0;
@@ -835,7 +858,7 @@ html[data-kq-touch] .kqp-q-key {
   }
   /* TASK-085: the card covers the tracker, so the current goal rides along in the
      footer, left of „Tippen: weiter“ (the story fills it from the objective or the tracker) */
-  html[data-kq-touch] body .kqs-dlg .kqs-dlg-goal:not(:empty) {
+  html[data-kq-touch] body .kqs-dlg:not(.kqs-two-rows) .kqs-dlg-goal:not(:empty) {
     /* Keep the full retreat instruction beside „Tippen: weiter“, even when it wraps. */
     display: block;
     grid-area: 3 / 1;
@@ -1923,6 +1946,9 @@ html[data-kq-touch] .kqs-curtain {
   html[data-kq-touch]:has(.kq-dock-boss .kqc-boss:not([style*='display: none'])):has(.kqc-tell > .boss:not(.gone))
     :has(.kq-action-notice:not([hidden])).kq-root {
     --kq-phone-dialogue-cap: 48px;
+    & .kqs-dlg.kqs-two-rows .kqs-dlg-head {
+      display: none;
+    }
     & .kq-hud .kq-subtitles {
       right: calc(var(--kq-t-captions-clear) / var(--kq-t-hud-zoom));
     }
@@ -2045,6 +2071,13 @@ html[data-kq-touch] .kqs-curtain {
     top: calc((144px + 30px * var(--kq-minimap-slot, 0)) / var(--kq-t-hud-zoom));
     width: max-content;
     max-width: calc(100% - var(--kq-reading-dock-left) - var(--kq-reading-dock-right));
+  }
+  /* A lit Aktion pill (a long „Halten – Lauschen“) reaches left into the dock's band: the control
+     outranks the notice, which starts below the pill's lowest place (184 px up the scaled arc). */
+  html[data-kq-touch]:not([data-kq-photo]):has(.kq-touch:not(.kq-hidden) .kq-t-btn.interact.lit)
+    .kq-root:not(:has(.kqc-boss:not([style*='display: none']))) .kq-hud .kq-toasts {
+    top: calc(max(144px + 30px * var(--kq-minimap-slot, 0),
+      100dvh - var(--kq-safe-b) - 18px - 184px * var(--kq-t-arc-scale) + 6px - var(--kq-safe-t)) / var(--kq-t-hud-zoom));
   }
   html[data-kq-touch]:not([data-kq-photo]) .kq-root:has(.kqc-boss:not([style*='display: none'])) .kq-hud .kq-toasts {
     top: calc((max(144px, var(--kq-boss-bottom, 0px) + 10px, var(--kq-tell-bottom, 0px) + 6px) - var(--kq-safe-t)) / var(--kq-t-hud-zoom));

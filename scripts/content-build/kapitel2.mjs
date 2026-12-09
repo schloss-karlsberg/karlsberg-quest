@@ -52,9 +52,9 @@ const clues = [
     nouns: ['n.gartenmauer'],
   }),
   clue('clue.k2.soll', {
-    title: 'Kerzenlicht in der Galerie', kind: 'object', at: [1205, -1207], r: 6, era: E, anchor: 'KB-B06', chapter: ch, fiction: true,
+    title: 'Kerzenlicht in der Galerie', prompt: 'Nach der Kerze schauen', kind: 'object', at: [1215, -1207], r: 6, era: E, anchor: 'KB-B06', chapter: ch, fiction: true,
     text: 'Durch die Fenster der Bildergalerie fällt ein einzelnes Kerzenlicht. Drinnen kniet Gottlob Soll am Westende und hebt ein Bodenbrett neben der Falltür des Büchsenmachers an. Er legt ein graues Buch hinein und klopft das Brett mit dem Handballen fest. Er sieht dich nicht.',
-    flags: ['flag.k2_versteck_gesehen'],
+    flags: ['flag.k2_versteck_gesehen'], req: { flags: ['k2.galerie_frei'] },
   }),
   clue('clue.k2.warnung', {
     title: 'Erinnerung: Die Warnung', kind: 'echo', room: KAB, r: 6, era: E, chapter: ch, fiction: true,
@@ -298,7 +298,6 @@ const dialogue = [
   say('laub.k2.lichter_licht', 'laub', 'Da unten im Nebel, das sind die Wagenlaternen. Denen haben Sie am Tor geleuchtet. Der General sieht Feuer. Jeder sieht, was er sucht.', found('clue.k2.laterne', { flag: 'flag.k2_tor', value: 'leuchten' }), { once: true }),
   say('laub.k2.lichter_dunkel', 'laub', 'Das Licht da unten, das schwankt: Das ist Ihre Laterne. Die von vorhin, aus der Allee. Fragen Sie nicht, wie. Erinnerungen räumen nicht auf.', found('clue.k2.laterne', { flag: 'flag.k2_tor', value: 'dunkel' }), { once: true }),
   say('laub.k2.spur_ende', 'laub', 'Hier hört seine Spur auf. Ab hier hat ihn jemand geführt.', beat('2.4'), { once: true }),
-  say('laub.k2.sicher', 'laub', 'Sie sind drüben. Halten Sie Q, bevor er es sich anders überlegt.', beat('2.10-q'), { once: true }),
   say('hanne.k2.07', 'hanne', 'Gehen Sie. Und stellen Sie sich nicht vor die Wagen. Die halten heute für keinen.', talk('hanne', 'bye')),
   say('jost.k2.07', 'jost', 'Ich muss zum Zwinger. Die Hunde sind unruhig, seit die Wagen stehen.', talk('jost', 'bye')),
 ];
@@ -330,10 +329,10 @@ const spawn = (kind, [x, z], count, radius, extra = {}) => ({ kind, x, z, era: E
 export const K2_SPOTS = {
   allee: [1415, -815], // the optional hounds hold east of the marker route
   wachhaus: [1182, -1122], // in front of the north guardhouse KB-B38
-  galerie: [1205, -1205], // under the gallery windows (KB-B06)
+  galerie: [1215, -1201], // under the gallery windows (KB-B06)
   lichter: [[1138, -931], [1040, -902], [1232, -872]], // the lights on the slope below the Orangerie
   kisten: [[1304, -992], [1312, -1000], [1292, -1006], [1320, -984]], // Orangeriehof, the loading yard
-  kistenhof: [1310, -995],
+  kistenhof: [1313, -996],
   damm: [819, -875], // the dam of the Karlsbergweiher
 };
 const KS2 = K2_SPOTS;
@@ -466,7 +465,7 @@ const k2Quests = {
           where: place(...KS2.galerie, 20),
           spawn: [spawn('irrlicht', KS2.galerie, 2, 5, { leash: 25, group: 'k2.galerie', escorts: [{ kind: 'nebelling', n: 1 }], wave: [{ kind: 'nebelling', n: 2 }] })],
         },
-        { id: 'kerze', type: 'examine', clue: 'clue.k2.soll', text_de: 'Durchs Fenster der Galerie nach der Kerze schauen' },
+        { id: 'kerze', type: 'examine', after: ['lichter'], clue: 'clue.k2.soll', text_de: 'Durchs Fenster der Galerie nach der Kerze schauen' },
       ],
       rewards: { xp: 80 },
       available: { after: ['q.k2.wachbuch'] },

@@ -36,6 +36,13 @@
   border-left-color: rgba(220, 225, 235, 0.55);
   background: linear-gradient(90deg, rgba(12, 9, 6, 0.38), rgba(12, 9, 6, 0.14) 75%, transparent);
 }
+.kqq-tq.kqq-dormant {
+  border-left-color: rgba(215, 215, 216, 0.55);
+  color: #cdc9c4;
+}
+.kqq-tq.kqq-dormant .kqq-tq-title {
+  color: inherit;
+}
 .kqq-tq.kqq-offer {
   border-left-color: rgba(242, 199, 107, 0.75);
   background: linear-gradient(90deg, rgba(12, 9, 6, 0.42), rgba(12, 9, 6, 0.16) 75%, transparent);
@@ -1035,4 +1042,13 @@ html[data-kq-contrast] .kqj-card {
 /* The selected Steinfresser’s bar and crust tag own their part of the view during a fight. */
 .kq-waymark.kq-wm-bar-priority {
   display: none;
+}
+
+/* On a short screen „Ducken“ takes the escape line's place while the player stands in smoke; the
+   route stays marked in the world and the line returns once they crouch. Taller screens keep both. */
+@media (max-height: 500px) {
+  .kq-hud:has(.kq-prompt.show[data-owner='smoke-crouch'])
+    [data-quest='q.k3.festsaal'] [data-obj='hinaus'].kqq-lead {
+    display: none;
+  }
 }

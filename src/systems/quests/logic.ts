@@ -64,6 +64,7 @@ export interface QuestPayout {
   title: string;
   xp: number;
   items: { item: string; count: number }[];
+  itemNotes?: { item: string; bag: 'full' | 'stowed' }[];
   /** Codex facts unlocked by this turn-in (new ones only). */
   codex: string[];
   skills: { id: string; tier: number }[];
@@ -665,10 +666,12 @@ export class QuestBook {
     const xpReceipt = { amount: 0 };
     if (xp > 0) this.env.emit('xp:grant', { amount: xp, reason, receipt: xpReceipt });
     const items: QuestPayout['items'] = [];
+    const itemNotes: NonNullable<QuestPayout['itemNotes']> = [];
     for (const i of r.items ?? []) {
-      const receipt = { amount: 0 };
+      const receipt: NonNullable<GameEvents['item:grant']['receipt']> = { amount: 0 };
       this.env.emit('item:grant', { item: i.item, count: i.count ?? 1, reason, receipt });
       if (receipt.amount > 0) items.push({ item: i.item, count: receipt.amount });
+      if (receipt.bag) itemNotes.push({ item: i.item, bag: receipt.bag });
     }
     const facts = replay ? [] : [...(q.history ?? []).map((l) => l.fact).filter((f): f is string => !!f), ...(r.codex ?? [])];
     const fresh: string[] = [];
@@ -686,7 +689,7 @@ export class QuestBook {
     this.cleanup(q);
     this.track(id, false);
     if (!replay && !this.slice.unseen.includes(`q:${id}`)) this.slice.unseen.push(`q:${id}`);
-    const pay: QuestPayout = { id, title: q.title_de, xp: xpReceipt.amount, items, codex: fresh, skills: [...(r.skills ?? [])], quiet: !!q.quiet, main: q.kind === 'main' };
+    const pay: QuestPayout = { id, title: q.title_de, xp: xpReceipt.amount, items, ...(itemNotes.length ? { itemNotes } : {}), codex: fresh, skills: [...(r.skills ?? [])], quiet: !!q.quiet, main: q.kind === 'main' };
     if (!replay) this.onPayout(pay);
     if (q.next) this.offer(q.next);
     this.onChange('complete');
@@ -868,6 +871,7 @@ export class QuestBook {
     for (const q of this.running())
       for (const o of this.openObjectives(q)) {
         if ((o.type === 'examine' || o.type === 'echo') && o.clue && found(o.clue)) this.progress(q.id, o.id, need(o));
+        else if (o.type === 'talk' && o.npc && o.topic && this.env.flags[`talked.${q.chapter}.${o.npc}.${o.topic}`]) this.progress(q.id, o.id, need(o));
         else if (o.type === 'photo' && o.target && hasPhoto(o.target)) this.progress(q.id, o.id, need(o));
         else if (o.type === 'calm') {
           this.settleCalm(q, o);

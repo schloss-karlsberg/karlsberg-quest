@@ -10,6 +10,7 @@ addStrings('de', {
   'fx.cap.cough': '[Du hustest im Rauch]',
   'fx.cap.oblivion': '[Steine rieseln, ganz leise. Dann nichts.]',
   'fx.gauge.smoke': 'Rauch',
+  'fx.smoke.crouch': 'Ducken',
   'fx.smoke.hint': '„Rauch“ steigt hier an. Mit {key} ducken und weitergehen. Draußen sinkt der Balken.',
   'fx.smoke.hintTouch': '„Rauch“ steigt hier an. {key} antippen und weitergehen. Draußen sinkt der Balken.',
   'fx.smoke.warning': 'Rauch: Raus an die Luft!',

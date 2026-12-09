@@ -10,6 +10,7 @@
  *   value      → only together with `flag`
  *   below      → a numeric payload field (oil | t | level | value) is < below; `above` → >
  *   hasClue    → the clue (or every clue of a list) is in the inventory
+ *   unlessFlag → the named flag has not been set
  *   chapter, beat → payload[key] when the event carries it (story:beat, npc:talk), else the
  *                running story chapter / beat
  *   step, seq  → no condition: position inside a sequence (see `pickSequence`)
@@ -65,6 +66,8 @@ export function matchTrigger(line: DialogueLine, name: string, payload: unknown,
       const n = numericOf(p);
       if (n === null || typeof v !== 'number') return false;
       if (k === 'below' ? !(n < v) : !(n > v)) return false;
+    } else if (k === 'unlessFlag') {
+      if (truthy(c.flags[String(v)])) return false;
     } else if (k === 'hasClue') {
       const list = Array.isArray(v) ? v : [v];
       if (!list.every((id) => (c.clues ?? []).includes(String(id)))) return false;

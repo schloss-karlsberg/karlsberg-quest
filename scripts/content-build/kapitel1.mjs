@@ -45,7 +45,7 @@ const clues = [
     title: 'Kaspars Rock', kind: 'object', at: DZ.coatReach, r: 1.4, era: E, chapter: ch, fiction: true,
     // „Rock nehmen“, and only while Liese has not caught you at her lines (story k1_0b sets `k1.rock.frei`)
     prompt: 'Rock nehmen', pickupReceipt: 'Genommen.', req: { flags: ['k1.rock.frei'] },
-    text: 'Auf der hinteren Leine, zwischen Laken und Hemden, hängt ein dunkelblauer Rock mit Messingknöpfen, an den Ärmeln etwas zu lang. Liese schaut zum Weg. Hinter der zweiten Leine sieht sie dich nicht. (Fiktion: Liese, Kaspar und sein Rock sind erfunden.)',
+    text: 'Auf der hinteren Leine, zwischen Laken und Hemden, hängt ein dunkelblauer Rock mit Messingknöpfen, an den Ärmeln etwas zu lang. Vom Weg aus verdecken die Laken den Rock. (Fiktion: Liese, Kaspar und sein Rock sind erfunden.)',
     facts: ['cx.46'],
   }),
   clue('clue.k1.papier', {
@@ -143,7 +143,7 @@ const clues = [
   }),
   // counted on a walk around the Rund (story k1_9): Laub keeps the tally, so it is his line
   clue('clue.k1.amphitheater', {
-    title: 'Die Häuschen im Rund', kind: 'dialogue', at: AMPH, r: 42, era: E, anchor: 'KL-B40', chapter: ch, fiction: false,
+    title: 'Die Häuschen im Rund', kind: 'dialogue', at: [1899, 87], r: 6, era: E, anchor: 'KL-B40', chapter: ch, fiction: false,
     text: 'Häuschen zählen: Neunzehn kleine Häuser mit Schieferdach im Kreis um einen Wassergraben, in der Mitte eine Insel mit Pavillon. (19 Häuser nach Saarpfalz-Touristik; Form nach Katalog KL-B40, Hypothese.)',
     nouns: ['n.neunzehn', 'n.amphitheater'],
   }),
@@ -257,7 +257,7 @@ const facts = [{
 
 const beat = (b, x = {}) => ({ event: 'story:beat', chapter: ch, beat: b, ...x });
 const found = (id, x = {}) => ({ event: 'clue:found', id, ...x });
-const talk = (npc, topic) => ({ event: 'npc:talk', npc, chapter: ch, topic });
+const talk = (npc, topic, when = {}) => ({ event: 'npc:talk', npc, chapter: ch, topic, ...when });
 const echo = (id) => ({ event: 'echo:start', id });
 
 const dialogue = [
@@ -278,7 +278,7 @@ const dialogue = [
   say('soll.k1.07', 'soll', 'Achthunderttausend im Jahr. Das ganze Herzogtum. Jedes Dorf, jede Mühle, jeder Zoll. Achthunderttausend.', { ...talk('soll', 'zahl'), hasClue: 'clue.k1.rechenbrett' }, { src: [P('Einl. S. XXXIV (Stollreither)')] }),
   say('soll.k1.schloezer', 'soll', 'Beschlagnahmt. Lesen verboten. Ich lese es jeden Tag, damit ich weiß, was verboten ist.', found('clue.k1.schloezer'), { once: true }),
   say('soll.k1.08', 'soll', 'Das ist privat. … Jemand muss ja aufschreiben, was nicht bezahlt wird. Sonst war es nie.', { ...talk('soll', 'graues_buch'), hasClue: 'clue.k1.gegenbuch' }),
-  say('soll.k1.09', 'soll', 'Wenn Sie die Witwe sehen: Sagen Sie ihr, es ist angewiesen. Nein. Sagen Sie ihr nichts. Sie weiß es ja.', talk('soll', 'bye')),
+  say('soll.k1.09', 'soll', 'Wenn Sie die Witwe sehen: Sagen Sie ihr, es ist angewiesen. Nein. Sagen Sie ihr nichts. Sie weiß es ja.', talk('soll', 'bye', { unlessFlag: 'talked.k1.hanne' }), { once: true }),
   // Hanne
   say('hanne.k1.01', 'hanne', 'Sie sind nicht vom Hof. Sie gucken nicht über mich weg.', talk('hanne', 'greet'), { once: true }),
   ...seq(talk('hanne', 'matthes'), [
@@ -326,7 +326,6 @@ const dialogue = [
     ['hofgaertner.k1.04', 'hofgaertner', 'Papier und Siegellack liegen hinten am Tisch, für die Kübelschilder. Nehm Er, was Er braucht. Ich hab Rasen.'],
   ], { once: false }),
   say('hofgaertner.k1.05', 'hofgaertner', 'Den Rasen betritt der Gärtner. Sonst keiner. Man sieht jeden Fußtritt bis zum Abend.', talk('hofgaertner', 'rasen')),
-  say('hofgaertner.k1.bye', 'hofgaertner', 'Und schreib Er schön.', talk('hofgaertner', 'bye')),
   // the watchers at the gitter (after the Musterung they may be talked to; before it, E is the letter)
   say('gardist-tor.k1.01', 'gardist-tor', 'Weiter. Zu Fuß, wenn’s beliebt.', talk('gardist-tor', 'greet'), { once: false }),
   say('gardist.k1.01', 'gardist', 'Nicht stehen bleiben. Hier wird nicht gestanden, hier wird gewacht.', talk('gardist', 'greet'), { once: false }),
@@ -417,7 +416,7 @@ const spawn = (kind, [x, z], count, radius, extra = {}) => ({ kind, x, z, era: E
 // 1789 footprints, inside the playable area. The Schuldbuch arena moved 18 m east of the catalogue
 // value (1276/−1228 lies inside the rotunda KB-B07) onto the open Bauplatz lawn.
 export const K1_SPOTS = {
-  kuechenhof: [1212, -1180], // Küchenhof (TF-02), cobbles, behind the north wing
+  kuechenhof: [1212, -1185], // Küchenhof (TF-02), cobbles, behind the north wing
   // the Bauplatz lawn north-east of the rotunda KB-B07, 29 m from Hanne (1287/−1228): her 6 m talk
   // bubble must not overlap the boss's arena (playtest round 2: the book healed when you stepped near her)
   bauplatz: [1300, -1254],
@@ -428,7 +427,7 @@ export const K1_SPOTS = {
   kasuar: [1966, 92],
   festgarten: [1274, -986], // the Orangerie garden south of the Pfeilersaal
   festplaene: [[1282, -971], [1286, -958], [1272, -988]],
-  marken: { diane: [1169, -1636], sultan: [1227, -1466], fanfare: [1264, -1302], rauhreif: [1298, -1016], bijou: [1268, -950] },
+  marken: { diane: [1169, -1636], sultan: [1256, -1460], fanfare: [1264, -1302], rauhreif: [1298, -1016], bijou: [1268, -950] },
 };
 const KS = K1_SPOTS;
 const DOG = { diane: 'Diane', sultan: 'Sultan', fanfare: 'Fanfare', rauhreif: 'Rauhreif', bijou: 'Bijou' };
@@ -547,7 +546,7 @@ const k1Quests = {
           id: 'briefe', type: 'kill', enemy: 'mahnbrief', count: 6, after: ['rechenbrett', 'kaufbrief', 'heft'],
           text_de: 'Die Mahnbriefe im Küchenhof zerreißen',
           where: place(...KS.kuechenhof, 18),
-          spawn: [spawn('mahnbrief', KS.kuechenhof, 6, 7, { leash: 35, escorts: [{ kind: 'foliant', n: 1 }], wave: [] })],
+          spawn: [spawn('mahnbrief', KS.kuechenhof, 6, 4, { leash: 35, escorts: [{ kind: 'foliant', n: 1 }], wave: [] })],
         },
       ],
       rewards: { xp: 100, items: [{ item: 'item.charm.rechenpfennig' }] },
@@ -574,8 +573,8 @@ const k1Quests = {
         ln('hanne', 'Die Leute sagen Tränenberg zu dem Berg hier. Ob das so heißt, weiß ich nicht. Geweint wird jedenfalls.', { fact: 'cx.09', src: [src('HIB', 'Hobbyseite, Legende, unbelegt')] }),
       ],
       objectives: [
-        { id: 'soll', type: 'talk', npc: 'soll', topic: 'matthes', text_de: 'Den Kanzlisten nach Matthes fragen' },
         { id: 'zeichen', type: 'examine', clue: 'clue.k1.zeichen', text_de: 'Matthes’ Zeichen am Quader bei der Galerie untersuchen' },
+        { id: 'soll', type: 'talk', npc: 'soll', topic: 'matthes', text_de: 'Den Kanzlisten nach Matthes fragen' },
         {
           id: 'buch', type: 'kill', enemy: 'schuldbuch', count: 1, after: ['soll', 'zeichen'],
           text_de: 'Das Schuldbuch am Bauplatz bezwingen',
@@ -651,7 +650,7 @@ const k1Quests = {
         { id: 'seite', type: 'examine', clue: 'clue.k1.seite', after: ['rondell'], text_de: 'Auf den Tempelstufen Laterne anzünden ({lantern}) und die Seite lesen',
           hint_de: 'An den Stufen des Tempelplatzes die Laterne anzünden ({lantern}), dann die Seite untersuchen ({listen}).' },
         { id: 'flucht', type: 'reach', after: ['seite'], text_de: 'Hinunter zum Tosbecken! Wasser verwischt die Spur', where: place(1812, 203, 12) },
-        { id: 'heim', type: 'event', event: 'era:change', match: { to: 'today' }, after: ['flucht'], text_de: 'Q halten: zurück zur Quelle' },
+        { id: 'heim', type: 'event', event: 'era:change', match: { to: 'today' }, after: ['flucht'], text_de: 'Am Tosbecken der Meute entkommen' },
       ],
       rewards: { xp: 180, skills: [{ id: 'kartograf', tier: 2 }] },
     },

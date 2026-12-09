@@ -35,7 +35,7 @@ A beat with `timerWhile` can set `resumeTimer: true` to keep its counted seconds
 Older saves without gated clock progress and checkpoint retries start that timer at zero.
 
 A beat can mark itself a climax with `"climax": true` (a reveal, a boss arrival, a chase, a timed
-choice, the finale, the endings). While it runs, the level card, the quest payout card and a
+choice, the finale, the endings). While it runs, the level receipts, the quest payout card and a
 standalone skill card wait and come up whole once the story is in a beat without the mark; a card
 already on screen stays. Pages the player opens, quest banners and toasts are not held. A quest
 that is ready when its turn-in person is addressed is handed over in that person's own lines, with
@@ -90,6 +90,9 @@ file and the chapter/beat, reaction, or quest/objective id.
   select the fallback while the choice stays open. Reusing a choice id overwrites its saved answer.
   The diagnostic identifies an authored choice path that leaves a later prerequisite unset.
   Optional reactions from earlier beats and unreachable alternatives can produce warnings.
+- Use a `say.until` condition for instructions tied to an objective count, a choice, an
+  era, or a phase flag written by a boss reaction. The runtime checks the condition at
+  delivery and while the line waits, including under an echo or payout.
 - Every occurrence of a `say` id must resolve to the same text, including pack references,
   era overrides and ordered variants. Conflicts identify both definitions. Keep the recorded
   text intact when correcting a trigger.

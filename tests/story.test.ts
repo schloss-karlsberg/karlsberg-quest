@@ -154,6 +154,19 @@ describe('Chapter 2 progress and resume', () => {
     expect(game.book.offerAvailable('k2', night)).toEqual(expect.arrayContaining(['q.k2.bodenbrett', 'q.k2.lichter']));
   });
 
+  it('opens the Bodenbrett candle only after both gallery Irrlichter are defeated', () => {
+    const { engine, store, book, tick } = setup();
+    engine.goto('k2', 'k2_5');
+    const id = 'q.k2.bodenbrett';
+    book.offer(id);
+    book.handle('enemy:killed', { kind: 'irrlicht', group: 'k2.galerie' });
+    tick(1215, -1207);
+    expect(store.state.flags['k2.galerie_frei']).toBeUndefined();
+    book.handle('enemy:killed', { kind: 'irrlicht', group: 'k2.galerie' });
+    tick(1215, -1207);
+    expect(store.state.flags['k2.galerie_frei']).toBe(true);
+  });
+
   it('unlocks the Wachfeuer in a reloaded save that already skipped the Wachhaus', () => {
     const game = setup();
     const { engine, store, tick } = game;

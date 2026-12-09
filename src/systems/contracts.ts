@@ -249,7 +249,7 @@ declare module '../core/events' {
      * when a placed person stands in its way (it bounces off; `npc` = who). Nobody is hurt; the
      * court takes a struck watcher from 'forage:impact'.
      */
-    'world:pelt': { aim?: true; ax: number; ay: number; az: number; bx: number; by: number; bz: number; receipt: { hit: boolean; at?: number; x?: number; z?: number; npc?: string; watcher?: boolean } };
+    'world:pelt': { aim?: true; ax: number; ay: number; az: number; bx: number; by: number; bz: number; receipt: { hit: boolean; at?: number; x?: number; z?: number; npc?: string; watcher?: boolean; landShort?: boolean } };
 
     // ---- interiors (owner: interiors) -----------------------------------------------------
     /**
@@ -409,7 +409,7 @@ declare module '../core/events' {
     /** Grant XP. Progression fills the optional receipt with the amount gained during emit. */
     'xp:grant': { amount: number; reason: string; x?: number; z?: number; receipt?: { amount: number }; /** What the level card says the levels were earned for (a chapter's completion). */ label?: string };
     /** Put items into the inventory. Progression fills the optional receipt with the accepted count. */
-    'item:grant': { item: string; count?: number; reason?: string; quiet?: boolean; receipt?: { amount: number } };
+    'item:grant': { item: string; count?: number; reason?: string; quiet?: boolean; receipt?: { amount: number; bag?: 'full' | 'stowed' } };
     /**
      * Take items out of the pack (a thrown chestnut). Progression fills the optional receipt with
      * the count it took (0: there were none).

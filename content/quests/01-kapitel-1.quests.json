@@ -478,7 +478,7 @@
           "text_de": "Die Mahnbriefe im Küchenhof zerreißen",
           "where": {
             "x": 1212,
-            "z": -1180,
+            "z": -1185,
             "r": 18,
             "era": "1789"
           },
@@ -486,10 +486,10 @@
             {
               "kind": "mahnbrief",
               "x": 1212,
-              "z": -1180,
+              "z": -1185,
               "era": "1789",
               "count": 6,
-              "radius": 7,
+              "radius": 4,
               "leash": 35,
               "escorts": [
                 {
@@ -602,17 +602,17 @@
       ],
       "objectives": [
         {
+          "id": "zeichen",
+          "type": "examine",
+          "clue": "clue.k1.zeichen",
+          "text_de": "Matthes’ Zeichen am Quader bei der Galerie untersuchen"
+        },
+        {
           "id": "soll",
           "type": "talk",
           "npc": "soll",
           "topic": "matthes",
           "text_de": "Den Kanzlisten nach Matthes fragen"
-        },
-        {
-          "id": "zeichen",
-          "type": "examine",
-          "clue": "clue.k1.zeichen",
-          "text_de": "Matthes’ Zeichen am Quader bei der Galerie untersuchen"
         },
         {
           "id": "buch",
@@ -1051,7 +1051,7 @@
           "after": [
             "flucht"
           ],
-          "text_de": "Q halten: zurück zur Quelle"
+          "text_de": "Am Tosbecken der Meute entkommen"
         }
       ],
       "rewards": {
@@ -1419,16 +1419,16 @@
           "text_de": "Sultans Marke (auf der Nordterrasse)",
           "place": [
             {
-              "x": 1227,
-              "z": -1466,
+              "x": 1256,
+              "z": -1460,
               "era": "1789"
             }
           ],
           "spawn": [
             {
               "kind": "streuner",
-              "x": 1227,
-              "z": -1466,
+              "x": 1256,
+              "z": -1460,
               "era": "1789",
               "count": 1,
               "radius": 3,

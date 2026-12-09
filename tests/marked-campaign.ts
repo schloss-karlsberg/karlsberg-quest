@@ -25,7 +25,8 @@ import { combatRow } from '../src/systems/quests/combatRule';
 import story from '../src/systems/story';
 import { holdSeconds, substituteName, subtitlePages } from '../src/systems/story/dialogue/presenter';
 import { anchorInRange, isReturnHold, shiftAnchor } from '../src/systems/story/shiftAnchor';
-import type { EndingId } from '../src/systems/story/types';
+import { evaluate } from '../src/systems/story/engine';
+import type { Condition, EndingId } from '../src/systems/story/types';
 import { loadBundledStories, storiesInPlay } from '../src/systems/story/stories';
 import walk from '../src/systems/walk';
 import { fight, type Encounter } from './combat-bots';
@@ -52,7 +53,8 @@ export interface CampaignHudLoadout {
  * Movement between markers and the remaining feature inputs are modeled at their event
  * boundaries. The collision-backed tests exercise detailed terrain, stairs and doors.
  */
-export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispose: () => void, ending: EndingId, measureFirstHour = false) {
+export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispose: () => void, ending: EndingId, measurement: 'first-hour' | 'campaign' | false = false, onTick?: () => void) {
+  const measureFirstHour = measurement === 'first-hour';
   const hudLoadouts: Record<string, CampaignHudLoadout> = {};
   let game = await boot();
   let { ctx, state, events, player, era, save, modalLayer } = game;
@@ -65,7 +67,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   });
   const groups = new Map<string, GameEvents['enemy:spawn']>();
   const firstBeats: string[] = [];
-  const radioLines: { id: string; beat: string; emit: number; read: number; walked: number; start?: number;
+  const radioLines: { id: string; until?: Condition; beat: string; emit: number; read: number; walked: number; start?: number;
     optional?: boolean; views: { start: number; end?: number; endedBy?: string; action?: string }[] }[] = [];
   let walked = 0;
   let admittedAt = Infinity;
@@ -85,11 +87,11 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   const tracker = vi.spyOn(Tracker.prototype, 'render');
   let choose = game.dialogue();
   function bind() {
-    if (measureFirstHour) {
-      game.events.on('dialogue:say', ({ id, text, ms }) => {
+    if (measurement) {
+      game.events.on('dialogue:say', ({ id, text, ms, until }) => {
         const filled = substituteName(text, state.state.systems.story?.name ?? '');
         const read = holdSeconds(filled.slice(subtitlePages(filled).at(-1)![0]), ms);
-        radioLines.push({ id: id ?? filled, beat: state.state.systems.story?.beat ?? '', emit: time, read, walked, views: [] });
+        radioLines.push({ id: id ?? filled, until: until as Condition | undefined, beat: state.state.systems.story?.beat ?? '', emit: time, read, walked, views: [] });
       });
       game.events.on('photo:good', () => { action = 'photo'; });
       game.events.on('court:admitted', () => {
@@ -110,19 +112,21 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
     const oldPack = pack;
     pack = null;
     const spent = packSpent;
-    events.on('xp:grant', ({ amount, reason, receipt }) => {
-      const received = progression.grantXp(amount, reason);
-      if (receipt) receipt.amount = received;
-    });
-    events.on('item:grant', ({ item, count, receipt }) => {
-      const received = progression.grantItem(item, count);
-      if (receipt) receipt.amount = received;
-    });
+    if (!game.measureLevels) {
+      events.on('xp:grant', ({ amount, reason, receipt }) => {
+        const received = progression.grantXp(amount, reason);
+        if (receipt) receipt.amount = received;
+      });
+      events.on('item:grant', ({ item, count, receipt }) => {
+        const received = progression.grantItem(item, count);
+        if (receipt) receipt.amount = received;
+      });
+      events.on('codex:unlocked', ({ factId }) => progression.codex(factId));
+      events.on('loot:place', (p) => progression.place({ ...p, drop: !!p.quest && !p.id.startsWith(`${p.quest}.`) }));
+      events.on('enemy:killed', (e) => progression.enemyKilled(e, enemyDef(e.kind)));
+      events.on('loot:clear', (p) => progression.clear(p));
+    }
     events.on('skill:grant', ({ skill, level }) => { state.mutable.skills[skill] = Math.max(state.mutable.skills[skill] ?? 0, level); });
-    events.on('codex:unlocked', ({ factId }) => progression.codex(factId));
-    events.on('loot:place', (p) => progression.place({ ...p, drop: !!p.quest && !p.id.startsWith(`${p.quest}.`) }));
-    events.on('enemy:killed', (e) => progression.enemyKilled(e, enemyDef(e.kind)));
-    events.on('loot:clear', (p) => progression.clear(p));
     events.on('enemy:spawn', (p) => {
       const saved = state.state.systems.combat?.groups[p.group];
       if (!saved || saved.killed < saved.count) groups.set(p.group, p);
@@ -260,6 +264,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   const continuedEras = new Set<string>();
   const continuedStates = new Set<string>();
   const trail: string[] = [];
+  const blankFor = new Map<string, number>();
   const activity = new Set<string>();
   const confirmedReturns = new Map<string, number>();
   let checkedImhoffText = false;
@@ -268,26 +273,37 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
     for (let step = 0; step < 24000 && !state.state.systems.story?.finished; step++) {
       time += dt;
       game.tick(dt);
+      onTick?.();
       quests.frame(dt);
       story.frame(dt);
 
       const s = state.state.systems.story!;
       const { chapter, beat } = s;
       const key = `${chapter}/${beat}`;
-      if (measureFirstHour) {
+      if (measurement) {
         const line = choose.state().dialogue;
         const id = line?.id ?? line?.text;
         if (id !== activeLine?.id) {
           if (activeLine) Object.assign(activeLine.views.at(-1)!, { end: time, endedBy: id ?? 'cleared', action });
           activeLine = radioLines.findLast((line) => line.id === id);
           if (activeLine) {
+            const { until } = activeLine;
+            if (measurement === 'campaign' && ['k2', 'k3', 'k4'].includes(chapter ?? '') && until && activeLine.start === undefined) {
+              const { flags, inventory } = state.state;
+              expect(evaluate(until, {
+                era: era.current, x: player.position.x, z: player.position.z, flags, inventory,
+                chronik: {}, scan: ctx.world.scanMode, map: false, stance: player.stance,
+                lantern: player.stats.lanternLit, caseFacts: () => null, room: s.room,
+                chapter, chapterTime: s.chapterTime,
+              }, {}, 'radio', 0), `${key} ${id} started after its expiry condition`).toBe(false);
+            }
             activeLine.start ??= time;
             activeLine.optional = line?.optional === true;
             activeLine.views.push({ start: time });
           }
         }
         action = undefined;
-        if (chapter === 'k2') {
+        if (measureFirstHour && chapter === 'k2') {
           const firstHour = storiesInPlay(loadBundledStories(), ctx.params).slice(0, 2);
           expect(firstBeats.filter((entry) => entry !== key)).toEqual(firstHour.flatMap((file) => file.beats.map((b) => `${file.chapter}/${b.id}`)));
           if (process.env.REPORT_GATE_RADIO === '1') {
@@ -298,6 +314,24 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       }
       const lead = window.kq?.quests?.lead();
       const target = ctx.ui.hud.waymark.target;
+      const objective = vi.mocked(ctx.ui.hud.stack).mock.calls.find(([, order]) => order === 30)?.[0];
+      if (objective?.classList.contains('kqs-show') && !objective.classList.contains('kqs-dup')) {
+        expect(objective.textContent?.replace(/^◆\s*/u, '').trim(), key).toBeTruthy();
+      }
+      for (const row of tracker.mock.lastCall?.[0] ?? []) {
+        if (row.main) expect(row.title.trim(), key).toBeTruthy();
+      }
+      {
+        const rows = tracker.mock.lastCall?.[0] ?? [];
+        const shown = !!objective?.classList.contains('kqs-show') && !!objective.textContent?.replace(/^◆\s*/u, '').trim();
+        const blank = s.active && !s.finished && !modalLayer.childElementCount && !choose.state().dialogue && !shown && !rows.some((row) => row.main);
+        if (blank) blankFor.set(key, (blankFor.get(key) ?? 0) + dt);
+        // The February and July seams name their standing goal: no silent stretch without a main
+        // direction (main had 1.3–2 s at k2_13, k2_13b and k3_2). Hiding the row is allowed elsewhere.
+        if (measurement === 'campaign' && (chapter === 'k2' || chapter === 'k3')) {
+          expect(blankFor.get(key) ?? 0, `${key} shows no main direction while nobody speaks`).toBeLessThan(1);
+        }
+      }
       const questProgress = s.active ? Object.entries(state.state.systems.quests?.quests ?? {})
         .filter(([id]) => defs.get(id)?.kind === 'main')
         .map(([id, q]) => [id, q.state, Object.entries(q.counts).filter(([objective, count]) =>
@@ -308,7 +342,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       const transient = echo ? 'echo' : overlay ? 'overlay' : speech ? 'speech' : null;
       const boundary = JSON.stringify([key, era.current, s.objective?.id, s.room, questProgress,
         echo ?? transient, player.stance, configuredPack()?.mode]);
-      if (!measureFirstHour && !continued.has(boundary) && !save.held && !player.frozen && (echo || holdTicks === 0)) {
+      if (!measureFirstHour && !game.measureLevels && !continued.has(boundary) && !save.held && !player.frozen && (echo || holdTicks === 0)) {
         continued.add(boundary);
         continuedBeats.add(key);
         continuedEras.add(era.current);
@@ -321,6 +355,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         holdTicks = 0;
         dispose();
         game = await boot();
+        activeLine = undefined;
         bind();
         const restored = state.state;
         expect(restored.era, key).toBe(before.era);
@@ -410,6 +445,9 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       }
       marker.mockClear();
 
+      if (game.measureLevels && ctx.ui.cards.showing?.startsWith('clue:')) {
+        ctx.ui.modals.closeAll();
+      }
       if (player.frozen || ctx.chronikFullEcho?.()) continue;
 
       const pick = modalLayer.byTestId(`ending-${ending}`);
@@ -544,7 +582,8 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       const blow = horn.blow;
       if (blow) {
         // The marker names the horn; standing at it, the player holds the key for three notes.
-        expect(lead?.label ?? s.objective?.text, detail).toMatch(/Horn blasen: drei lange Töne/);
+        expect(lead?.label ?? s.objective?.text, detail).toBe(`Horn: Ton ${blow.done + 1} von 3`);
+        expect(tracker.mock.lastCall?.[0].find((row) => row.main)?.title, detail).toBe(`Horn: Ton ${blow.done + 1} von 3`);
         expect(target, detail).not.toBeNull();
         for (const e of blow.step(dt, !!near)) events.emit('hunt:blow', { phase: e.type, n: 'n' in e ? e.n : blow.done });
         if (blow.finished) horn.blow = null;
@@ -614,9 +653,11 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       beatTime: final.beatTime, quests: state.state.systems.quests?.tracked, flags: Object.keys(state.state.flags).filter((key) => key.startsWith('quest.q.k1.kleider')) })).toBe(true);
     const authored = storiesInPlay(loadBundledStories(), ctx.params);
     expect([...new Set(firstBeats)]).toEqual(authored.flatMap((file) => file.beats.map(({ id }) => `${file.chapter}/${id}`)));
-    expect([...continuedBeats]).toEqual(authored.flatMap((file) => file.beats.map(({ id }) => `${file.chapter}/${id}`)));
-    expect([...continuedEras].sort()).toEqual([...ERAS].sort());
-    expect([...continuedStates]).toEqual(expect.arrayContaining(['speech', 'overlay', 'echo', 'prone']));
+    if (!game.measureLevels) {
+      expect([...continuedBeats]).toEqual(authored.flatMap((file) => file.beats.map(({ id }) => `${file.chapter}/${id}`)));
+      expect([...continuedEras].sort()).toEqual([...ERAS].sort());
+      expect([...continuedStates]).toEqual(expect.arrayContaining(['speech', 'overlay', 'echo', 'prone']));
+    }
     expect(final.ending).toBe(ending);
     expect(checkedImhoffText).toBe(true);
     expect([...quarryHandoffEras]).toEqual(['1796', 'today']);

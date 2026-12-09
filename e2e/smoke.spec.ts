@@ -380,25 +380,30 @@ test.describe('world', () => {
       k.press('KeyC');
       const crouch = k.state().player.stance;
       k.press('KeyC');
+      k.ctx.ui.cards.hold('flight-toast-test', true);
       k.press('Digit1');
       const flyToday = k.ctx.player.flying;
-      k.press('Digit1');
       k.setEra('1789');
+      k.ctx.ui.cards.hold('flight-toast-test', false);
       k.press('Digit1');
+      k.step(120);
       const fly1789 = k.ctx.player.flying;
+      const flightNotice = [...document.querySelectorAll('.kq-toasts .kq-notice')]
+        .map((el) => el.textContent?.trim()).some((text) => text === 'Geisterblick' || text === 'Zurück auf dem Boden');
       // save round trip into a throwaway slot
       const sm = k.ctx.save;
       sm.enabled = true;
       sm.save('e2e', 'test');
       const raw = localStorage.getItem('kq.save.v1.e2e');
       sm.delete('e2e');
-      return { walked, crouch, flyToday, fly1789, saved: raw !== null && JSON.parse(raw).era === '1789' };
+      return { walked, crouch, flyToday, fly1789, flightNotice, saved: raw !== null && JSON.parse(raw).era === '1789' };
     });
     expect(r.walked).toBeGreaterThan(0.8);
     expect(r.walked).toBeLessThan(4.5); // walk speed ≈ 3.2 m/s
     expect(r.crouch).toBe('crouch');
     expect(r.flyToday).toBe(true);
     expect(r.fly1789).toBe(false);
+    expect(r.flightNotice).toBe(false);
     expect(r.saved).toBe(true);
     expect(errors).toEqual([]);
   });

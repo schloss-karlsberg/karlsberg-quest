@@ -546,16 +546,16 @@
           "group": "k2.galerie",
           "text_de": "Die Irrlichter vor den Galeriefenstern bannen",
           "where": {
-            "x": 1205,
-            "z": -1205,
+            "x": 1215,
+            "z": -1201,
             "r": 20,
             "era": "1793-02"
           },
           "spawn": [
             {
               "kind": "irrlicht",
-              "x": 1205,
-              "z": -1205,
+              "x": 1215,
+              "z": -1201,
               "era": "1793-02",
               "count": 2,
               "radius": 5,
@@ -579,6 +579,9 @@
         {
           "id": "kerze",
           "type": "examine",
+          "after": [
+            "lichter"
+          ],
           "clue": "clue.k2.soll",
           "text_de": "Durchs Fenster der Galerie nach der Kerze schauen"
         }
@@ -874,16 +877,16 @@
           "group": "k2.kisten",
           "text_de": "Die Streuner zwischen den Kisten verscheuchen",
           "where": {
-            "x": 1310,
-            "z": -995,
+            "x": 1313,
+            "z": -996,
             "r": 22,
             "era": "1793-02"
           },
           "spawn": [
             {
               "kind": "streuner",
-              "x": 1310,
-              "z": -995,
+              "x": 1313,
+              "z": -996,
               "era": "1793-02",
               "count": 4,
               "radius": 8,

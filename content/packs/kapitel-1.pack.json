@@ -206,7 +206,7 @@
       "id": "clue.k1.rock",
       "title_de": "Kaspars Rock",
       "kind": "object",
-      "text_de": "Auf der hinteren Leine, zwischen Laken und Hemden, hängt ein dunkelblauer Rock mit Messingknöpfen, an den Ärmeln etwas zu lang. Liese schaut zum Weg. Hinter der zweiten Leine sieht sie dich nicht. (Fiktion: Liese, Kaspar und sein Rock sind erfunden.)",
+      "text_de": "Auf der hinteren Leine, zwischen Laken und Hemden, hängt ein dunkelblauer Rock mit Messingknöpfen, an den Ärmeln etwas zu lang. Vom Weg aus verdecken die Laken den Rock. (Fiktion: Liese, Kaspar und sein Rock sind erfunden.)",
       "where": {
         "x": 1001.08,
         "z": -880.9,
@@ -684,9 +684,9 @@
       "kind": "dialogue",
       "text_de": "Häuschen zählen: Neunzehn kleine Häuser mit Schieferdach im Kreis um einen Wassergraben, in der Mitte eine Insel mit Pavillon. (19 Häuser nach Saarpfalz-Touristik; Form nach Katalog KL-B40, Hypothese.)",
       "where": {
-        "x": 1935,
+        "x": 1899,
         "z": 87,
-        "radius": 42,
+        "radius": 6,
         "era": "1789",
         "anchor": "KL-B40"
       },
@@ -1191,8 +1191,10 @@
         "event": "npc:talk",
         "npc": "soll",
         "chapter": "k1",
-        "topic": "bye"
-      }
+        "topic": "bye",
+        "unlessFlag": "talked.k1.hanne"
+      },
+      "once": true
     },
     {
       "id": "hanne.k1.01",
@@ -1625,17 +1627,6 @@
         "npc": "hofgaertner",
         "chapter": "k1",
         "topic": "rasen"
-      }
-    },
-    {
-      "id": "hofgaertner.k1.bye",
-      "speaker": "hofgaertner",
-      "text_de": "Und schreib Er schön.",
-      "trigger": {
-        "event": "npc:talk",
-        "npc": "hofgaertner",
-        "chapter": "k1",
-        "topic": "bye"
       }
     },
     {

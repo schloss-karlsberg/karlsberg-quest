@@ -154,25 +154,46 @@ describe('FireSim ("Rauch statt Öl")', () => {
 });
 
 describe('smoke teaching and retries', () => {
-  function attempt(saved = createInitialState(), touchMode = false, crouched = false, building = 'KB-B01') {
-    const unit = units.find((u) => u.building === building && u.ignite === 0)!;
+  function attempt(saved = createInitialState(), touchMode = false, crouched = false, building = 'KB-B01', atRoom?: string) {
+    const unit = units.find((u) => atRoom ? u.id.includes(atRoom) : u.building === building && u.ignite === 0)!;
     const state = new GameStateStore(saved);
     const events = new EventBus();
     const hint = vi.fn();
     const caught = vi.fn();
+    const prompt = vi.fn();
+    const gauge = vi.fn();
     events.on('player:caught', caught);
     const ctx = {
       state, events, t, scene: new Scene(), systems: new Map([['story', {}]]),
       input: { touchMode, bindings: { crouch: ['KeyV'] } },
+      ui: { hud: { prompt } },
       player: { position: new Vector3(unit.cx, unit.floor + 0.1, unit.cz), stance: crouched ? 'crouch' : 'stand' },
       settings: { state: { gentleMode: false } },
     } as unknown as GameContext;
-    const fire = new FireController(ctx, { setSmokeHint: hint } as unknown as FxUI, {} as Quality);
+    const fire = new FireController(ctx, { setSmokeHint: hint, setGauge: gauge } as unknown as FxUI, {} as Quality);
     fire.units = [unit];
     fire.sim = new FireSim(fire.units, FIRE_BASE_SECONDS);
     fire.sim.setClock(5);
-    return { state, events, ctx, hint, caught, fire };
+    return { state, events, ctx, hint, caught, fire, prompt, gauge };
   }
+
+  it.each([false, true])('warns upright visitors at the Prunktreppe and grants at least eight seconds (touch %s)', (touch) => {
+    const { fire, ctx, caught, prompt, gauge } = attempt(createInitialState(), touch, false, 'KB-B01', 'eg-prunktreppe');
+    const unit = fire.units[0]!;
+    expect(unit.collapse).not.toBeNull();
+    fire.setClock(unit.collapse! + 1);
+    fire.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith(touch ? 'Ducken' : 'V', 'Ducken', 'smoke-crouch', { low: true });
+    expect(gauge).toHaveBeenLastCalledWith('smoke', expect.any(Number));
+    expect(fire.sim!.smoke).toBeLessThan(1 / 3);
+    for (let tick = 1; tick < 479; tick++) fire.update(1 / 60);
+    expect(caught).not.toHaveBeenCalled();
+    ctx.player.stance = 'crouch';
+    fire.update(1 / 60);
+    expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'smoke-crouch');
+    fire.update(1 / 60);
+    expect(caught).toHaveBeenCalledExactlyOnceWith({ by: 'fire' });
+  });
 
   it('lets the combat fall finish when smoke reaches its limit during the fall', () => {
     const { state, events, ctx, caught, fire } = attempt();

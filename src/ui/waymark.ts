@@ -42,7 +42,9 @@ const WAYMARK_PANELS = [
   // The compact consumable row can make the vital panels wider than their dock.
   '.kq-dock-vitals > *', '.kq-dock-feed > * > *', '.kq-minimap', '.kq-touch .kq-t-btn',
   '.kqq-tq-title', '.kqq-to', '.kq-fx-gauge:not(.off)', '.kq-subtitles .line',
-  '.kq-prompt.show', '.kqs-bussole.kqs-show', '.kq-hunt-arrow > :is(svg, span)',
+  '.kq-prompt.show', '.kqs-bussole.kqs-show', '.kqp-card.kqp-in:not(.kqp-held, .kqp-out)', '.kq-hunt-arrow > :is(svg, span)',
+  // A whole receipt outranks the mark's label (docs/e2e-ci-coverage.md, crowded screens).
+  '.kq-toasts .kq-notice:not([hidden], .kq-notice-out)',
 ].join(', ');
 /** Furthest a mark moves to clear a panel (CSS px); beyond it the mark hides until the way is clear. */
 const WAYMARK_MAX_SHIFT = 160;

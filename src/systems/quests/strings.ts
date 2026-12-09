@@ -64,6 +64,7 @@ export const QUESTS_DE: Record<string, string> = {
   'journal.quests.missedChapter': 'Verpasst – mit dem Kapitel endete auch diese Aufgabe.',
   'journal.quests.none': 'Noch keine Aufgabe. Ein Zeichen über einer Person weist auf einen Auftrag hin.',
   'journal.quests.pick': 'Wähle links eine Aufgabe.',
+  'journal.quests.offers': 'Angebote',
   'journal.quests.giver': 'Auftrag von {name}',
   'journal.quests.turnin': 'Abgabe bei {name}',
   'journal.quests.history': 'Was erzählt wurde',

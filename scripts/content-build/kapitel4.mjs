@@ -11,7 +11,7 @@ const QUELLE_NOTES = [1063.4, -842];
 const STUFE = [1062.9, -832.5];
 const TAL = [497, -900];
 const WEST = [200, -905];
-const BAU = [503, -836];
+const BAU = [502.6, -835.1];
 // the yard WEST of the long Baumagazin (KB-B29): the bible's 509/-830 and 516/-822 lie inside the
 // building's footprint, so table, cart and wood stack stand in the open yard in front of it
 const TISCH = [495, -845];

@@ -31,6 +31,7 @@ const STORY_FLAGS = new Set([
   'court.admitted', // ch. 1 the gate inspector passes the letter check
   'k1.rock.frei', // ch. 1 the coat can be taken: set by k1_0b, cleared while Liese has seen you at her lines
   'flag.k3_objekt', // ch. 3 rescued object: tuergriff / dukat / uhr / nichts
+  'k2.galerie_frei', // Both gallery Irrlichter are gone (story rule k2-galerie-frei)
   'k2.wache_frei', // ch. 2 Wachhaus Irrlichter banned (story rule k2-wachfeuer-frei)
   'story.laub', // set when Laub first speaks at the spring (00-tour.story.json)
   'tour.station1.ready', // the guide's car-park talk, set and cleared by tour beat t2 (00-tour.story.json)

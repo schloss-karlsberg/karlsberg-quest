@@ -113,10 +113,56 @@ and the next key press.
   releasing and trying the return again after leaving interaction range.
 - [ ] Interrupt a required radio line both early and late with a payout. Listen for
   the whole silent line after the payout has cleared.
-- [ ] Play with physical touch input when a payout or level card appears beside the
-  buttons. Check hit targets while the floating stick is moving.
+- [x] Make the 640 × 360 talent shortcut tappable in the production phone sweep: it stacks above
+  the touch surface (z-index 15) and the sweep taps it open.
+- [ ] Play with physical touch input when a payout or level card appears beside the buttons, and
+  start the floating stick right next to the talent shortcut: it must steer, not open Talente.
 - [ ] Play Der Hof at 640 × 360 with two or three active quests and follow a lead
   belonging to a later row through a fight.
+
+## Round 25 dialogue and HUD follow-ups
+
+- [x] Retire late positional instructions and combat advice with authored expiry conditions. The story runtime checks the Zwinger stance, the Steinbrecher payout, the February-to-July seam and replacement horn signals.
+- [x] Explain the Festsaal choice before it accepts E. The Festsaal runtime tests verify the three spoken lines and 90-second clock.
+- [x] Keep Soll’s farewell errand to one delivery before meeting Hanne. The shipped dialogue test covers both the prior delivery and the Hanne visit.
+- [x] Count the three horn notes in the tracker and report short holds. The marker campaign checks the tracker and the horn unit cases use exact 2.2-second holds.
+- [x] Retire quest banners with an already completed first step and pay the Karlslust quest on reaching the Tosbecken. The story runtime covers both with shipped quests.
+- [x] Resolve room echoes and accept known conversation topics. The Chronik test pits the König against the overlapping Küchenhof echo. The story runtime credits the early Jost lesson.
+- [x] Keep the gallery echo and Laub’s trapdoor comment in separate reading slots. The story runtime checks that early credit and an unrelated echo ending leave the trapdoor comment waiting for the gallery's final caption.
+- [x] Fill the February and July tracker seams and keep accepted side-quest steps visible. The marked campaign checks the authored main rows and the live horn count.
+- [x] Show available side offers with their givers and places. The journal test uses the shipped Festpläne offer. Story runtime cases cover stale completion toasts and the first free slot for new side banners.
+- [x] Delay July fire ambience until the smoke beat. The renderer regression starts with the shipped July arrival and smoke configuration.
+- [x] Page the short touch radio in whole rows. Hosted screenshots at 568 × 320 and 667 × 375 show the first two Jaguar pages with the real HUD.
+- [ ] Review the revised radio lines with installed clips during the July gallery and before the Festsaal choice. Check the phone pages at 568 × 320 and 667 × 375 on real devices, including the last line of each page.
+- [ ] Hand-play the optional detour after the Karlslust payout and verify delayed quest notices during both chapter returns.
+## Round 25 world and progress
+
+- [x] Put both Orangerie servants, Sultan's mark and the gallery encounter on reachable outdoor approaches. The real-world follower checks the four approaches in `campaign-r25-wayfinding.test.ts`.
+- [x] Make the gallery candle an explicit examination with a page, even after earlier finds. See the Bodenbrett case in `chronik-session.test.ts`.
+- [x] Lead from Hanne to the Quader before Soll. The wayfinding regression resolves the first authored objective through the quest runtime.
+- [x] Move the Lehnstuhl pack out of the solid at (1195, −1097). The placement audit checks its new ground at (1203, −1102).
+- [x] Give the Bleiche exterior waypoints a 2.5 m arrival radius on both sides of the lines. `bleiche.test.ts` checks stepping in two metres short and the Karlslust follower walks the actual route.
+- [x] Route visitors on the south side of the July vestibule around its exterior wall before pointing through the open door. `campaign-r25-wayfinding.test.ts` checks collision from a grid around the door.
+- [x] Retain the active gallery objective alongside the chapter return, and keep the 1789 errand listed in the present. Both cases use the real quest definitions in `quests-runtime.test.ts`.
+- [x] Give the hunt chip three seconds of „Weiter“. The route bot crosses all four patrols without a catch across 15 seeds each. The stationary grid checks recovery to the beat.
+- [x] Give each level its receipt and expose unspent points by the XP bar. The marked campaign checks the receipt clock, and the progression and phone specs stage the presentation.
+- [x] Keep the Fuhrleute prerequisite visible while facing away and quiet full-bag pickups. See `chronik-session.test.ts` and `progression-level-hud.test.ts`.
+- [x] Warn early when upright in the Prunktreppe smoke and allow at least eight seconds before the first catch. `fx-fire.test.ts` uses the shipped smoke room.
+- [x] Explain overflow and stowed quest charms on the receipt. `quests-runtime.test.ts` tests the real July rewards and Jost’s charm.
+- [x] Give the Kasuar a readable charge and retain dodges on a short retry. `kasuar-dodge.test.ts` uses the errand and combat input over 15 seeds.
+- [x] Keep thrown chestnuts short of both tour deer. The forage tests use the authored stop and the camera tests score both deer from the marked approach.
+- [x] Open Pause on the first pointer-lock release, remove the coat’s promise of stealth and move the first courtyard ambush away from the door. Unit coverage uses the unlock event and the shipped quest positions.
+- [ ] Rewalk the Bleiche head-on and with a short stop before each drying line with voice on. Rewalk the July vestibule from the south with fire and speech active.
+- [x] Put the Rund count marker and examination on the west bank at (1899, 87). The real route test walks there outside the moat and the audit checks the point against the footprint and rooms.
+- [x] Move the Baumagazin location entry to (502.6, −835.1), the scorched page to (1235.6, −1185.1) and the Grusling lead and spawn to (1242, −1105). The placement audit checks the corrected ground.
+- [ ] At the Rund, check the island and Menagerie landscape views and the encounter from each side. The views and Mahnbriefe direction anchor at (1935, 87) touch KL-B40, KL-B41 and KL-B41a without a routable room. The group uses a player-relative spawn within 9 m toward the anchor.
+- [ ] At the Baumagazin, check the viewing sides of Soll’s pact at (495, −845) and Peter’s cart stone at (496.5, −822). Both sit in scenery solids outside the KB-B29 footprint, with exterior ground within about one metre.
+- [ ] Hand-play Behalten and the credits, the Steinfresser stoop, the first Steinfresser group and the first Strohmann phase.
+- [ ] Hand-play Kisten, Lehnstuhl, Kabinett and Gruslinge, then take a fresh look at the Kasuar.
+- [x] Let Laub point out the Schuldbuch on the final approach while keeping the route lead available from Soll. The marked replay checks that the line starts within the old 6.25 s wait and measured immediate playback.
+- [x] Clear the 640 × 360 keyboard smoke gauge and ducat receipt immediately after the Festsaal
+  choice: the tick feed steps aside on short desktop screens while a threat gauge is up.
+- [ ] Listen for Soll’s Rechenbrett aside during the Registratur visit with installed voice clips. The marker replay measures 12.25 s after examining it while Laub’s Registratur line finishes. The earlier order started the aside in 9.25 s by showing only 1.5 s of the preceding line in the same replay.
 
 ## Round 26 follow-up (the endings' pictures)
 

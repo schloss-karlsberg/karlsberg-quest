@@ -191,9 +191,11 @@ describe('shard plan of a selection', () => {
 
   it('sizes a selected run by its work and excludes the uninterrupted campaign from the full plan', () => {
     expect(minutes(pr(['docs/PRD.md']))).toEqual([]);
-    const small = minutes(pr(['src/systems/minimap/draw.ts']));
-    // The measured smoke and minimap cases together pass one selected shard's eight minutes.
-    expect(small.map((shard) => shard.specs)).toEqual(['quick.spec.ts', 'smoke.spec.ts', 'minimap.spec.ts']);
+    const minimap = pr(['src/systems/minimap/draw.ts']);
+    const small = minutes(minimap, 100);
+    expect(small).toHaveLength(2);
+    expect(small.flatMap(({ specs }) => specs.split(' ')).sort()).toEqual(['minimap.spec.ts', 'quick.spec.ts', 'smoke.spec.ts']);
+    expect(minutes(minimap, 0.1)).toHaveLength(3);
     const full = planSelection(pr(['src/boot.ts']), repo, { maxShards: 4, shardMinutes: 8 });
     expect(full).toHaveLength(4);
     expect(full.flatMap(({ specs }) => specs.split(' '))).not.toContain('campaign.spec.ts');

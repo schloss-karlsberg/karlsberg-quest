@@ -101,8 +101,8 @@ const patrols = [
   { chapter: 'k3', story: k3Story, id: 'k3_7', era: '1793-07', from: { x: 1270, z: -1293 }, quest: 'q.k3.hunde', objective: 'streuner', counts: {} },
 ] as const;
 
-const ways = ['watch', 'never', 'ignore', 'answer', 'late', 'upright', 'lit', 'random'] as const;
-type Way = typeof ways[number];
+const ways = ['watch', 'never', 'ignore', 'answer', 'late', 'upright', 'lit', 'random', 'chip'] as const;
+type Way = typeof ways[number] | 'free';
 const full = process.env.KQ_SNIFF_REPORT === '1';
 const gridReport = full || process.env.KQ_SNIFF_GRID === '1';
 const routeReport = full || process.env.KQ_SNIFF_ROUTES === '1';
@@ -136,11 +136,14 @@ function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enable
   let started = false;
   let minNose = Infinity;
   let chased = false;
+  const meter = new MeterMemory();
+  const windows: { seconds: number; metres: number }[] = [];
+  let clear: { at: number; point: Spot } | null = null;
   const stop = { at: Infinity, seconds: 0 };
   const walk = follow(w, leg.from, goal, undefined, (player) => {
     const time = ++ticks / 60;
     player.stats.lanternLit = way === 'lit';
-    if (!started && (leg.id === 'k3_7' ? !within(player.position, leg.from, 22) : time >= pack.delay!)) {
+    if (way !== 'free' && !started && (leg.id === 'k3_7' ? !within(player.position, leg.from, 22) : time >= pack.delay!)) {
       started = true;
       ctx.events.emit('threat:configure', { ...pack, seed });
       if (!enabled) sim()!.opt.nose = undefined;
@@ -169,7 +172,14 @@ function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enable
       (way !== 'late' || time >= lateAt || sniffs === 0) && (hunt.warningLeft > 0 || hunt.settleLeft > 0);
     const idle = time < idleUntil && (way === 'random' ||
       (way === 'ignore' && hunt.warningLeft === 0 && hunt.settleLeft === 0));
-    const hold = answer || (way === 'watch' && sniff) || (way === 'late' && sniff && time >= lateAt) || idle;
+    const cue = huntMeterView(hunt, meter, { reducedMotion: true, reducedFlash: true }).cue;
+    if (cue === 'clear') clear ??= { at: time, point: { x: player.position.x, z: player.position.z } };
+    else if (clear) {
+      windows.push({ seconds: time - clear.at, metres: Math.hypot(player.position.x - clear.point.x, player.position.z - clear.point.z) });
+      clear = null;
+    }
+    const chipHold = way === 'chip' && cue !== 'hidden' && cue !== 'clear';
+    const hold = chipHold || answer || (way === 'watch' && sniff) || (way === 'late' && sniff && time >= lateAt) || idle;
     Object.assign(stop, hold ? { at: (ticks - 0.5) / 60, seconds: Infinity } : { at: Infinity, seconds: 0 });
   }, undefined, {
     crouch, movementEvents: ctx.events, stop,
@@ -180,7 +190,7 @@ function cross(leg: typeof patrols[number], way: Way, seedOffset: number, enable
       return { point, kind: within(point, goal, 0.01) ? 'goal' : 'waypoint' };
     },
   });
-  const result = { reached: walk.reached, caught: !!caught(), growls, sniffs, seconds: walk.seconds, minNose, trace: walk.trace, legs: [...walk.legs, walk.end], state: sim()?.state ?? 'none', chased };
+  const result = { reached: walk.reached, caught: !!caught(), growls, sniffs, seconds: walk.seconds, minNose, trace: walk.trace, legs: [...walk.legs, walk.end], state: sim()?.state ?? 'none', chased, windows };
   hunt.dispose();
   quests.dispose();
   vi.clearAllMocks();
@@ -389,6 +399,24 @@ describe('sniff on the real campaign marker', () => {
       console.table([{ patrol: leg.id, ...rows }]);
       expect(rows.neverStops).toBeGreaterThanOrEqual(leg.id === 'k2_2' ? 1 : 8);
     }
+  }, 300_000);
+
+  it.each(patrols)('$id obeys the chip for 15 shipped-route crossings', (leg) => {
+    const baseline = cross(leg, 'free', 0, false).seconds;
+    const runs = Array.from({ length: 15 }, (_, seed) => cross(leg, 'chip', seed, true));
+    const windows = runs.flatMap((run) => run.windows);
+    const shortest = Math.min(...windows.map((w) => w.seconds));
+    const worstRatio = Math.max(...runs.map((run) => run.seconds / baseline));
+    const summary = {
+      patrol: leg.id, arrived: runs.filter((run) => run.reached).length,
+      caught: runs.filter((run) => run.caught).length, baseline,
+      crossing: Math.max(...runs.map((run) => run.seconds)), worstRatio, shortest,
+      leastMetres: Math.min(...windows.map((w) => w.metres)),
+    };
+    console.table([summary]);
+    expect(summary, JSON.stringify(summary)).toMatchObject({ arrived: 15, caught: 0 });
+    expect(worstRatio).toBeLessThanOrEqual(2.05);
+    expect(shortest).toBeGreaterThanOrEqual(3 - 1 / 60);
   }, 300_000);
 
   it.skipIf(!full).each(patrols)('$id reports 15 paired patrol seeds', (leg) => {

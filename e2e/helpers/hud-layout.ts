@@ -4,7 +4,7 @@ const HUD = [
   '.kq-minimap', '.kq-t-btn', '.kq-t-chip', '.kq-t-stick', '.kq-t-stick-ghost', '.kq-compass-clip',
   '.kq-tl > .kq-era-label', '.kq-tl > .kq-status', '.kq-tl > .kqt-room', '.kqs-objective',
   '.kqq-tq-title', '.kqq-to:not(.kqq-folding)', '.kqq-hint', '.kqq-via', '.kqq-turnin',
-  '.kq-dock-vitals > *', '.kq-oil', '.kq-stance', '.kq-prompt.show',
+  '.kq-dock-vitals > *', '.kqp-xp', '.kqp-talent-chip', '.kq-oil', '.kq-stance', '.kq-prompt.show',
   '.kq-subtitles .line', '.kqs-dlg.kqs-show .kqs-dlg-body', '.kq-toasts > .kq-notice:not(.kq-notice-out)',
   '.kq-dock-feed > * > *', '.kq-action-notice:not(.kq-notice-out)', '.kqs-bussole.kqs-show',
   '.kq-court-meter', '.kqs-wait', '.kqs-gauge', '.kqc-boss',
@@ -17,7 +17,7 @@ const HUD = [
 
 /** Boxes whose text must stay inside their own border box (a pill, chip, card or caption line). */
 const CONTAINED = [
-  '.kq-t-btn.interact', '.kq-prompt.show', '.kq-toasts > .kq-notice', '.kq-action-notice', '.kq-court-meter',
+  '.kq-t-btn.interact', '.kqp-talent-chip', '.kq-prompt.show', '.kq-toasts > .kq-notice', '.kq-action-notice', '.kq-court-meter',
   '.kqs-wait', '.kqp-card', '.kqk-card', '.kqq-banner', '.kq-subtitles .line', '.kq-photo-card',
 ].join(', ');
 

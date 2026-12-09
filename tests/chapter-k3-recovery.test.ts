@@ -385,7 +385,7 @@ describe('Chapter 3 quest recovery', () => {
     const { state, events, era, hooks, step } = await game('k3_4', true);
     const choiceLines = vi.fn();
     events.on('dialogue:say', ({ id }) => {
-      if (id === 'hanne.k3.05' || id === 'laub.k3.festsaal_wahl') choiceLines(id);
+      if (id === 'laub.k3.festsaal' || id === 'hanne.k3.05' || id === 'laub.k3.festsaal_wahl') choiceLines(id);
     });
 
     const enterFestsaal = () => {
@@ -399,7 +399,7 @@ describe('Chapter 3 quest recovery', () => {
 
     events.emit('shift:begin', { from: '1793-07', to: 'today' });
     delete state.mutable.flags['interior.room'];
-    expect(choiceLines.mock.calls.flat()).toEqual(['hanne.k3.05']);
+    expect(choiceLines.mock.calls.flat()).toEqual(['laub.k3.festsaal']);
     choiceLines.mockClear();
     era.set('today');
     step(22);
@@ -412,8 +412,8 @@ describe('Chapter 3 quest recovery', () => {
     expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.festsaal' });
 
     enterFestsaal();
-    step(25);
-    expect(choiceLines.mock.calls.flat()).toEqual(['hanne.k3.05', 'laub.k3.festsaal_wahl']);
+    step(35);
+    expect(choiceLines.mock.calls.flat()).toEqual(['laub.k3.festsaal', 'hanne.k3.05', 'laub.k3.festsaal_wahl']);
     expect(state.state.systems.story?.objective).toMatchObject({ id: 'k3.wahl' });
   });
 
