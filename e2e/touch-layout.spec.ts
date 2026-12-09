@@ -906,6 +906,8 @@ test.describe('production phone layout', () => {
       const k = window.kq!;
       const { events } = k.ctx;
       k.setEra('1789');
+      // The receipt follows the count, so the count spot's own „Untersuchen“ is spent.
+      k.ctx.state.mutable.inventory.clues.push('clue.k1.amphitheater');
       events.emit('quest:command', { op: 'start', id: 'q.k1.karlslust' });
       for (const objective of ['terrasse', 'rund']) {
         events.emit('quest:command', { op: 'progress', id: 'q.k1.karlslust', objective, n: 1 });
@@ -960,6 +962,8 @@ test.describe('production phone layout', () => {
       const k = window.kq!;
       k.setEra('1793-02');
       k.ctx.events.emit('quest:command', { op: 'reset', id: 'q.k1.karlslust' });
+      // An active main quest gives the radio card its goal line, as in play (the July leg reset it).
+      k.quests!.accept('q.k1.lohn');
       k.teleport(1452, -640, 330, -7);
       k.combat!.god(true);
       k.combat!.spawn('pikeur', { boss: true, dist: 13, group: 'layout-boss' });
