@@ -57,7 +57,7 @@ class Element {
 const DT = 1 / 60;
 const HALL = 'B01.2.og-festsaal';
 const QUEST = 'q.k3.festsaal';
-const EXPLAINING = ['hanne.k3.05', 'laub.k3.festsaal_wahl'];
+const EXPLAINING = ['laub.k3.festsaal', 'hanne.k3.05', 'laub.k3.festsaal_wahl'];
 const k3_4 = (chapter3.beats as unknown as Beat[]).find((beat) => beat.id === 'k3_4')!;
 
 async function game(start = 'k3_4') {
@@ -233,8 +233,8 @@ describe('the Festsaal beat as written', () => {
 
   it('starts the gauge after both explaining lines, only in the hall, and ends the choice only by it', () => {
     const wahl = (k3_4.on ?? []).find((reaction) => reaction.id === 'wahl')!.do;
-    expect(wahl.map((a) => (a.do === 'say' ? `${a.line}${a.wait ? '+wait' : ''}` : a.do))).toEqual(['hanne.k3.05+wait', 'laub.k3.festsaal_wahl+wait', 'flag']);
-    expect(wahl[2]).toMatchObject({ set: { 'festsaal.erklaert': true } });
+    expect(wahl.map((a) => (a.do === 'say' ? `${a.line}${a.wait ? '+wait' : ''}` : a.do))).toEqual(['laub.k3.festsaal+wait', 'hanne.k3.05+wait', 'laub.k3.festsaal_wahl+wait', 'flag']);
+    expect(wahl[3]).toMatchObject({ set: { 'festsaal.erklaert': true } });
     // the gauge waits on the explanation AND the hall: a list that ran to its end on the stair starts nothing
     const uhr = (k3_4.on ?? []).find((reaction) => reaction.id === 'uhr')!;
     expect(JSON.stringify(uhr.when)).toContain('"flag":"festsaal.erklaert"');
@@ -272,7 +272,7 @@ describe('the Festsaal choice in play', () => {
     g.position.set(1265.7, 351.4, -1130.4);
     g.enterHall();
     g.step(0.5);
-    expect(g.speaking()).toBe('hanne.k3.05');
+    expect(g.speaking()).toBe('laub.k3.festsaal');
     expect(g.chip()?.text).toBe('Hanne wartet');
     expect(g.gauge()).toBeUndefined();
     listen(g);
@@ -282,7 +282,7 @@ describe('the Festsaal choice in play', () => {
   it('shows a held chip while Hanne and Laub speak, then gives 90 s', async () => {
     const g = await game();
     g.enterHall();
-    // The hall's things are placed at once, and the objective says what to do.
+    // The hall’s props and objective are visible while the explanation runs.
     const cues: string[] = [];
     g.events.on('story:cue', ({ id }) => cues.push(id));
     g.step(DT * 2);
@@ -355,7 +355,7 @@ describe('the Festsaal choice in play', () => {
     g.settings.reducedMotion = false;
     g.enterHall();
     g.step(DT * 2);
-    for (const id of ['laub.k3.feuer', 'laub.k3.festsaal']) {
+    for (const id of ['laub.k3.feuer']) {
       const line = g.content.dialogue.get(id)!;
       const clip = (voiceManifest.lines as Record<string, { durationMs: number }>)[id]!;
       // the recording's length and the short tail a heard-out line keeps
@@ -363,19 +363,22 @@ describe('the Festsaal choice in play', () => {
     }
     const seen: string[] = [];
     let gaugeAt = Infinity;
+    let introFrom = Infinity;
     let hanneFrom = Infinity;
     let hanneDone = Infinity;
     for (let i = 0; i < 120 * 4 && gaugeAt === Infinity; i++) {
       g.step(0.25);
       const now = g.speaking();
       if (now && seen.at(-1) !== now) seen.push(now);
+      if (now === 'laub.k3.festsaal') introFrom = Math.min(introFrom, g.clock);
       if (now === 'hanne.k3.05') hanneFrom = Math.min(hanneFrom, g.clock);
       if (seen.includes('hanne.k3.05') && now !== 'hanne.k3.05') hanneDone = Math.min(hanneDone, g.clock);
       if (g.gauge()) gaugeAt = g.clock;
     }
     expect(seen).toEqual(EXPLAINING);
     expect(g.hooks.story!.shown().filter((id) => seen.includes(id))).toEqual(seen);
-    expect(hanneFrom).toBeLessThan(0.5);
+    expect(introFrom).toBeLessThan(0.5);
+    expect(hanneFrom).toBeGreaterThan(introFrom);
     // she stayed up long enough to be read, and the limit started only after her and Laub's rule
     expect(hanneDone - hanneFrom).toBeGreaterThan(5);
     expect(gaugeAt).toBeGreaterThan(hanneDone);

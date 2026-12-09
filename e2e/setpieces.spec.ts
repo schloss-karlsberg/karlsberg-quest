@@ -102,6 +102,7 @@ test.describe('set pieces', () => {
       for (let i = 0; i < 40 && !k.interiors.festsaal().active; i++) k.step(30);
       k.step(240);
       k.story.flush?.();
+      k.step(10);
     });
     const fest = await page.evaluate(() => (window.kq as Any).interiors.festsaal());
     expect(fest.active).toBe(true);

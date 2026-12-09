@@ -352,3 +352,12 @@ describe('bark rules (bible 08-stimmen)', () => {
     expect(quietReason({ ...q, dialogue: true })).toBe('dialogue');
   });
 });
+
+it('offers the shipped Soll errand once, and retires it when Hanne has been met', () => {
+  const lines = talkLines(K1, 'soll', 'k1');
+  const before = { era: '1789', chapter: 'k1', beat: 'k1_3', flags: {} };
+  const id = 'soll.k1.09';
+  expect(answer(lines, 'soll', 'k1', 'bye', before, new Set()).map((line) => line.id)).toEqual([id]);
+  expect(answer(lines, 'soll', 'k1', 'bye', before, new Set([id]))).toEqual([]);
+  expect(answer(lines, 'soll', 'k1', 'bye', { ...before, flags: { 'talked.k1.hanne': true } }, new Set())).toEqual([]);
+});

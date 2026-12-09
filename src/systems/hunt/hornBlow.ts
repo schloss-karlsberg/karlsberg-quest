@@ -90,7 +90,7 @@ export class HornBlow {
         return out;
       }
       this.held += dt;
-      if (this.held >= HORN_BLOW.note) {
+      if (this.held + 1e-8 >= HORN_BLOW.note) {
         this.sounding = false;
         this.held = 0;
         this.done++;
@@ -104,7 +104,7 @@ export class HornBlow {
     } else if (this.breath > 0) this.breath -= dt;
     else if (blowing) {
       this.sounding = true;
-      this.held = 0;
+      this.held = dt;
       out.push({ type: 'start', n: this.done + 1 });
     }
     return out;

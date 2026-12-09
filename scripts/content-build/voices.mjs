@@ -52,7 +52,6 @@ const dialogue = [
   ...group('laub.bark.enter_1789', 'laub', { event: 'era:change', to: '1789' }, [
     '1789. Atmen Sie ein. Es riecht nach Kalk und Geld.',
     'Kein Wald. Den hat man erst hinterher gepflanzt.',
-    'Der Hof. Gehen Sie zu Fuß. Wir dürfen hier nicht fahren.',
   ]),
   ...group('laub.bark.enter_fire', 'laub', { event: 'bark:enter-fire' }, [
     'Geduckt. Rauch geht nach oben, Sie gehen nach unten.',

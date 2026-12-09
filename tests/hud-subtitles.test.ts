@@ -19,7 +19,7 @@ class El {
   id = '';
   parent: El | null = null;
   readonly children: El[] = [];
-  readonly style: Record<string, string> = {};
+  readonly style = { setProperty: (_key: string, _value: string) => {} };
   readonly dataset: Record<string, string> = {};
   readonly classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
   constructor(readonly text = '') {}

@@ -210,7 +210,6 @@ const MANNLICH_NICHT_DABEI = 'Mannlich war nicht dabei. Er schreibt nach Bericht
 
 const dialogue = [
   // At the spring
-  say('marlene.k3.morgen', 'marlene', 'Du siehst aus, als hättest du ein Feuer gelöscht. Hast du heut Nacht geträumt? Du hast im Schlaf „Obacht“ gesagt.', beat('3.0'), { once: true }),
   say('marlene.k3.ausstellung', 'marlene', '2018 war in Saarbrücken eine Ausstellung, „Steinerne Macht“. Da lag vom Karlsberg fast nichts. Ein Türgriff, eine Uhr mit Alabaster, ein Dukat mit dem Schloss drauf, eine Pistole und ein Jagdmesser. Ein ganzes Schloss, und übrig bleibt ein Türgriff.', found('clue.k3.marlene'), { once: true, src: [src('RP18', 'P')] }),
   say('laub.k3.start', 'laub', 'Juli dreiundneunzig. Ich war nicht dabei. Ich bin erst vierzehn Jahre später geboren worden. Und trotzdem habe ich das Gefühl, ich sollte mich entschuldigen.', beat('3.0'), { once: true }),
   // Ehrenhof
@@ -281,7 +280,7 @@ const dialogue = [
   ]),
   say('laub.k3.hinauf', 'laub', 'Hinauf. Jetzt, nicht gleich.', beat('3.8'), { once: true, priority: 10 }),
   say('laub.k3.feuer', 'laub', '(hustend) Von unten nach oben. Erst das Stroh im Erdgeschoss, dann die Treppen, dann der Saal. Die gewölbte Küche brennt zuletzt. Gewölbe sind geduldig.', found('clue.k3.feuer'), { once: true }),
-  say('laub.k3.festsaal', 'laub', 'Der Festsaal. Hier oben liegt kein Stroh. Hier kommt das Feuer erst an, wenn unten nichts mehr übrig ist.', found('clue.k3.festsaal'), { once: true }),
+  say('laub.k3.festsaal', 'laub', 'Der Festsaal. Hier oben liegt kein Stroh. Hier kommt das Feuer erst an, wenn unten nichts mehr übrig ist.', beat('3.9'), { once: true }),
   // W5: Hanne stands in the burning hall (npc chapter 'k3f'); the story speaks Laub's line before the choice
   say('hanne.k3.05', 'hanne', 'Der war an der Tür zum Saal. Matthes hat die Wand drumrum gemacht. Nehmen Sie, was Sie wollen. Irgendwas soll übrig bleiben.', { event: 'npc:talk', npc: 'hanne', chapter: 'k3f', topic: 'greet' }),
   say('laub.k3.festsaal_wahl', 'laub', 'Eins. Nur eins. Nehmen Sie, was Sie tragen können, nicht, was am meisten wert ist.', beat('3.9'), { once: true }),
@@ -313,7 +312,7 @@ const dialogue = [
   // gesprochen von content/story/03-kapitel-3.story.json (Trigger '3.x' feuern nie von selbst).
   say('laub.k3.seite_offen', 'laub', 'Die Seite ist offen. Eintragen können Sie hier, bestätigen nur im Heute. Der Kommissär wartet im Ehrenhof. Er hat Zeit. Wir auch. Noch.', beat('3.5-seite'), { once: true }),
   say('laub.k3.kommissaer', 'laub', 'Der Kommissär ist da. Wenn Sie ihn lassen, sagt er, in wessen Namen. Danach brennt es. Gehen Sie hin, wenn Sie bereit sind, nicht vorher.', beat('3.7'), { once: true }),
-  say('laub.k3.draussen', 'laub', 'Taghell. Und die Meute ist da, angelockt vom Lärm. Lassen Sie die Laterne aus. Das Licht verrät Sie, und Ihre Schritte tun es auch.', beat('3.11'), { once: true }),
+  say('laub.k3.draussen', 'laub', 'Taghell. Und die Meute ist da, angelockt vom Lärm. Licht und Schritte verraten Sie. Leise weiter.', beat('3.11'), { once: true }),
   say('laub.k3.pforte', 'laub', 'Die Mauer hält sie ab. Hunde gehen nicht, wo Gärtner schimpfen. Atmen Sie. Dann nach Norden, zum Zwinger.', beat('3.11-pforte'), { once: true }),
   say('laub.k3.jaguar', 'laub', 'Augen. Gelb, auf Kniehöhe. Das ist kein Hund, das ist der Jaguar aus der Menagerie. Der Herzog hat ihn kommen lassen, damit man ihn ansieht. Jetzt sieht er uns an. Zielen Sie auf ihn. Zweimal Bannlicht, dann zieht er ab.', beat('3.11-jaguar'), { once: true }),
   say('laub.k3.jaguar_down', 'laub', 'Er wollte nur wissen, ob Sie echt sind. Sie sind es. Aufstehen. Leise.', beat('3.11-jaguar-down'), { once: true }),

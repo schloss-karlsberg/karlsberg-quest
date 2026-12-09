@@ -72,7 +72,7 @@ addStrings('de', {
   'hunt.blow.prompt': 'halten – Horn blasen',
   'hunt.blow.prompt.auto': 'Das Horn klingt',
   'hunt.blow.note': '[Horn: lang – Ton {n} von {of}]',
-  'hunt.blow.broken': '[Der Ton bricht ab]',
+  'hunt.blow.broken': 'Länger halten.',
   'hunt.blow.done': '[Horn: drei lange Töne. Die Hunde legen sich. Abgeblasen.]',
   'hunt.blow.auto': 'Du setzt das Horn an.',
   // K1 finale: lunges, the stand; K3: the kennel gates

@@ -1011,12 +1011,24 @@ export async function playK1(page: Page, o: PlayOptions = {}): Promise<void> {
   expect(w.beat).toBe('k1_15');
   expect(await qn(page, 'q.k1.karlslust', 'flucht')).toBe(1);
   await shot(page, '02-tosbecken');
-  await holdQ(page);
   expect(await untilQuest(page, 'q.k1.karlslust', 'done', 10)).toBe('done');
+  expect((await story(page)).era).toBe('1789');
+  await page.evaluate(() => {
+    const k = window.kq!;
+    const { __cna } = window as unknown as import('./prolog').QW;
+    __cna.until(() => !k.ctx.questRewardPending?.() && k.ctx.ui.cards.showing !== 'reward', 12);
+  });
+  await holdQ(page);
   expect(await page.evaluate(() => window.kq!.skills!.levels())).toMatchObject({ spurenleser: 1, kartograf: 2 });
   expect(await until(page, 'k1_17', 30)).toBe('k1_17');
   await shot(page, '03-raureif');
-  await page.evaluate(() => (window as unknown as { __cna: { until(f: () => boolean, s: number): boolean } }).__cna.until(() => window.kq!.story!.state().chapter === 'k2', 30));
+  const handover = await page.evaluate(() => {
+    const k = window.kq!;
+    const { __cna } = window as unknown as import('./prolog').QW;
+    const complete = __cna.until(() => k.story!.state().chapter === 'k2', 45);
+    return { complete, story: k.story!.state(), holds: k.ctx.ui.cards.holdReasons() };
+  });
+  expect(handover.complete, JSON.stringify(handover)).toBe(true);
   s = await story(page);
   expect(s.completed).toContain('k1');
   expect(s.chapter).toBe('k2');

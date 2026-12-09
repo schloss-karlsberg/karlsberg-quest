@@ -266,3 +266,10 @@ already cast speakers also need an owner `moss-run`.
   warning plays at the final Q hold with unfinished side quests.
 - [ ] Re-record `laub.k3.jaguar` and Hanne's changed jaguar quest lines. The errand now
   teaches aiming and two Bannlichter in that order.
+
+### Round 25 recording
+
+- [ ] Re-record `laub.k3.draussen` with the shorter garden warning from the July pack.
+- [ ] Record the updated `skills.laub.relief.3` in the present-day relief mode. The DGM1 Codex entry supplies the description of the relief features.
+- [ ] The `q.k3.strohmann` offer's second line is now „Vorne hat er Arme aus Dreschflegeln. Bleiben Sie in Bewegung.“ (the weak spot stays in the voiced `laub.k3.x.strohmann`).
+- [ ] Review the existing `laub.k3.festsaal` clip in its new place (it now opens the Festsaal explanation). Its recorded words still match. `marlene.k3.morgen` is retired and needs no recording.

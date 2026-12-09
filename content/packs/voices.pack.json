@@ -282,16 +282,6 @@
       "once": false
     },
     {
-      "id": "laub.bark.enter_1789.03",
-      "speaker": "laub",
-      "text_de": "Der Hof. Gehen Sie zu Fuß. Wir dürfen hier nicht fahren.",
-      "trigger": {
-        "event": "era:change",
-        "to": "1789"
-      },
-      "once": false
-    },
-    {
       "id": "laub.bark.enter_fire.01",
       "speaker": "laub",
       "text_de": "Geduckt. Rauch geht nach oben, Sie gehen nach unten.",

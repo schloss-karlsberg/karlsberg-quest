@@ -156,6 +156,7 @@ test('chapter 3: Continue on a fresh page restores the Festsaal floor and allows
     const k = window.kq as Any;
     const room = k.interiors.list().find((r: Any) => r.roomId === 'B01.2.og-festsaal');
     const handle = k.interiors.festsaal().spots.find((s: Any) => s.key === 'tuergriff');
+    for (let i = 0; i < 90 && !k.story.meters()['k3.wahl']; i++) k.step(30);
     // a step in front of the handle in Hanne's hand (she stands at the far end of the hall)
     const hanne = k.npc.list().find((f: Any) => f.npc === 'hanne');
     const d = Math.hypot(handle.x - hanne.x, handle.z - hanne.z);

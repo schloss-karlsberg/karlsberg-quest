@@ -29,6 +29,7 @@ export interface PageData {
   seen(id: string): void;
   bestiary(): Record<string, number>;
   speaker(id: string): string;
+  giverPlace?(q: QuestDef): string | null;
   /** The story's own objective line (the main step between two main quests), if any. */
   storyStep?(): string | null;
 }
@@ -70,8 +71,9 @@ export function renderQuests(el: HTMLElement, d: PageData): void {
   // no main quest in the list: the story's own line is the main step (F-30: „nothing under Hauptaufgabe“)
   const storyStep = d.storyStep?.();
   const step = storyStep && !active.some((q) => q.kind === 'main') ? objectiveInputText(storyStep, shift, d.ctx.input) : null;
+  const offers = all.filter((q) => q.kind === 'side' && st(q) === 'offered');
   const done = all.filter((q) => st(q) === 'done' || st(q) === 'failed').sort((a, b) => (d.progress(b.id)?.t ?? 0) - (d.progress(a.id)?.t ?? 0));
-  if (!selQuest || ![...active, ...done].some((q) => q.id === selQuest)) selQuest = active[0]?.id ?? done[0]?.id ?? null;
+  if (!selQuest || ![...active, ...offers, ...done].some((q) => q.id === selQuest)) selQuest = active[0]?.id ?? offers[0]?.id ?? done[0]?.id ?? null;
   const unseen = new Set(d.unseen());
   if (selQuest && unseen.delete(`q:${selQuest}`)) d.seen(`q:${selQuest}`);
   const rerender = () => preserveFocus(el, () => renderQuests(el, d));
@@ -79,6 +81,9 @@ export function renderQuests(el: HTMLElement, d: PageData): void {
   const row = (q: QuestDef) => {
     const s = st(q);
     const mark = s === 'ready' ? '?' : s === 'offered' ? '!' : s === 'done' ? '✓' : s === 'failed' ? '×' : q.kind === 'main' ? '◆' : '◇';
+    const who = s === 'offered' && q.kind === 'side'
+      ? [('npc' in q.giver ? d.speaker(q.giver.npc) : d.speaker(q.giver.voice)), d.giverPlace?.(q) ?? eraLabel(q.era)].filter(Boolean).join(' · ')
+      : '';
     return h(
       `button.kqj-qrow${q.id === selQuest ? '.kqj-on' : ''}${s === 'done' ? '.kqj-qdone' : ''}`,
       {
@@ -90,7 +95,7 @@ export function renderQuests(el: HTMLElement, d: PageData): void {
           rerender();
         },
       },
-      [h(`span.kqj-qm.kqj-qm-${s}`, { 'aria-hidden': 'true' }, mark), h('span.kqj-qt', q.title_de), unseen.has(`q:${q.id}`) ? h('span.kqj-fresh', t('journal.codex.fresh')) : null],
+      [h(`span.kqj-qm.kqj-qm-${s}`, { 'aria-hidden': 'true' }, mark), h('span.kqj-qt', who ? `${q.title_de} · ${who}` : q.title_de), unseen.has(`q:${q.id}`) ? h('span.kqj-fresh', t('journal.codex.fresh')) : null],
     );
   };
 
@@ -98,6 +103,8 @@ export function renderQuests(el: HTMLElement, d: PageData): void {
     h('h4', t('journal.quests.active')),
     step ? h('p.kqj-mainstep', { dataset: { testid: 'journal-mainstep' } }, [h('span.kqj-qm.kqj-qm-active', { 'aria-hidden': 'true' }, '◆'), h('span.kqj-qt', `${t('journal.quests.mainstep')}: ${step}`)]) : null,
     active.length ? h('div.kqj-qgroup', active.map(row)) : step ? null : h('p.kqj-empty', t('journal.quests.none')),
+    offers.length ? h('h4', t('journal.quests.offers')) : null,
+    offers.length ? h('div.kqj-qgroup', offers.map(row)) : null,
     done.length ? h('h4', t('journal.quests.done')) : null,
     done.length ? h('div.kqj-qgroup', done.map(row)) : null,
   ]);

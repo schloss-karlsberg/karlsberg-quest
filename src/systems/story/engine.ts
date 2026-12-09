@@ -507,9 +507,10 @@ export class StoryEngine {
       return;
     }
     // chapter complete
-    if (!s.completed.includes(f.chapter)) s.completed.push(f.chapter);
+    const firstCompletion = !s.completed.includes(f.chapter);
+    if (firstCompletion) s.completed.push(f.chapter);
     for (const u of [...(f.unlocks ?? []), ...(f.next ? [f.next] : [])]) if (!s.unlocked.includes(u)) s.unlocked.push(u);
-    this.host.chapterCompleted(f);
+    if (firstCompletion || f.chapter === 'enden') this.host.chapterCompleted(f);
     if (f.next && this.chapters.has(f.next)) this.goto(f.next, undefined, { handover: true });
     else {
       s.active = false;

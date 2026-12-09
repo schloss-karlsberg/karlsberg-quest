@@ -435,7 +435,7 @@ export class Hud {
       all.filter(([, p]) => !p.low).pop() ?? all.pop();
     const previous = this.promptTop;
     this.promptTop = topEntry?.[0] ?? null;
-    if (previous !== this.promptTop) this.onPromptProgress?.(0);
+    if (previous !== this.promptTop) this.setPromptProgress(0);
     const top = topEntry?.[1];
     if (this.promptTop) this.promptEl.dataset.owner = this.promptTop;
     else delete this.promptEl.dataset.owner;
@@ -474,7 +474,13 @@ export class Hud {
 
   /** A hold belongs to the prompt currently on screen. */
   promptProgress(owner: string, progress: number): void {
-    if (owner === this.promptTop) this.onPromptProgress?.(Math.min(1, Math.max(0, progress)));
+    if (owner === this.promptTop) this.setPromptProgress(progress);
+  }
+
+  private setPromptProgress(progress: number): void {
+    const fraction = Math.min(1, Math.max(0, progress));
+    this.promptEl.style.setProperty('--kq-hold-progress', `${fraction * 100}%`);
+    this.onPromptProgress?.(fraction);
   }
 
   private readonly promptBlocks = new Set<string>();

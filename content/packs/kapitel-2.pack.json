@@ -1757,17 +1757,6 @@
       "once": true
     },
     {
-      "id": "laub.k2.sicher",
-      "speaker": "laub",
-      "text_de": "Sie sind drüben. Halten Sie Q, bevor er es sich anders überlegt.",
-      "trigger": {
-        "event": "story:beat",
-        "chapter": "k2",
-        "beat": "2.10-q"
-      },
-      "once": true
-    },
-    {
       "id": "hanne.k2.07",
       "speaker": "hanne",
       "text_de": "Gehen Sie. Und stellen Sie sich nicht vor die Wagen. Die halten heute für keinen.",
