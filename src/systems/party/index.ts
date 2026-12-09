@@ -8,24 +8,31 @@
  *                 line on a match), 'credits:start' {seconds}, 'credits:done' {skipped} (exactly once).
  * Uses:           ctx.people (16 people, speakers bound so they stay talkable), 'animal:request'
  *                 (Diane and Bijou: spawn / lie / shine), 'cinematic:play' (the camera way round the
- *                 party, `lockInput: false`, not skippable by any key) and 'cinematic:stop', the
- *                 set (fest.ts: table, cake, gas stove with mulled wine, fire bowl, fairy lights,
- *                 lanterns; 5 draw calls on Mittel / Hoch, 3 on Niedrig).
- * Input:          moving or looking during the orbit hands the camera back (0.4 s), the strip runs
- *                 on to its end (credits:done {skipped: false}); Holding Enter, Escape or „Überspringen"
- *                 ends the credits (skipped: true). Reduced motion shows a static list.
+ *                 party: it takes the game as every cinematic does, `lockInput`, not skippable by
+ *                 any key) and 'cinematic:stop', the set (fest.ts: table, cake, gas stove with
+ *                 mulled wine, fire bowl, fairy lights, lanterns; 5 draw calls on Mittel / Hoch,
+ *                 3 on Niedrig).
+ * Input:          the camera way holds while it plays (the player stands; a key held from the walk
+ *                 in does not cancel it); holding Enter, Escape or „Überspringen" ends the credits
+ *                 (skipped: true). Reduced motion shows a static list and leaves the player free.
+ * The end:        after the credits of a finished story the closing card opens over the last
+ *                 picture: the group in two rows before the lights, facing the camera, the player
+ *                 in the middle (placements.ts `groupPicture`). „Frei erkunden" gives the camera
+ *                 back and sends everybody to their places.
  * Persistent:     slice `party` {variant, credits} only: no bodies (the story re-issues party:set on
  *                 resume); only credits playing in the loaded slot → credits:done {skipped: true}.
  * Dev:            `?party=museum|burn|keep` boots into the party at dusk and rolls the credits.
  * Debug/test API: window.kq.party (PartyHooks).
  */
-import type { Mesh, Object3D } from 'three';
+import { type Mesh, type Object3D, Vector3 } from 'three';
 import type { GameContext } from '../../core/context';
 import { creditsReducedMotion } from '../../core/motion';
 import { defineSystem } from '../../core/systems';
 import { addStrings } from '../../i18n';
 import { creditLines, creditSections } from './creditContent';
-import { PARTY_CHECKPOINT, TF01, yawTo } from './placements';
+import creditsFile from '../../../content/party/credits.json';
+import { h } from '../../ui/dom';
+import { type GroupPicture, PARTY_ARRIVAL } from './placements';
 import { PartyRuntime, type PartyBus, CREDITS_CINEMATIC } from './runtime';
 import { FestPartySet } from './fest';
 import type { PartySet } from './set';
@@ -43,6 +50,9 @@ declare module '../../core/state' {
   }
 }
 
+/** The camera owner of the last picture (ctx.cinematic). */
+export const PICTURE_OWNER = 'party-picture';
+
 /** Draw calls of the visible meshes under a root (stand-ins: one per skinned part). */
 function meshCalls(root: Object3D | undefined): number {
   if (!root || !root.visible) return 0;
@@ -57,7 +67,7 @@ function meshCalls(root: Object3D | undefined): number {
 addStrings('de', {
   'party.credits': 'Abspann',
   'party.hint': 'Enter halten: Überspringen',
-  'party.hint.camera': 'Enter halten: Überspringen · Bewegen: selbst umsehen',
+  'party.end': 'Ende',
   'party.skip': 'Überspringen',
   'party.explore': 'Frei erkunden',
   'party.title': 'Zum Titel',
@@ -78,7 +88,6 @@ class PartySystem {
     const strip = new CreditsStrip({
       label: ctx.t('party.credits'),
       hint: ctx.t('party.hint'),
-      hintCamera: ctx.t('party.hint.camera'),
       button: ctx.t('party.skip'),
     }, () => {
       this.rt.skip();
@@ -101,17 +110,45 @@ class PartySystem {
       cinematic: {
         available: () => !!ctx.systems.get('cinematic') && !ctx.systems.stats().find((s) => s.id === 'cinematic')?.failed,
       },
+      lastPicture: {
+        placePlayer: (x, z, yaw) => {
+          const pl = ctx.player;
+          const was = { x: pl.position.x, z: pl.position.z, yaw: pl.yaw };
+          pl.teleport(x, z, yaw);
+          pl.pitch = 0;
+          return was;
+        },
+        takeCamera: (shot) => this.takePicture(shot),
+        releaseCamera: () => ctx.cinematic.releaseCamera(PICTURE_OWNER),
+      },
     });
     ctx.events.on('credits:exit', () => {
       const story = ctx.state.state.systems.story;
       if (story?.chapter !== 'enden' || !story.finished) return;
       ctx.events.emit('world:quiet', { on: true, reason: 'credits-exit' });
+      // the last picture: the group stands for it, the card opens below their faces
+      const pictured = this.rt.lastPicture(true);
+      document.documentElement.setAttribute('data-kq-party-end', pictured ? 'picture' : 'card');
+      const end = creditsFile.end;
       const menu = ctx.ui.modals.open({
-        title: ctx.t('party.credits'),
-        className: 'kq-party-exit',
+        className: `kq-party-exit${pictured ? ' kq-party-pictured' : ''}`,
         closable: false,
-        backdrop: 'still',
-        onClose: () => ctx.events.emit('world:quiet', { on: false, reason: 'credits-exit' }),
+        // the group goes on standing there (15 fps behind the card); without it the frame holds
+        backdrop: pictured ? 'live' : 'still',
+        body: [
+          h('div.kq-party-end', { 'data-testid': 'party-end' }, [
+            h('div.kq-party-end-kicker', ctx.t('party.end')),
+            h('h2.kq-party-end-title', creditsFile.title),
+            h('p.kq-party-end-years', end.years),
+            ...end.lines.map((line) => h('p.kq-party-end-line', line)),
+          ]),
+        ],
+        onClose: () => {
+          document.documentElement.removeAttribute('data-kq-party-end');
+          this.rt.lastPicture(false);
+          ctx.events.emit('world:quiet', { on: false, reason: 'credits-exit' });
+          ctx.loop.requestRender();
+        },
         actions: [
           { label: ctx.t('party.explore'), primary: true },
           { label: ctx.t('party.title'), onClick: () => { menu.close(); ctx.events.emit('game:request-title', {}); } },
@@ -154,7 +191,35 @@ class PartySystem {
     return s;
   }
 
-  /** `?party=museum|burn|keep`: era today at the plateau checkpoint, facing the party, dusk, set, credits. */
+  /**
+   * The last picture's camera: held on the group while the closing card is open (the cinematic
+   * takeover: the player stands, the character is drawn). False when the camera is not free.
+   */
+  private takePicture(shot: GroupPicture['camera']): boolean {
+    const ctx = this.ctx;
+    const ground = (x: number, z: number) => ctx.world.heightAt(x, z);
+    const eye = new Vector3(shot.eye.x, ground(shot.eye.x, shot.eye.z) + shot.eye.y, shot.eye.z);
+    const look = new Vector3(shot.look.x, ground(shot.look.x, shot.look.z) + shot.look.y, shot.look.z);
+    const took = ctx.cinematic.takeCamera(PICTURE_OWNER, (cam) => {
+      cam.position.copy(eye);
+      cam.lookAt(look);
+      if (Math.abs(cam.fov - shot.fov) > 1e-4) {
+        cam.fov = shot.fov;
+        cam.updateProjectionMatrix();
+      }
+    }, {
+      showAvatar: true,
+      freeze: true,
+      // an era change, a load or death took the camera: the guests go back as well
+      onRelease: (reason) => {
+        if (reason !== 'release') this.rt.lastPicture(false);
+      },
+    });
+    if (took) ctx.loop.requestRender(3);
+    return took;
+  }
+
+  /** `?party=museum|burn|keep`: era today at the party's arrival point, facing the host, dusk, set, credits. */
   private devEntry(): void {
     const raw = this.ctx.params.get('party');
     if (!raw) return;
@@ -169,8 +234,8 @@ class PartySystem {
       setTimeout(() => {
         const ctx = this.ctx;
         if (ctx.era.current !== 'today') ctx.era.set('today');
-        const p = PARTY_CHECKPOINT;
-        ctx.player.teleport(p.x, p.z, yawTo(p.x, p.z, TF01.x, TF01.z));
+        const p = PARTY_ARRIVAL[v];
+        ctx.player.teleport(p.x, p.z, (-p.yaw * Math.PI) / 180);
         window.kq?.story?.look('dusk');
         ctx.events.emit('party:set', { variant: v });
         ctx.events.emit('party:credits', {});

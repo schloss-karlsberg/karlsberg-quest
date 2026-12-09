@@ -7,8 +7,9 @@ import { drawOnce } from './helpers/logic-page';
 /**
  * The end-of-game party (src/systems/party, bible 06 §8): `?party=burn` boots onto today's plateau
  * at dusk, the party stands (16 people, the dogs, the set), the credits roll (strip + a camera way
- * round the party with a spotlight per double), a key skips (credits:done {skipped: true}), then
- * the player walks and the guide is talkable. `?party=keep`: the dogs lie at the player's feet.
+ * round the party with a spotlight per double; it holds the game: a movement key does not cancel
+ * it), holding Enter skips (credits:done {skipped: true}), then the player walks and the guide is
+ * talkable. `?party=keep`: the dogs lie at the player's feet.
  * Screenshots: test-results/party/party-*.png.
  */
 const OUT = 'test-results/party';
@@ -60,7 +61,7 @@ async function bodiesIn(page: Page): Promise<void> {
   });
 }
 
-test('party (a): ?party=burn — ready, bodies, credits, spotlights, W hands the camera back, holding Enter skips, talk to the guide', async ({ page }) => {
+test('party (a): ?party=burn — ready, bodies, credits, spotlights, W does not cancel the camera way, holding Enter skips, talk to the guide', async ({ page }) => {
   const errors = trackErrors(page);
   const t0 = Date.now();
   await boot(page, 'burn');
@@ -94,28 +95,25 @@ test('party (a): ?party=burn — ready, bodies, credits, spotlights, W hands the
   await step(page, 40);
   shots.push(await shot(page, 'credits-strip'));
   await closeModals(page);
-  await expect(page.getByTestId('party-credits-hint')).toHaveText('Enter halten: Überspringen · Bewegen: selbst umsehen');
+  await expect(page.getByTestId('party-credits-hint')).toHaveText('Enter halten: Überspringen');
   await expect(page.locator('[data-testid="party-credits-skip"]')).toBeVisible();
 
-  // moving hands the orbit camera back: no skip, the strip runs on, the player moved
-  const cameraEvents = (await events(page, 'camera:override')).length;
+  // the camera way holds the game (round 26: a W held from the walk in cancelled it): the player
+  // stands, the camera keeps its way, nothing is skipped, the strip runs on
   const w0 = await page.evaluate(() => ({ ...window.kq!.ctx.player.position }));
   await page.evaluate(() => window.kq!.press('KeyW', 60));
   const w1 = await page.evaluate(() => ({ ...window.kq!.ctx.player.position }));
-  expect(Math.hypot(w1.x - w0.x, w1.z - w0.z)).toBeGreaterThan(0.3);
-  expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBeNull();
+  expect(Math.hypot(w1.x - w0.x, w1.z - w0.z)).toBeLessThan(0.05);
+  expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBe('party-credits');
+  expect(await page.evaluate(() => window.kq!.ctx.cinematic.cameraOwner)).toBe('cinematic');
   expect(await events(page, 'credits:done')).toEqual([]);
+  expect(await events(page, 'cinematic:end')).toEqual([]);
   expect(await page.evaluate(() => window.kq!.party!.state().credits)).toBe('playing');
-  // Wait for the camera blend itself to finish on the browser's animation clock.
-  await expect.poll(async () => (await events(page, 'camera:override')).slice(cameraEvents))
-    .toContainEqual({ active: false });
-  expect(await page.evaluate(() => window.kq!.ctx.cinematic.cameraOwner)).toBeNull();
   expect(await page.locator('[data-testid="party-credits"]').isVisible()).toBe(true);
-  await expect(page.getByTestId('party-credits-hint')).toHaveText('Enter halten: Überspringen');
   await step(page, 60);
   expect(await events(page, 'credits:done')).toEqual([]);
-  shots.push(await shot(page, 'walking-credits'));
-  // the HUD steps aside while the credits roll, even with the camera handed back: nothing sits on the skip button
+  shots.push(await shot(page, 'held-key-credits'));
+  // the HUD steps aside while the credits roll: nothing sits on the skip button
   const hudVis = () => page.evaluate(() => ['.kqs-bussole', '.kqs-objective'].map((q) => { const e = document.querySelector(q); return e ? getComputedStyle(e).visibility : 'none'; }));
   expect(await hudVis()).not.toContain('visible');
   const covered = await page.evaluate(() => {
@@ -319,7 +317,7 @@ test.describe('landscape phone', () => {
     });
   });
 
-  test('animated credits fit above the letterbox and a touch drag takes back the camera', async ({ page }) => {
+  test('animated credits fit above the letterbox and a touch drag leaves the camera way running', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await boot(page, 'burn');
     await bodiesIn(page);
@@ -327,8 +325,8 @@ test.describe('landscape phone', () => {
     const credits = page.getByRole('marquee');
     const touch = page.getByTestId('touch');
     await expect(credits).toBeVisible();
-    await expect(touch).toBeVisible();
-    await expect(touch.locator('button:visible')).toHaveCount(0);
+    // the camera way holds the game: the play surface and its buttons are out of the picture
+    await expect(touch).toBeHidden();
     const geometry = await credits.evaluate((band) => {
       const track = band.querySelector<HTMLElement>('[data-testid="party-credits-track"]')!;
       const bounds = band.getBoundingClientRect();
@@ -363,17 +361,19 @@ test.describe('landscape phone', () => {
     }
     const client = await page.context().newCDPSession(page);
     const point = (x: number) => ({ x, y: 150 });
-    expect(await touch.evaluate((el, { x, y }) => document.elementFromPoint(x, y) === el, point(360))).toBe(true);
+    const view = await page.evaluate(() => ({ yaw: window.kq!.ctx.player.yaw, pitch: window.kq!.ctx.player.pitch }));
     await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(360)] });
     for (const x of [380, 400, 420, 440]) {
       await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point(x)] });
     }
     await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await step(page, 0); // render consumes touch look before the fixed update checks for hand-back
+    await step(page, 0);
     const track = page.getByTestId('party-credits-track');
     const transform = await track.evaluate((el) => el.style.transform);
     await step(page, 60);
-    expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBeNull();
+    // the drag neither turned the player nor took the camera: the way round the party goes on
+    expect(await page.evaluate(() => ({ yaw: window.kq!.ctx.player.yaw, pitch: window.kq!.ctx.player.pitch }))).toEqual(view);
+    expect(await page.evaluate(() => window.kq!.cinematic!.playing())).toBe('party-credits');
     expect(await events(page, 'credits:done')).toEqual([]);
     await expect(credits).toBeVisible();
     expect(await track.evaluate((el) => el.style.transform)).not.toBe(transform);

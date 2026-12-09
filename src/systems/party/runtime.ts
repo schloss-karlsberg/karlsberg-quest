@@ -5,7 +5,7 @@
  */
 import type { CinematicKey, CinematicPlay } from '../cinematic/types';
 import { type CreditsPlan, creditsPlan } from './credits';
-import { type Activity, MARLENE_SPEC, MARLENE_STANDIN, SPOT_LAST, SPOT_ROUND, type PartyLayout, type Placement, TF01, type XZ, faceYaw, partyLayout } from './placements';
+import { type Activity, type GroupPicture, MARLENE_SPEC, MARLENE_STANDIN, SPOT_LAST, SPOT_ROUND, type PartyLayout, type Placement, TF01, type XZ, faceYaw, groupPicture, partyLayout } from './placements';
 import type { PartySetHandle } from './set';
 import { PARTY_VARIANTS, type PartySlice, type PartyVariant } from './types';
 
@@ -16,9 +16,6 @@ export const SKIP_HOLD = 1;
 export const CREDITS_CINEMATIC = 'party-credits';
 /** The party exists only in this era (today's plateau). */
 export const PARTY_ERA = 'today';
-/** The player moved this far (m) or turned this much (rad) during the orbit: the camera hands back. */
-export const HAND_BACK_MOVE = 0.05;
-export const HAND_BACK_TURN = 0.02;
 /** The 'world:quiet' reason the party holds (markers hidden, no survey point eingemessen). */
 export const QUIET_REASON = 'party';
 /** Seconds between two one-shot gestures of an `interact` person (seeded within). */
@@ -34,8 +31,8 @@ export interface PersonLike {
   readonly id: string;
   readonly specId: string;
   readonly root: { position: { x: number; y: number; z: number } };
-  play(clip: Activity | 'idle', o?: { loop?: boolean; fade?: number }): void;
-  face(yaw: number): void;
+  play(clip: Activity | 'idle' | 'wave', o?: { loop?: boolean; fade?: number }): void;
+  face(yaw: number, snap?: boolean): void;
   setVisible(v: boolean): void;
   dispose(): void;
 }
@@ -49,17 +46,24 @@ export interface StripLike {
   show(lines: readonly string[], reduced: boolean): void;
   /** Crawl progress from 0 to 1. */
   render(crawl: number): void;
-  /** The orbit camera is on (the hint offers "Bewegen: selbst umsehen") or handed back. */
-  camera?(on: boolean): void;
   skipHint?(visible: boolean): void;
   skipProgress?(fraction: number): void;
   hide(): void;
 }
 
-/** The player as the party reads it: position, and the view for the hand-back. */
+/** The player as the party reads it. */
 export interface PartyPlayer extends XZ {
   yaw?: number;
   pitch?: number;
+}
+
+/** The last picture's hands on the game (index.ts): the player's place in the group, the camera. */
+export interface LastPictureDeps {
+  /** Stand the player at x / z facing `yaw` (rad, the player's convention); returns where they stood. */
+  placePlayer(x: number, z: number, yaw: number): { x: number; z: number; yaw: number } | null;
+  /** Hold the camera on the group (false: the camera is not free, the picture is not taken). */
+  takeCamera(shot: GroupPicture['camera']): boolean;
+  releaseCamera(): void;
 }
 
 export interface PartyDeps {
@@ -81,6 +85,8 @@ export interface PartyDeps {
     /** The cinematic system is there (it answers cinematic:play). */
     available(): boolean;
   };
+  /** Absent (headless, tests): the credits end without the group picture. */
+  lastPicture?: LastPictureDeps;
   log?: (msg: string) => void;
 }
 
@@ -114,10 +120,6 @@ interface Credits {
   cam: 'pending' | 'on' | 'off';
   cameraId: string;
   reduced: boolean;
-  /** Where the player stood / looked when the orbit took the camera (movement or look → hand-back). */
-  base: Required<PartyPlayer> | null;
-  /** The player took the camera back (moved / looked) during this run. */
-  handedBack: boolean;
   nextPass: number;
   skipHeld: number | null;
 }
@@ -157,18 +159,14 @@ export class PartyRuntime {
       const c = this.credits;
       if (c?.cam !== 'pending' || p?.id !== c.cameraId) return;
       c.cam = 'on';
-      c.base = this.playerPose();
-      this.deps.strip?.camera?.(true);
     });
     bus.on('cinematic:end', (p: { id: string; skipped: boolean }) => {
       const c = this.credits;
       if (!c || p?.id !== c.cameraId) return;
       const was = c.cam;
       c.cam = 'off';
-      this.deps.strip?.camera?.(false);
-      // Rejected before it started (the camera is held) or our own hand-back (cam already 'off'):
-      // the strip runs on. Ended under us while on (era change,
-      // death): the credits end skipped.
+      // Rejected before it started (the camera is held): the strip runs on. Ended under us while
+      // on (era change, death): the credits end skipped.
       if (was !== 'on') return;
       if (p.skipped) this.finish(true);
       else {
@@ -306,6 +304,10 @@ export class PartyRuntime {
   private dropParty(): void {
     const p = this.party;
     if (!p) return;
+    if (this.picture) {
+      this.picture = null;
+      this.deps.lastPicture?.releaseCamera();
+    }
     this.party = null;
     for (const m of p.members) m.person?.dispose();
     p.set?.dispose();
@@ -331,13 +333,12 @@ export class PartyRuntime {
     const centre = this.party?.layout.centre ?? TF01;
     const plan = creditsPlan(centre, round, lines.length, last);
     const reduced = this.deps.reduced();
-    const c: Credits = { owner: this.slice, plan, t: 0, spot: 0, cam: 'off', cameraId: CREDITS_CINEMATIC, reduced, base: null, handedBack: false, nextPass: 0, skipHeld: null };
+    const c: Credits = { owner: this.slice, plan, t: 0, spot: 0, cam: 'off', cameraId: CREDITS_CINEMATIC, reduced, nextPass: 0, skipHeld: null };
     this.credits = c;
     this.spotlights.length = 0;
     c.owner.credits = 'playing';
     this.setQuiet(true);
     this.deps.strip?.show(lines, reduced);
-    this.deps.strip?.camera?.(false);
     if (!reduced) this.deps.strip?.render(0);
     this.deps.bus.emit('credits:start', { seconds: plan.seconds });
     if (this.credits === c && !reduced && this.deps.cinematic.available() && plan.keys.length >= 2) {
@@ -349,7 +350,9 @@ export class PartyRuntime {
   private playCamera(c: Credits, keys: CinematicKey[]): void {
     c.cam = 'pending';
     c.cameraId = c.nextPass ? `${CREDITS_CINEMATIC}-encore-${c.nextPass}` : CREDITS_CINEMATIC;
-    const spec: CinematicPlay = { id: c.cameraId, keys, skippable: false, lockInput: false };
+    // the camera way takes the game as every cinematic does: the player stands, movement and look
+    // wait (a key held from the walk in cannot cancel it); holding Enter, Escape or the button skip
+    const spec: CinematicPlay = { id: c.cameraId, keys, skippable: false, lockInput: true };
     this.deps.bus.emit('cinematic:play', spec);
     if (this.credits === c && c.cam === 'pending') c.cam = 'off';
   }
@@ -367,20 +370,63 @@ export class PartyRuntime {
     if (this.credits) this.finish(true);
   }
 
-  /** The player moved or looked during the orbit: give the camera back (0.4 s hand-back), the strip runs on. */
-  handBack(): boolean {
-    const c = this.credits;
-    if (!c || c.cam !== 'on') return false;
-    c.cam = 'off';
-    c.handedBack = true;
-    this.deps.strip?.camera?.(false);
-    this.deps.bus.emit('cinematic:stop', { id: c.cameraId });
-    return true;
+  // ---- the last picture ----------------------------------------------------------------------
+
+  /** The group stands for the closing card (set by `lastPicture(true)`). */
+  private picture: { back: { m: Member; x: number; z: number; yaw: number }[]; player: { x: number; z: number; yaw: number } | null } | null = null;
+
+  get pictured(): boolean {
+    return this.picture !== null;
   }
 
-  private playerPose(): Required<PartyPlayer> {
-    const p = this.deps.world.player();
-    return { x: p.x, z: p.z, yaw: p.yaw ?? 0, pitch: p.pitch ?? 0 };
+  /**
+   * The game's last frame (the closing card opens over it): everybody steps together in two rows
+   * before the table and the lights, facing the camera, the player in the middle of the front row,
+   * the dogs at their feet. `false` (the card closed): the camera goes back, the guests return to
+   * their places and the player stays where the picture was taken, facing the party.
+   */
+  lastPicture(on: boolean): boolean {
+    const lp = this.deps.lastPicture;
+    const p = this.party;
+    if (!on) {
+      const pic = this.picture;
+      if (!pic) return false;
+      this.picture = null;
+      lp?.releaseCamera();
+      for (const b of pic.back) {
+        const person = b.m.person;
+        if (!person) continue;
+        person.root.position.x = b.x;
+        person.root.position.z = b.z;
+        person.root.position.y = this.deps.world.heightAt(b.x, b.z);
+        person.face(b.yaw, true);
+        this.cue(b.m);
+      }
+      return true;
+    }
+    if (this.picture || !lp || !p?.visible) return false;
+    const g = groupPicture(p.layout);
+    if (!lp.takeCamera(g.camera)) return false;
+    const back: { m: Member; x: number; z: number; yaw: number }[] = [];
+    for (const m of p.members) {
+      const person = m.person;
+      const spot = g.people[m.pl.who];
+      if (!person || !spot || m.talking) continue;
+      back.push({ m, x: person.root.position.x, z: person.root.position.z, yaw: faceYaw(m.pl, p.layout, this.deps.world.player()) });
+      person.root.position.x = spot.x;
+      person.root.position.z = spot.z;
+      person.root.position.y = this.deps.world.heightAt(spot.x, spot.z);
+      person.face(g.yaw, true);
+      person.play('idle');
+      if (spot.wave) person.play('wave');
+    }
+    const player = lp.placePlayer(g.player.x, g.player.z, g.yaw);
+    g.dogs.forEach((spot, i) => {
+      const id = p.dogs[i];
+      if (id) this.deps.bus.emit('animal:request', { op: 'lie', id, x: spot.x, z: spot.z });
+    });
+    this.picture = { back, player };
+    return true;
   }
 
   private stopCredits(): Credits | null {
@@ -444,12 +490,6 @@ export class PartyRuntime {
     }
     const c = this.credits;
     if (!c) return;
-    // movement or look input (keys, mouse, touch stick: whatever moved or turned the player) hands the camera back
-    if (c.cam === 'on' && c.base) {
-      const q = this.playerPose();
-      const turned = Math.abs(Math.atan2(Math.sin(q.yaw - c.base.yaw), Math.cos(q.yaw - c.base.yaw))) > HAND_BACK_TURN || Math.abs(q.pitch - c.base.pitch) > HAND_BACK_TURN;
-      if (Math.hypot(q.x - c.base.x, q.z - c.base.z) > HAND_BACK_MOVE || turned) this.handBack();
-    }
     const previous = c.t;
     c.t += d;
     if (previous < SKIP_HINT_AT && c.t >= SKIP_HINT_AT) this.deps.strip?.skipHint?.(true);

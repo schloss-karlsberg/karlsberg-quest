@@ -195,7 +195,7 @@ it('reuses the phone chrome and key handler through repeated forced closes', () 
 
 it('drops every credits strip and restores the party set to its resource baseline', () => {
   const { body, documentElement } = setupDom();
-  const strip = new CreditsStrip({ label: 'Abspann', hint: '', hintCamera: '', button: 'Weiter' }, () => {});
+  const strip = new CreditsStrip({ label: 'Abspann', hint: '', button: 'Weiter' }, () => {});
   const set = new FestPartySet(() => 0, () => 'low');
   const scene = new Scene();
   const counts = disposalCounts();

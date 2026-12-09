@@ -24,6 +24,8 @@ class ElementStub extends EventTarget {
   }
   append() {}
   prepend() {}
+  setAttribute() {}
+  removeAttribute() {}
   querySelector() { return null; }
   remove() {}
   replaceChildren() {}
@@ -66,6 +68,7 @@ async function boot(ending: EndingId, flags: Record<string, string | boolean> = 
     world: { look: structuredClone(ERA_LOOKS.today), heightAt: () => 0, applyLook() {}, forest: { invalidate() {} } },
     player: { position: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, stance: 'stand', stats: { lanternLit: false, speed: 0 }, teleport() {}, writeState() {} },
     camera: new PerspectiveCamera(),
+    cinematic: { takeCamera: () => true, releaseCamera() {}, holdsFreeze: false, cameraOwner: null },
     loop: { manual: true },
     pause: { paused: false, reasons: new Set<string>() },
     audio: { ctx: null, bus: () => null, bindVoiceEmitter: () => () => {} },
@@ -164,7 +167,7 @@ describe('continuing a saved epilogue', () => {
 
   it('keeps the staged ending on game time through paused draws', async () => {
     const { ctx, hooks } = await boot('museum');
-    vi.stubGlobal('document', Object.assign(new EventTarget(), { body: { appendChild() {} }, querySelector: () => null }));
+    vi.stubGlobal('document', Object.assign(new EventTarget(), { body: { appendChild() {} }, documentElement: new ElementStub(), querySelector: () => null }));
     const ending = hooks.story!;
     const now = vi.spyOn(performance, 'now').mockReturnValue(0);
     try {
@@ -184,7 +187,7 @@ describe('continuing a saved epilogue', () => {
   it.each(['active', 'finished'] as const)('leaves the ending card available when the skip hook runs with the scene %s', async (scene) => {
     const { hooks, modal } = await boot('museum');
     const appendChild = vi.fn<(stage: ElementStub) => void>();
-    vi.stubGlobal('document', Object.assign(new EventTarget(), { body: { appendChild }, querySelector: () => null }));
+    vi.stubGlobal('document', Object.assign(new EventTarget(), { body: { appendChild }, documentElement: new ElementStub(), querySelector: () => null }));
     story.frame(0);
     const debugStory = hooks.story!;
     debugStory.ending('museum', true);

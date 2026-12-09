@@ -119,7 +119,8 @@ addStrings('de', {
   'story.end.confirm': '„{ending}“ wählen? Das lässt sich nicht ändern.',
   'story.end.keys': '← / → oder A / D: wechseln · Enter / {interact}: wählen',
   'story.end.next': 'Weiter',
-  'story.end.credits': 'Abspann',
+  // the epilogue's button: it leads to the party (the credits roll there)
+  'story.end.credits': 'Zum Fest',
   'story.end.skip': 'Überspringen',
   'story.end.epilogue': 'Epilog',
 });

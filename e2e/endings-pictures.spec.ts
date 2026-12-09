@@ -7,8 +7,10 @@
  * Each case attaches review frames (JPEG) at the key moments. Hosted runs keep them in the JSON
  * report of the shard (`e2e-timings-*` artifact, attachment bodies are base64); locally they are
  * in the HTML report. Nothing compares pixels: the assertions are about what is on screen (the
- * staged pieces exist, the HUD is out of the frame, the speaker stands near and in view, the
- * camera holds while a movement key is down, the closing card has its two buttons).
+ * staged pieces exist and the camera looks at them, the HUD and the character are out of the
+ * frame, whoever speaks at the party stands near and before the player, the credits camera holds
+ * while a movement key is down, the group stands for the last picture, the closing card has its
+ * text and its two buttons).
  */
 import { type Page, type TestInfo, expect, test } from '@playwright/test';
 import { logicParams } from './helpers/campaign';
@@ -108,39 +110,92 @@ function hudOverStage(page: Page): Promise<string[]> {
 
 const STAGE_FRAMES: Record<Ending, { t: number; name: string; big?: boolean }[]> = {
   museum: [
-    { t: 1.2, name: 'start' },
-    { t: 3.2, name: 'hounds-lying-down' },
-    { t: 5.4, name: 'risen', big: true },
-    { t: 6.8, name: 'sunrise' },
+    { t: 1.2, name: 'hounds-standing' },
+    { t: 4.4, name: 'lying-down' },
+    { t: 6.8, name: 'all-down-sunrise', big: true },
   ],
   burn: [
-    { t: 0.7, name: 'match' },
-    { t: 1.5, name: 'match-flame', big: true },
-    { t: 2.4, name: 'paper-catches' },
-    { t: 3.6, name: 'pages' },
-    { t: 5.2, name: 'memory' },
+    { t: 0.4, name: 'page-before-the-match' },
+    { t: 0.62, name: 'flare' },
+    { t: 1.3, name: 'flame', big: true },
+    { t: 2.1, name: 'paper-catches' },
+    { t: 2.9, name: 'page-burning-view-lifts' },
+    { t: 4.2, name: 'pages-in-the-air' },
+    { t: 5.8, name: 'first-memory' },
   ],
   keep: [
     { t: 1.2, name: 'trough' },
-    { t: 4.2, name: 'turning' },
-    { t: 6.4, name: 'prints', big: true },
-    { t: 8.2, name: 'prints-hold' },
-    { t: 10.2, name: 'eyes' },
+    { t: 4.0, name: 'turning-down' },
+    { t: 6.4, name: 'five-prints', big: true },
+    { t: 9.0, name: 'lifting-eyes-open' },
+    { t: 11.0, name: 'prints-and-eyes' },
   ],
 };
+
+/** The staged view and what stands in it. */
+function stageView(page: Page) {
+  return page.evaluate(() => {
+    const k = window.kq as Any;
+    const cam = k.ctx.camera;
+    const pl = k.ctx.player;
+    const turn = Math.atan2(Math.sin(cam.rotation.y - pl.yaw), Math.cos(cam.rotation.y - pl.yaw));
+    const match = k.ctx.scene.getObjectByName('ending-match');
+    return {
+      stage: document.documentElement.getAttribute('data-kq-stage'),
+      owner: k.ctx.cinematic.cameraOwner as string | null,
+      avatar: k.avatar?.state().visible as boolean | undefined,
+      pitch: cam.rotation.x as number,
+      turn: Math.abs(turn),
+      fov: cam.fov as number,
+      up: (cam.position.y - pl.position.y) as number,
+      match: !!match?.visible,
+      hounds: (k.hunt.tableau()?.lie.length ?? 0) as number,
+    };
+  });
+}
 
 for (const id of ['museum', 'burn', 'keep'] as const) {
   test(`${id}: the staged scene, its card and the epilogue button`, async ({ page }, info) => {
     const errors = trackErrors(page);
     await toChoice(page);
-    await frame(page, info, `${id}-00-choice`);
+    const fov0 = await page.evaluate(() => window.kq!.ctx.camera.fov);
     await choose(page, id);
+    const views: Record<string, Awaited<ReturnType<typeof stageView>>> = {};
     for (const [i, f] of STAGE_FRAMES[id].entries()) {
       const t = await stageTo(page, f.t);
       expect(t, `${id}: the scene is still playing at ${f.t} s`).toBeGreaterThanOrEqual(f.t - 0.11);
       await frame(page, info, `${id}-stage-${i + 1}-${f.name}-${f.t}s`, f.big);
+      const v = (views[f.name] = await stageView(page));
+      // the picture is the player's own view: no character in the lens, no HUD over it
+      expect(v, `${id} at ${f.t} s`).toMatchObject({ stage: id, owner: 'ending-stage' });
+      expect(v.avatar, `${id} at ${f.t} s: the character is not drawn`).not.toBe(true);
+      expect(await hudOverStage(page), `${id} at ${f.t} s: HUD over the picture`).toEqual([]);
     }
-    console.log(`[endings ${id}] hud over the stage: ${JSON.stringify(await hudOverStage(page))}`);
+    console.log(`[endings ${id}] views ${JSON.stringify(views)}`);
+    if (id === 'museum') {
+      // five hounds before you, the camera a little above the eye and close (it used to fly 6 m up)
+      expect(views['all-down-sunrise']!.hounds).toBe(5);
+      expect(views['all-down-sunrise']!.up).toBeGreaterThan(2.2);
+      expect(views['all-down-sunrise']!.up).toBeLessThan(3.4);
+      await expect(page.getByTestId('ending-bussole')).toBeVisible();
+    } else if (id === 'burn') {
+      // the close-up: a narrow lens down on the page, the match in it; then the view lifts
+      for (const name of ['flare', 'flame', 'paper-catches']) {
+        expect(views[name]!.match, name).toBe(true);
+        expect(views[name]!.fov, name).toBeLessThan(fov0 - 15);
+        expect(views[name]!.pitch, name).toBeLessThan(-0.4);
+      }
+      expect(views['pages-in-the-air']!.fov).toBeCloseTo(fov0, 1);
+      expect(views['pages-in-the-air']!.pitch).toBeGreaterThan(-0.15);
+      await expect(page.getByTestId('ending-memory')).toBeVisible();
+    } else {
+      // round and down to the prints behind you; later up along them, the eyes in the dark
+      expect(views['five-prints']!.turn).toBeGreaterThan(3);
+      expect(views['five-prints']!.pitch).toBeLessThan(-0.55);
+      expect(views['five-prints']!.hounds).toBe(0);
+      expect(views['prints-and-eyes']!.pitch).toBeGreaterThan(-0.25);
+      expect(views['prints-and-eyes']!.hounds).toBe(5);
+    }
     // the scene plays out on its own into the card
     await page.evaluate(() => {
       const k = window.kq as Any;
@@ -148,12 +203,19 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
     });
     await expect(page.getByTestId('ending-stage')).toHaveCount(0);
     await expect(page.getByTestId('ending-next')).toBeVisible({ timeout: ciScale(30_000) });
+    expect(await page.evaluate(() => document.documentElement.hasAttribute('data-kq-stage'))).toBe(false);
+    await expect.poll(async () => {
+      await page.evaluate(() => window.kq!.screenshotReady(1));
+      return page.evaluate(() => ({ owner: window.kq!.ctx.cinematic.cameraOwner, fov: window.kq!.ctx.camera.fov }));
+    }, { timeout: ciScale(20_000) }).toEqual({ owner: null, fov: fov0 });
     await frame(page, info, `${id}-card`);
     await page.getByTestId('ending-next').click();
     await expect(page.getByTestId('epilogue')).toBeVisible();
-    await page.getByTestId('ending-credits').scrollIntoViewIfNeeded();
+    // the button says where it goes: the party (the credits roll there)
+    const button = page.getByTestId('ending-credits');
+    await expect(button).toHaveText('Zum Fest');
+    await button.scrollIntoViewIfNeeded();
     await frame(page, info, `${id}-epilogue-button`);
-    console.log(`[endings ${id}] epilogue button: "${await page.getByTestId('ending-credits').innerText()}"`);
     expect(errors).toEqual([]);
   });
 
@@ -171,19 +233,23 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
         const n0 = until ? w.rec.filter((e: Any) => e.n === until).length : 0;
         return w.run(seconds, until ? () => w.rec.filter((e: Any) => e.n === until).length >= n0 + count : undefined) as number;
       }, { seconds, until, count });
+    const pose = () => page.evaluate(() => {
+      const p = window.kq!.ctx.player;
+      return { x: p.position.x, z: p.position.z, yaw: p.yaw };
+    });
     // the arrival: the card, the set, the people
     await run(20, 'party:ready');
     await page.evaluate(async () => {
       const people = window.kq!.ctx.people!;
       await Promise.all(people.list().map((p) => p.ready));
     });
-    await run(3.5);
+    await run(2.5);
     await frame(page, info, `${id}-party-1-arrival`, true);
-    // every line before the credits: who speaks, how far away, in the player's view?
+    // every line before the credits: who speaks stands near, in the group, before the player
     const said: string[] = [];
-    for (let i = 0; i < 8; i++) {
+    let lastLine = 0;
+    for (let i = 0; i < 8 && !(await rec('credits:start')).length; i++) {
       const before = (await rec('dialogue:say')).length;
-      if ((await rec('credits:start')).length) break;
       await page.evaluate((before) => {
         const w = window as Any;
         w.run(40, () => w.rec.filter((e: Any) => e.n === 'dialogue:say').length > before || w.rec.some((e: Any) => e.n === 'credits:start'));
@@ -191,26 +257,47 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
       const lines = await rec('dialogue:say');
       if (lines.length === before) break;
       const line = lines.at(-1) as { id?: string; speaker?: string };
+      lastLine = i + 1;
       await run(0.75);
       const where = await page.evaluate((speaker) => {
         const k = window.kq!;
         const p = k.ctx.player.position;
-        const m = k.party!.state().people.find((q) => q.speaker === speaker);
+        const people = k.party!.state().people;
+        const m = people.find((q) => q.speaker === speaker);
         if (!m) return null;
         const d = Math.hypot(m.x - p.x, m.z - p.z);
-        const yaw = k.ctx.player.yaw;
-        const off = Math.atan2(-(m.x - p.x), -(m.z - p.z)) - yaw;
-        return { d: Math.round(d * 10) / 10, offDeg: Math.round((Math.atan2(Math.sin(off), Math.cos(off)) * 180) / Math.PI) };
+        const off = Math.atan2(-(m.x - p.x), -(m.z - p.z)) - k.ctx.player.yaw;
+        const near = people.filter((q) => q !== m && Math.hypot(q.x - m.x, q.z - m.z) < 3.2).length;
+        return { d: Math.round(d * 10) / 10, offDeg: Math.round((Math.atan2(Math.sin(off), Math.cos(off)) * 180) / Math.PI), near };
       }, line.speaker);
       said.push(`${line.id} ${line.speaker} ${JSON.stringify(where)}`);
       await frame(page, info, `${id}-party-2-line-${i + 1}-${line.speaker}`);
+      if (where) {
+        // (round 26: Gerold spoke from 22 to 27 m away, Jost from 24 m at 25° off the view)
+        expect(where.d, `${line.id}: metres from the player`).toBeLessThan(9);
+        expect(Math.abs(where.offDeg), `${line.id}: degrees off the player's view`).toBeLessThan(25);
+        expect(where.near, `${line.id}: people standing with the speaker`).toBeGreaterThanOrEqual(1);
+      }
     }
     console.log(`[endings ${id}] lines before the credits:\n  ${said.join('\n  ')}`);
-    // the credits: the opening, the spotlights, the last picture
-    await run(60, 'credits:start');
+    expect(lastLine).toBeGreaterThanOrEqual(4);
+    // the credits start while a movement key is down (the player walks in during the last line):
+    // the camera way takes the game anyway, the player stands
+    await page.evaluate(() => {
+      const k = window.kq!;
+      const w = window as Any;
+      for (let i = 0; i < 400 && !w.rec.some((e: Any) => e.n === 'credits:start'); i++) k.press('KeyW', 6);
+      k.press('KeyW', 30);
+    });
     expect((await rec('credits:start')).length, 'the credits start after the speech').toBe(1);
-    await run(2);
-    await frame(page, info, `${id}-credits-1-opening`);
+    const stood = await pose();
+    await page.evaluate(() => window.kq!.press('KeyW', 90));
+    const still = await pose();
+    expect(Math.hypot(still.x - stood.x, still.z - stood.z), 'the player stands while the camera way plays').toBeLessThan(0.05);
+    expect(await page.evaluate(() => ({ playing: window.kq!.cinematic!.playing(), owner: window.kq!.ctx.cinematic.cameraOwner }))).toEqual({ playing: 'party-credits', owner: 'cinematic' });
+    expect(await rec('cinematic:end')).toEqual([]);
+    await expect(page.getByTestId('party-credits')).toBeVisible();
+    await frame(page, info, `${id}-credits-1-opening-key-held`);
     const seconds = (await rec('credits:start'))[0].seconds as number;
     for (let i = 0; i < 9; i++) {
       const n = (await rec('party:spotlight')).length;
@@ -218,15 +305,70 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
       const spots = await rec('party:spotlight');
       if (spots.length === n) break;
       await run(2.2);
-      await frame(page, info, `${id}-credits-2-spot-${i + 1}-${(spots.at(-1) as { who: string }).who}`, i === 0);
+      if (i % 2 === 0 || i === 8) await frame(page, info, `${id}-credits-2-spot-${i + 1}-${(spots.at(-1) as { who: string }).who}`);
     }
-    console.log(`[endings ${id}] cinematic after the spotlights: ${await page.evaluate(() => window.kq!.cinematic!.playing())}`);
-    // on to the end of the strip
+    expect((await rec('party:spotlight')).length, 'every spotlight played with the camera on it').toBe(9);
+    expect((await rec('cinematic:end')).filter((e) => e.skipped)).toEqual([]);
+    // on to the end of the strip: the last picture and the closing card
     await run(seconds, 'credits:done');
     expect(await rec('credits:done')).toEqual([{ skipped: false }]);
-    await frame(page, info, `${id}-credits-3-end`, true);
-    await expect(page.getByRole('button', { name: 'Frei erkunden', exact: true })).toBeFocused();
+    const card = page.getByTestId('party-end');
+    await expect(card).toBeVisible();
+    await expect(card).toContainText('Ende');
+    await expect(card).toContainText('Karlsberg Quest');
+    await expect(card).toContainText('1777–1793');
+    await expect(card).toContainText('Danke fürs Spielen');
+    const explore = page.getByRole('button', { name: 'Frei erkunden', exact: true });
+    await expect(explore).toBeFocused();
     await expect(page.getByRole('button', { name: 'Zum Titel', exact: true })).toBeVisible();
+    const picture = await page.evaluate(() => {
+      const k = window.kq!;
+      const p = k.ctx.player.position;
+      const people = k.party!.state().people;
+      const cam = k.ctx.camera.position;
+      const hud = ['.kq-hud .kq-compass', '.kqs-objective', '.kqs-bussole', '.kq-minimap'].filter((q) => {
+        const el = document.querySelector<HTMLElement>(q);
+        return !!el && getComputedStyle(el).visibility !== 'hidden' && el.getBoundingClientRect().width > 2 && el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) !== false;
+      });
+      const box = document.querySelector('[data-testid="party-end"]')!.closest('.kq-modal')!.getBoundingClientRect();
+      return {
+        owner: k.ctx.cinematic.cameraOwner,
+        far: people.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) > 5.5).length,
+        close: Math.min(...people.map((q) => Math.hypot(q.x - p.x, q.z - p.z))),
+        camera: Math.hypot(cam.x - p.x, cam.z - p.z),
+        avatar: (k as Any).avatar?.state().visible,
+        hud,
+        cardTop: box.top / innerHeight,
+        attr: document.documentElement.getAttribute('data-kq-party-end'),
+      };
+    });
+    console.log(`[endings ${id}] last picture ${JSON.stringify(picture)}`);
+    // everybody stands with the player before the camera; the card leaves the upper part of the frame to them
+    expect(picture).toMatchObject({ owner: 'party-picture', far: 0, hud: [], attr: 'picture' });
+    expect(picture.close).toBeGreaterThan(0.8);
+    expect(picture.camera).toBeGreaterThan(6);
+    expect(picture.cardTop).toBeGreaterThan(0.36);
+    await frame(page, info, `${id}-credits-3-closing-card`, true);
+    // „Frei erkunden": the camera comes back, the guests go to their places, the player is free
+    await page.keyboard.press('Enter');
+    await expect(explore).toHaveCount(0);
+    await expect.poll(async () => {
+      await page.evaluate(() => window.kq!.screenshotReady(1));
+      return page.evaluate(() => window.kq!.ctx.cinematic.cameraOwner);
+    }, { timeout: ciScale(20_000) }).toBeNull();
+    const after = await page.evaluate(() => {
+      const k = window.kq!;
+      const p = k.ctx.player.position;
+      k.step(30);
+      const people = k.party!.state().people;
+      const p0 = { x: p.x, z: p.z };
+      k.press('KeyW', 60);
+      return { far: people.filter((q) => Math.hypot(q.x - p0.x, q.z - p0.z) > 5.5).length, walked: Math.hypot(p.x - p0.x, p.z - p0.z), finished: k.story!.state().finished, attr: document.documentElement.hasAttribute('data-kq-party-end') };
+    });
+    expect(after.far).toBeGreaterThan(3);
+    expect(after.walked).toBeGreaterThan(0.3);
+    expect(after).toMatchObject({ finished: true, attr: false });
+    await frame(page, info, `${id}-credits-4-free-play`);
     expect(errors).toEqual([]);
   });
 }

@@ -12,6 +12,10 @@ html[data-kq-credits] .kqs-bussole,
 html[data-kq-credits] .kqs-objective {
   visibility: hidden !important;
 }
+/* Enter belongs to the credits (hold: skip): a spotlight line does not offer „Enter weiter". */
+html[data-kq-credits="crawl"] .kqs-skip {
+  visibility: hidden;
+}
 .kq-party-strip {
   position: fixed;
   left: 0;
@@ -169,4 +173,92 @@ html:has(.kq-modal-layer) :is(.kq-party-strip, .kq-party-bar) {
 
 .kq-party-bar[hidden] {
   display: none;
+}
+
+
+/*
+ * The closing card (index.ts, `credits:exit`): the game's last frame. „Ende", the title, the years,
+ * the dedication and the thanks from the credits, then the two buttons. Over the group picture
+ * the card docks to the bottom edge and the veil thins out, so the faces stay in the picture.
+ */
+html[data-kq-party-end] .kq-hud > :not(.kq-caption-stack),
+html[data-kq-party-end] .kqs-bussole,
+html[data-kq-party-end] .kqs-objective,
+html[data-kq-party-end] .kq-touch {
+  visibility: hidden !important;
+}
+.kq-modal.kq-party-exit {
+  width: min(560px, 94vw);
+  padding-top: 22px;
+  padding-bottom: 20px;
+}
+.kq-party-end-kicker {
+  font-family: var(--hand);
+  font-size: 24px;
+  line-height: 1.1;
+  color: var(--accent);
+}
+.kq-modal .kq-party-end-title {
+  font-size: 36px;
+  margin: 0 0 2px;
+}
+.kq-modal .kq-party-end-years {
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(60, 40, 20, 0.28);
+  font-family: var(--sc);
+  font-size: 17px;
+  letter-spacing: 0.06em;
+}
+.kq-modal .kq-party-end-line {
+  margin: 4px 0;
+  font-size: 17px;
+  line-height: 1.4;
+  font-style: italic;
+}
+.kq-modal .kq-party-end-line:last-child {
+  font-style: normal;
+}
+.kq-modal.kq-party-exit .actions {
+  margin-top: 14px;
+}
+.kq-modal-layer:has(> .kq-party-pictured) {
+  align-items: flex-end;
+  padding-bottom: max(3vh, 8px);
+  background: linear-gradient(to bottom, rgba(10, 8, 6, 0) 0 34%, rgba(10, 8, 6, 0.72));
+  backdrop-filter: none;
+}
+/* short screens (640 × 360, landscape phones): one compact block, the picture keeps the upper half */
+@media (max-height: 480px) {
+  .kq-modal.kq-party-exit {
+    width: min(520px, 94vw);
+    max-height: 62vh;
+    padding: 10px 18px 10px 58px;
+  }
+  .kq-party-end-kicker {
+    font-size: 17px;
+  }
+  .kq-modal .kq-party-end-title {
+    font-size: 23px;
+    margin: 0;
+  }
+  .kq-modal .kq-party-end-years {
+    margin: 0 0 4px;
+    padding-bottom: 3px;
+    font-size: 13px;
+  }
+  .kq-modal .kq-party-end-line {
+    margin: 1px 0;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .kq-modal.kq-party-exit .actions {
+    margin-top: 6px;
+  }
+  .kq-modal.kq-party-exit .actions .kq-btn {
+    padding-block: 5px;
+  }
+}
+html[data-kq-contrast] .kq-modal-layer:has(> .kq-party-pictured) {
+  background: rgba(0, 0, 0, 0.7);
 }

@@ -25,8 +25,20 @@ export interface XZ {
 
 /** TF-01, the clearing's centre (bible 06 §8: "Ehrenhof-Lichtung von heute, eben, r ≈ 35"). */
 export const TF01: XZ = { x: 1216, z: -1114 };
-/** The dev / story checkpoint at the clearing's edge (storyboard #24, systems.md §6 beat e3). */
-export const PARTY_CHECKPOINT: XZ = { x: 1200, z: -1095 };
+/**
+ * Where the player arrives at the party (beat e3 `fest-ankunft-*`, the dev entry `?party=`): at the
+ * edge of the light, six to seven metres from the host and looking at him, so the first line is
+ * spoken by somebody who stands in the picture. `yaw` in compass degrees (the story's teleport).
+ * Museum and keep come up to the table between Carl Herzog's chair and the student; burn comes up
+ * to the open side of the ring round the fire bowl, the host across the fire.
+ */
+export const PARTY_ARRIVAL: Readonly<Record<PartyVariant, XZ & { yaw: number }>> = {
+  museum: { x: 1212, z: -1106.3, yaw: 20 },
+  burn: { x: 1217, z: -1112.4, yaw: 2 },
+  keep: { x: 1212, z: -1106.3, yaw: 20 },
+};
+/** The default arrival (dev entry without a story, tests). */
+export const PARTY_CHECKPOINT: XZ = { x: PARTY_ARRIVAL.museum.x, z: PARTY_ARRIVAL.museum.z };
 
 /** What a person does at the party (people clips; interact repeats as a one-shot every few seconds). */
 export type Activity = Extract<PersonClip, 'sit' | 'talk' | 'sitTalk' | 'interact' | 'idle' | 'lookAround'>;
@@ -115,7 +127,8 @@ export const SPOT_LAST = 'guide';
 export const DOUBLES = ['double.herzog', 'double.mannlich', 'double.hanne', 'double.peter', 'double.jost', 'double.soll', 'double.liese'] as const;
 
 const BASE: readonly Placement[] = [
-  { who: 'guide', spec: 'guide', speaker: 'imhoff', x: 1214, z: -1112, face: { prop: 'table' }, activity: 'interact' },
+  // the host speaks to whoever arrives: he stands before the table and faces the arrival
+  { who: 'guide', spec: 'guide', speaker: 'imhoff', x: 1214, z: -1112, face: 'player', activity: 'talk' },
   { who: 'marlene', spec: MARLENE_SPEC, speaker: 'marlene', x: 1220, z: -1118, face: 'center', activity: 'idle' },
   { who: 'double.herzog', spec: 'double.herzog', speaker: 'herzogd', x: 1210, z: -1108, face: { prop: 'fireBowl' }, activity: 'sit', double: true },
   { who: 'double.mannlich', spec: 'double.mannlich', speaker: 'mannd', x: 1224, z: -1110, face: 'center', activity: 'lookAround', double: true },
@@ -140,25 +153,44 @@ function variantPlacements(variant: PartyVariant): Placement[] {
   const out = BASE.map((p) => ({ ...p }));
   const by = (who: string) => out.find((p) => p.who === who)!;
   if (variant === 'museum') {
-    // A: Gerold lifts the top page into the fairy lights' light; Hanne reads over his shoulder; a
-    // small group leans in around him
-    Object.assign(by('guide'), { activity: 'talk', face: { prop: 'archiveBox' } });
-    Object.assign(by('double.hanne'), { x: 1215.0, z: -1111.6, activity: 'idle', face: { who: 'guide' } });
-    Object.assign(by('marlene'), { x: 1212.9, z: -1111.5, activity: 'idle', face: { who: 'guide' } });
-    Object.assign(by('mats'), { x: 1213.7, z: -1110.8, activity: 'lookAround', face: { who: 'guide' } });
-    Object.assign(by('mutter'), { x: 1212.7, z: -1110.6, activity: 'idle', face: { who: 'guide' } });
+    // A: Gerold lifts the top page into the fairy lights' light and shows it to the one who found
+    // it; Hanne reads over his shoulder; the others stand beside and behind him, so the side the
+    // player arrives from stays open (along `side`, the player's left to right, and `back`)
+    const g = by('guide');
+    const a = PARTY_ARRIVAL.museum;
+    const d = Math.hypot(a.x - g.x, a.z - g.z);
+    const back = { x: (g.x - a.x) / d, z: (g.z - a.z) / d };
+    const side = { x: -back.z, z: back.x };
+    const at = (who: string, s: number, b: number, activity: Activity) =>
+      Object.assign(by(who), { x: g.x + side.x * s + back.x * b, z: g.z + side.z * s + back.z * b, activity, face: { who: 'guide' } });
+    at('double.hanne', 0.8, 0.25, 'idle');
+    at('marlene', -1.3, -0.1, 'idle');
+    at('mats', 1.75, -0.5, 'lookAround');
+    at('mutter', 2.55, -0.2, 'idle');
+    at('student', -2.3, -0.4, 'idle');
     Object.assign(by('double.soll'), { face: { who: 'guide' } });
-    Object.assign(by('student'), { x: 1215.4, z: -1110.4, face: { who: 'guide' } });
   } else if (variant === 'burn') {
     // B: the fire bowl burns high; the group stands round it warming their hands (Herzog keeps his
-    // chair, the couple keeps to itself)
-    const ring = ['guide', 'double.mannlich', 'double.hanne', 'double.peter', 'double.soll', 'double.liese', 'marlene', 'double.jost', 'mats', 'mutter', 'wanderin_a', 'student'];
+    // chair, the couple keeps to itself). The ring is open towards the arrival, the host across
+    // the fire from it: he looks over the flames at whoever steps into the light.
+    const ring = ['double.mannlich', 'double.hanne', 'double.peter', 'double.soll', 'mats', 'mutter', 'guide', 'double.liese', 'marlene', 'double.jost', 'wanderin_a', 'student'];
     const f = PROPS.fireBowl;
+    const a = PARTY_ARRIVAL.burn;
+    const open = Math.atan2(a.x - f.x, a.z - f.z);
+    const gap = 1.0;
     ring.forEach((who, i) => {
-      const a = (i / ring.length) * Math.PI * 2 + 0.3;
+      const ang = open + gap + ((i + 0.5) / ring.length) * (Math.PI * 2 - 2 * gap);
       const r = who === 'mats' ? 2.1 : 2.7;
-      Object.assign(by(who), { x: f.x + Math.sin(a) * r, z: f.z + Math.cos(a) * r, activity: who === 'guide' ? 'talk' : 'idle', face: { prop: 'fireBowl' } });
+      Object.assign(by(who), { x: f.x + Math.sin(ang) * r, z: f.z + Math.cos(ang) * r, activity: who === 'guide' ? 'talk' : 'idle', face: { prop: 'fireBowl' } });
     });
+  } else {
+    // C: the dogs come to the player on their own; Jost stands by, next to the host, and says so
+    const g = by('guide');
+    const a = PARTY_ARRIVAL.keep;
+    const d = Math.hypot(a.x - g.x, a.z - g.z);
+    const back = { x: (g.x - a.x) / d, z: (g.z - a.z) / d };
+    const side = { x: -back.z, z: back.x };
+    Object.assign(by('double.jost'), { x: g.x - side.x * 1.7 - back.x * 1.2, z: g.z - side.z * 1.7 - back.z * 1.2, face: 'player', activity: 'talk' });
   }
   return out;
 }
@@ -213,4 +245,74 @@ export function faceYaw(p: Placement, layout: PartyLayout, player: XZ): number {
 /** Props a variant shows (the archive box only in A). */
 export function propsFor(variant: PartyVariant): PropId[] {
   return (Object.keys(PROPS) as PropId[]).filter((k) => k !== 'archiveBox' || variant === 'museum');
+}
+
+// ---- the last picture (the closing card opens over it) ------------------------------------------
+
+export interface GroupPicture {
+  /** Everybody faces this way (rad, the player's convention): towards the camera. */
+  yaw: number;
+  /** Where each guest stands (by `who`); `wave`: lifts a hand once. */
+  people: Record<string, XZ & { wave?: boolean }>;
+  /** The player's place: the middle of the front row. */
+  player: XZ;
+  /** The dogs lie before the front row. */
+  dogs: [XZ, XZ];
+  /** The camera: `y` metres above the ground at its x / z. */
+  camera: { eye: XZ & { y: number }; look: XZ & { y: number }; fov: number };
+}
+
+/** Front row, left to right as the camera sees it; `null` is the player's place. */
+const PICTURE_FRONT: readonly (string | null)[] = ['double.liese', 'mutter', 'mats', null, 'double.hanne', 'double.peter', 'double.soll'];
+/** Back row, left to right: the tall ones, staggered into the gaps of the front row. */
+const PICTURE_BACK: readonly string[] = ['wanderin_a', 'wanderin_b', 'student', 'double.jost', 'guide', 'marlene', 'double.mannlich', 'double.herzog', 'paar_a', 'paar_b'];
+export const PICTURE = {
+  /** Metres from the line of the fairy lights towards the camera: the back row, the front row, the dogs, the camera. */
+  back: 1.55,
+  front: 2.55,
+  dogs: 3.35,
+  camera: 10,
+  /** Metres between two people in a row; the back row stands half a step aside, in the gaps. */
+  gap: 1,
+  eyeY: 1.85,
+  /** The lens points below the faces, so the group stands in the upper part of the frame and the card below it. */
+  lookY: 0.55,
+  fov: 42,
+} as const;
+
+/**
+ * The group picture of a party layout: two rows before the table and the fairy lights, which
+ * hang behind the heads, everybody turned to a camera on the side the player arrived from. The
+ * back row stands in the gaps of the front row; nobody hides anybody.
+ */
+export function groupPicture(layout: PartyLayout): GroupPicture {
+  const a = layout.props.lightsA;
+  const b = layout.props.lightsB;
+  const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  // along the lights (the camera's left to right) and across them, towards the camera (south)
+  let along = { x: (b.x - a.x) / len, z: (b.z - a.z) / len };
+  let out = { x: -along.z, z: along.x };
+  if (out.z < 0) out = { x: -out.x, z: -out.z };
+  // the camera looks against `out`: its right-hand side is (out.z, −out.x)
+  along = { x: out.z, z: -out.x };
+  const mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+  const at = (side: number, depth: number): XZ => ({ x: mid.x + along.x * side + out.x * depth, z: mid.z + along.z * side + out.z * depth });
+  const P = PICTURE;
+  const people: GroupPicture['people'] = {};
+  let player = at(0, P.front);
+  PICTURE_FRONT.forEach((who, i) => {
+    const spot = at((i - (PICTURE_FRONT.length - 1) / 2) * P.gap, P.front);
+    if (who === null) player = spot;
+    else people[who] = { ...spot, ...(who === 'mats' ? { wave: true } : {}) };
+  });
+  PICTURE_BACK.forEach((who, i) => {
+    people[who] = { ...at((i - (PICTURE_BACK.length - 1) / 2) * P.gap, P.back), ...(who === 'guide' ? { wave: true } : {}) };
+  });
+  return {
+    yaw: Math.atan2(-out.x, -out.z),
+    people,
+    player,
+    dogs: [at(-0.55, P.dogs), at(0.6, P.dogs + 0.15)],
+    camera: { eye: { ...at(0, P.camera), y: P.eyeY }, look: { ...at(0, (P.back + P.front) / 2), y: P.lookY }, fov: P.fov },
+  };
 }

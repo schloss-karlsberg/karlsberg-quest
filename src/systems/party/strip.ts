@@ -6,7 +6,6 @@ import './party.css';
 interface StripTexts {
   label: string;
   hint: string;
-  hintCamera: string;
   button: string;
 }
 
@@ -70,10 +69,6 @@ export class CreditsStrip implements StripLike {
     if (!this.width) this.width = track.scrollWidth;
     const x = el.clientWidth - crawl * (el.clientWidth + this.width);
     track.style.transform = `translate3d(${x.toFixed(1)}px, -50%, 0)`;
-  }
-
-  camera(on: boolean): void {
-    if (this.hintEl) this.hintEl.textContent = on ? this.texts.hintCamera : this.texts.hint;
   }
 
   skipHint(visible: boolean): void {
