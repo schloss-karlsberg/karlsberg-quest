@@ -88,3 +88,27 @@ and the next key press.
   Check the lead, all object prompts and the timer with the complete player HUD.
 - [ ] On a real 844×390 phone, carry chestnuts and read the patrol chip through sniff, growl,
   settle, clear and chase. Check both the resting and moving stick and reduced motion.
+
+## Train 34 follow-up
+
+- [x] Guard the chapter-end hold across the hand-in tick and wait for a fresh hold.
+  The story runtime test places the held key on the Zwinger hand-in tick and verifies
+  that the new beat requests confirmation before crossing.
+- [x] Close quest exchanges after their last line. A hand-in that unlocks a new errand
+  with the same giver (Hanne's jaguar, Jost's dog tags, Soll's Pachtzettel) leads into
+  that offer instead. The authored NPC tests cover those offers and the Pikeur's farewell.
+- [x] Dock the keyboard reward clear of the smoke gauge. The 640 × 360 Festsaal
+  HUD case checks the full Prunktreppe receipt with the „Rauch“ tube and label.
+- [x] Check the text-only patrol chip. The phone sweep holds the growl and reads
+  „Knurren · ducken · 3“ with chestnuts and reduced motion.
+- [x] Check the shortest landscape HUD at 568 × 320 and at 667 × 375 with safe
+  areas. The phone sweep checks the tour banner, patrol captions, Codex notice,
+  boss payout, Pikeur caption and the separate chapter return prompt.
+- [ ] Hand-check a nearby talk or listen prompt against the deadline prompt, including
+  releasing and trying the return again after leaving interaction range.
+- [ ] Interrupt a required radio line both early and late with a payout. Listen for
+  the whole silent line after the payout has cleared.
+- [ ] Play with physical touch input when a payout or level card appears beside the
+  buttons. Check hit targets while the floating stick is moving.
+- [ ] Play Der Hof at 640 × 360 with two or three active quests and follow a lead
+  belonging to a later row through a fight.

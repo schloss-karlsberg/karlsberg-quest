@@ -1142,12 +1142,15 @@ world waymark. The objective stays in the tracker and on the compass and map.
 
 The patrol chip fits between the resting stick and chestnut control on compact touch
 screens (landscape up to 950×430): its right edge stays at least 8 px left of Kastanie
-whatever the text length („Knurren · ducken · 3“); up to 600 px wide the growl chip shows
-the words without eye and bar. Patrol, court and story timer chips have priority over projected giver glyphs
-and waypoint labels. On short keyboard views the Festsaal choice reserves space for the
+whatever the text length. At widths up to 600 px the chip shows words alone. „Knurren ·
+ducken · 3“, „Schnüffelt · still“, „Warten“, „Weiter“ and „Hetzt!“ distinguish the states
+without colour or motion, including the countdown digit. Patrol, court and story timer
+chips have priority over projected giver glyphs and waypoint labels. A hound that has warned a still, crouched visitor in the dark turns back onto its
+beat as the pack settles. A later pass keeps four metres clear of the same quiet spot,
+and movement, light or standing brings back ordinary sight and scent. On short keyboard views the Festsaal choice reserves space for the
 whole instruction above the full vitals dock. On short keyboard views the quick-use
 and chestnut slots share a row. A payout takes the right reading lane while the
-caption band keeps clear. The touch Bussole sits right of the resting stick.
+caption band keeps clear. When the smoke gauge is active, the receipt moves left of it. The touch Bussole sits right of the resting stick.
 
 The Festsaal approach centres the third-person lens in the stair door and shortens the boom
 to fit the opening. The player's feet set the lower frame edge as long as the doorway
@@ -1416,6 +1419,19 @@ torch and the following beat starts a full 900-second stage for the fire, garden
 Soll leaves the Registratur doorway clear while he briefs the player. Peter waits outdoors until
 the final return to the present at the end of the July chapter. At the Orangerie, the February echoes take priority
 near the Parterre marker, leaving the nearby servant’s offer and hand-in accessible.
+
+The jaguar stays by its enclosure until Hanne's errand is active. Bannlicht can still
+calm it there early and the saved calm counts on acceptance. The jaguar and patrol
+hounds react to the visitor independently. Jaguar growls and attacks do not feed the
+patrol's nose, hearing or combat warning.
+
+An acceptance closes the giver's conversation. On hand-in, acknowledgements and the first
+history line play before close. A hand-in that unlocks a new errand with the same giver
+continues directly to that offer instead: Hanne's Festsaal hand-in to the jaguar, Jost's
+Zwinger hand-in to the five dog tags, Soll's Baumagazin hand-in to the Pachtzettel. The
+Pikeur gives his horn farewell as the last line of his hand-in. The rest of a quest's
+history stays available by talking to the giver again.
+
 At the July kennel, Jost's automatic release waits for 75 seconds spent within 35 m of the kennel
 area in the correct era. Continue keeps the counted time on new saves. The player can pull the
 latch before the fallback and get the same credit.

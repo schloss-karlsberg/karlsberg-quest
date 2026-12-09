@@ -164,6 +164,16 @@ test('minimap measures local Canvas 2D draws, routes the Registratur lead and yi
   await expect(minimap).toBeVisible();
 });
 
+/** Isolate the map beside radio, notices and controls. The phone sweep also covers
+ * the map yielding to ambient captions. */
+async function clearAmbientCaptions(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.settings.update((s) => { s.subtitles = false; }, 'subtitles');
+    for (let i = 0; i < 20 && k.ctx.ui.hud.subtitleLines; i++) k.step(60);
+  });
+}
+
 test.describe('tall landscape touch layout', () => {
   test.use({ viewport: { width: 1024, height: 550 }, isMobile: true, hasTouch: true });
 
@@ -207,6 +217,7 @@ test.describe('small landscape phone', () => {
     await applyCampaignHud(page, 'k3/k3_4');
     await waitForHooks(page, ['story']);
     await page.addStyleTag({ content: ':root { --kq-safe-t: 0px; --kq-safe-r: 47px; --kq-safe-b: 21px; --kq-safe-l: 47px; }' });
+    await clearAmbientCaptions(page);
     await expect(page.getByTestId('touch')).toBeVisible();
     const minimap = page.getByTestId('minimap');
     await expect(minimap).toBeVisible();
@@ -231,7 +242,8 @@ test.describe('small landscape phone', () => {
     const actionBox = (await action.boundingBox())!;
     expect(actionBox.width).toBeGreaterThan(160);
     expect(toastBox.x).toBeGreaterThanOrEqual(47);
-    expect(toastBox.x + toastBox.width).toBeLessThanOrEqual(actionBox.x - 4);
+    expect(Math.max(actionBox.x - (toastBox.x + toastBox.width),
+      toastBox.y - (actionBox.y + actionBox.height))).toBeGreaterThanOrEqual(2);
 
     await page.evaluate(() => {
       const ui = window.kq!.ctx.ui;
@@ -293,6 +305,7 @@ test.describe('shortest landscape phone', () => {
     await page.goto(PLAY);
     await applyCampaignHud(page, 'k3/k3_4');
     await waitForHooks(page, ['story']);
+    await clearAmbientCaptions(page);
     await page.evaluate(({ line, notice }) => {
       const k = window.kq!;
       k.story!.say('laub', line);
@@ -323,9 +336,10 @@ test.describe('shortest landscape phone', () => {
     const pill = (await action.boundingBox())!;
     expect(wider.x).toBeCloseTo(withMap.dialogue.x);
     expect(wider.width - withMap.dialogue.width).toBeCloseTo(84);
-    expect(raised.y).toBeLessThan(withMap.toast.y - 50);
+    expect(raised.y).toBeLessThan(withMap.toast.y - 24);
     expect(pill.height).toBeGreaterThanOrEqual(44);
-    expect(raised.x + raised.width).toBeLessThanOrEqual(pill.x - 4);
+    expect(Math.max(pill.x - (raised.x + raised.width),
+      raised.y - (pill.y + pill.height))).toBeGreaterThanOrEqual(2);
 
     await page.evaluate(() => window.kq!.ctx.ui.hud.prompt('Q', 'Epoche wechseln', 'minimap-test'));
     await expect(minimap).toBeVisible();

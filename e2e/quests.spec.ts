@@ -163,11 +163,8 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
   expect(await events(page, 'enemy:spawn')).toEqual([expect.objectContaining({ group: `${Q}.briefe`, kind: 'mahnbrief', count: 3, quest: Q, objective: 'briefe', era: '1789' })]);
   expect(((await events(page, 'loot:place')) as { id: string }[]).map((p) => p.id)).toEqual([`${Q}.marke.0`]);
   expect(await banners(page)).not.toContainEqual(expect.stringContaining('TEST: Der Lohnzettel'));
-  // back in the menu: the task now answers with progress lines (grey ?)
-  await expect(page.getByTestId(`npc-topic-q:${Q}`).locator('.kqn-qg-active')).toHaveText('?');
-  await page.evaluate(() => window.kq!.npc!.ask('bye'));
-  await page.evaluate(() => window.kq!.npc!.drain());
-  await page.evaluate(() => window.kq!.npc!.close());
+  // The offer closes. Reopening the giver now offers the quest's progress topic.
+  expect(await page.evaluate((id) => window.kq!.quests!.topics('hanne').find((topic) => topic.quest === id)?.kind, Q)).toBe('progress');
   await expect(page.getByTestId('npc-talk')).toBeHidden();
   await stepToCard(page, '[data-testid="quest-banner"]:not([hidden])', 'present');
   await expect.poll(() => banners(page)).toContainEqual(expect.stringContaining('TEST: Der Lohnzettel'));
@@ -290,17 +287,9 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
   await expect(page.locator('.kqn-text')).toHaveClass(/kqn-history/);
   await shot(page, 'history');
   await page.evaluate(() => window.kq!.npc!.drain());
-  // the rest when the player wants it: „Erzähl mehr“
-  await expect(page.getByTestId(`npc-topic-q:${Q}`)).toContainText('Erzähl mehr');
-  await page.getByTestId(`npc-topic-q:${Q}`).click();
-  await page.evaluate(() => window.kq!.npc!.finish());
-  await expect(page.locator('.kqn-typed')).toContainText('die Kassen waren leer');
-  await page.evaluate(() => window.kq!.npc!.drain());
-  expect(await events(page, 'quest:told')).toEqual([{ id: Q, npc: 'hanne' }]);
-  await expect(page.getByTestId(`npc-topic-q:${Q}`)).toHaveCount(0);
+  await expect(page.getByTestId('npc-talk')).toBeHidden();
   // the next task: Laub's voice, accepted at once
   expect(await page.evaluate(() => window.kq!.quests!.state().quests['q.test.irrlichter']?.state)).toBe('active');
-  await page.evaluate(() => window.kq!.npc!.close());
 
   // ---- the payout notice, after the conversation ------------------------------------------------
   // The level card gets extra reading time for the Ausfall unlock. Render until the payout takes the slot.
@@ -342,6 +331,23 @@ test('quests: Hanne gives a task, the tracker counts, the turn-in tells the hist
   await stepToCard(page, '[data-testid="quest-reward"]:not(.kq-notice-out)', 'absent');
   await drawOnce(page);
   await expect(reward).toBeHidden();
+
+  // The remaining history can be read by reopening Hanne after the payout.
+  expect(await page.evaluate(() => {
+    const k = window.kq!;
+    k.teleport(1285.8, -1225.9, 30, -4);
+    const opened = k.npc!.talk('hanne');
+    k.npc!.drain();
+    return opened;
+  })).toBe(true);
+  await expect(page.getByTestId(`npc-topic-q:${Q}`)).toContainText('Erzähl mehr');
+  await page.getByTestId(`npc-topic-q:${Q}`).click();
+  await page.evaluate(() => window.kq!.npc!.finish());
+  await expect(page.locator('.kqn-typed')).toContainText('die Kassen waren leer');
+  await page.evaluate(() => window.kq!.npc!.drain());
+  expect(await events(page, 'quest:told')).toEqual([{ id: Q, npc: 'hanne' }]);
+  await expect(page.getByTestId(`npc-topic-q:${Q}`)).toHaveCount(0);
+  await page.evaluate(() => window.kq!.npc!.close());
 
   // ---- the story moves on --------------------------------------------------------------------
   await page.evaluate(() => window.kq!.step(4));

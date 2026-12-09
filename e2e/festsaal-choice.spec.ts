@@ -203,6 +203,28 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   // the tracker names the three things and the way out
   await expect.soft(page.getByTestId('quest-tracker')).toContainText('Türgriff, Dukat oder Uhr', { timeout: 2_000 });
 
+  // The smoke gauge is a danger readout. A whole payout fits beside it on the Prunktreppe.
+  await page.setViewportSize(SIZES[0]!);
+  const stairReceipt = await page.evaluateHandle(() => {
+    const k = window.kq!;
+    const gauge = document.querySelector<HTMLElement>('.kq-fx-gauge.smoke')!;
+    const dock = k.ctx.ui.hud.noticeDock;
+    const receipt = document.createElement('div');
+    receipt.className = 'kq-notice';
+    receipt.textContent = '✓ Bonus: Glutlinge auf der Prunktreppe löschen · +80 EP';
+    return {
+      stage() { gauge.classList.remove('off'); dock.append(receipt); },
+      clear() { receipt.remove(); gauge.classList.add('off'); },
+    };
+  });
+  await page.evaluate(() => window.kq!.screenshotReady(1));
+  await stairReceipt.evaluate((view) => view.stage());
+  await expect(page.locator('.kq-fx-gauge.smoke:not(.off)')).toBeVisible();
+  await info.attach('festsaal-smoke-and-payout-640x360', { body: await page.screenshot(), contentType: 'image/png' });
+  await expectHudLayout(page, 'Prunktreppe smoke gauge and whole payout at 640×360');
+  await stairReceipt.evaluate((view) => view.clear());
+  await stairReceipt.dispose();
+
   // The actual Baumeister room label, lead text and question mark in the two short layouts.
   for (const [width, height, touch] of [[640, 360, false], [667, 375, true]] as const) {
     await page.setViewportSize({ width, height });

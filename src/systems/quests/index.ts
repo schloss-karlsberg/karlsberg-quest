@@ -47,7 +47,7 @@ import { pointInRing } from '../../world/collision';
 declare module '../../core/context' {
   interface GameContext {
     questRewardPending?: () => boolean;
-    questReturnDeadline?: (chapter: string) => number;
+    questReturnDeadline?: (chapter: string) => readonly QuestDef[];
     questClueActive?: (id: string) => boolean;
   }
 }
@@ -314,7 +314,7 @@ class QuestRuntime {
         const chapter = data.chapter;
         const flag = `quest.deadlineWarned.${chapter}`;
         if (ctx.state.state.flags[flag]) return;
-        const count = this.book.activePastSideQuests(chapter);
+        const count = this.book.activePastSideQuests(chapter).length;
         if (!count) return;
         ctx.state.mutable.flags[flag] = true;
         ctx.ui.toast(t('quest.deadline.warning', { count }), 6500, undefined, 'receipt');

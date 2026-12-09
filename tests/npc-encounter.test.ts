@@ -386,20 +386,22 @@ describe('campaign NPC encounters', () => {
     expect(say.mock.lastCall?.[0][0]).toMatchObject({ text: 'Danke.' });
   });
 
-  it('closes Jost’s conversation on accepting the shipped Parforce quest', () => {
-    const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((q) => q.id === 'q.k2.parforce')!;
+  it.each([
+    ['jost', 'k2', 'q.k2.parforce'], ['hanne', 'k3g', 'q.k3.jaguar'],
+  ])('closes %s’s conversation on accepting %s/%s', (giver, chapter, id) => {
+    const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((q) => q.id === id)!;
     const { events, hold } = encounter();
     const accepted = vi.fn();
     events.on('quest:accept', accepted);
-    events.emit('npc:spawn', { npc: 'jost', chapter: 'k2', x: 2, y: 10, z: 0 });
-    events.emit('npc:topics', { npc: 'jost', topics: [
-      { quest: quest.id, kind: 'offer', label: quest.title_de, main: true, lines: quest.offer ?? [] },
+    events.emit('npc:spawn', { npc: giver, chapter, x: 2, y: 10, z: 0 });
+    events.emit('npc:topics', { npc: giver, topics: [
+      { quest: quest.id, kind: 'offer', label: quest.title_de, main: quest.kind === 'main', lines: quest.offer ?? [] },
     ] });
     stepNpc(1 / 60);
     setTopics.mock.lastCall![1](`q:${quest.id}`);
     say.mock.lastCall![1]();
     setTopics.mock.lastCall![1](`qa:${quest.id}`);
-    expect(accepted).toHaveBeenCalledExactlyOnceWith({ id: quest.id, npc: 'jost' });
+    expect(accepted).toHaveBeenCalledExactlyOnceWith({ id: quest.id, npc: giver });
     expect(hold).toHaveBeenLastCalledWith('talk', false);
   });
 
@@ -424,10 +426,54 @@ describe('campaign NPC encounters', () => {
     expect(say.mock.lastCall![0].map((line: { text: string }) => line.text)).toContain(jaguar.offer?.[0]?.text);
   });
 
+  it.each([
+    ['jost', 'k1', 'q.k1.zwinger', 'q.k1.hundenamen'], ['soll', 'k4', 'q.k4.baumagazin', 'q.k4.pacht'],
+  ])('leads %s’s hand-in of %s/%s into the errand it unlocks', (giver, chapter, done, next) => {
+    // Review of PR #241: closing every hand-in hid the follow-up offer that the menu used to show.
+    const defs = loadBundledQuests().flatMap(({ data }) => data.quests);
+    const handed = defs.find((quest) => quest.id === done)!;
+    const unlocked = defs.find((quest) => quest.id === next)!;
+    expect(unlocked.giver).toEqual({ npc: giver });
+    expect(unlocked.available?.after).toContain(done);
+    const { events, hold } = encounter();
+    events.emit('npc:spawn', { npc: giver, chapter, x: 2, y: 10, z: 0 });
+    const older = { quest: 'q.older', kind: 'offer' as const, label: 'Eine Aufgabe', main: false, lines: [{ speaker: giver, text: 'Schon gehört?' }] };
+    events.emit('npc:topics', { npc: giver, topics: [
+      older,
+      { quest: handed.id, kind: 'turnin', label: handed.title_de, main: true, lines: [{ speaker: giver, text: 'Danke.' }] },
+    ] });
+    events.on('quest:turnin', () => events.emit('npc:topics', { npc: giver, topics: [
+      older, { quest: unlocked.id, kind: 'offer', label: unlocked.title_de, main: false, lines: unlocked.offer ?? [] },
+    ] }));
+    stepNpc(1 / 60);
+    setTopics.mock.lastCall![1](`qt:${handed.id}`);
+    say.mock.lastCall![1]();
+    // the new errand, not the offer the giver already had before the hand-in
+    expect(say.mock.lastCall![0].map((line: { text: string }) => line.text)).toEqual((unlocked.offer ?? []).map((line) => line.text));
+    expect(hold).not.toHaveBeenLastCalledWith('talk', false);
+  });
+
+  it('closes a hand-in that unlocks nothing new with the giver', () => {
+    const { events, hold } = encounter();
+    events.emit('npc:spawn', { npc: 'soll', chapter: 'k3', x: 2, y: 10, z: 0 });
+    const topics = [
+      { quest: 'q.older', kind: 'offer' as const, label: 'Eine Aufgabe', main: false, lines: [{ speaker: 'soll', text: 'Schon gehört?' }] },
+      { quest: 'q.ready', kind: 'turnin' as const, label: 'Die Etiketten', main: false, lines: [{ speaker: 'soll', text: 'Danke.' }] },
+    ];
+    events.emit('npc:topics', { npc: 'soll', topics });
+    events.on('quest:turnin', () => events.emit('npc:topics', { npc: 'soll', topics: [topics[0]!] }));
+    stepNpc(1 / 60);
+    setTopics.mock.lastCall![1]('qt:q.ready');
+    say.mock.lastCall![1]();
+    expect(hold).toHaveBeenLastCalledWith('talk', false);
+  });
+
   it('in a climax beat Jost takes „Sich stellen“ in his own words: no turn-in card before his first line (R22-12)', () => {
     const quest = loadBundledQuests().flatMap(({ data }) => data.quests).find((q) => q.id === 'q.k4.stellen')!;
     expect(turninOf(quest)).toEqual({ npc: 'pikeur' });
-    const { ctx, events } = encounter();
+    const { ctx, events, hold } = encounter();
+    const farewell = [...loadBundledContent().dialogue.values()].find((line) => line.text_de.includes('Abblasen musst du'))!;
+    ctx.content.dialogue.set(farewell.id, farewell);
     Object.assign(ctx.ui.cards, { climax: true });
     const turnedIn = vi.fn();
     events.on('quest:turnin', turnedIn);
@@ -444,9 +490,11 @@ describe('campaign NPC encounters', () => {
     expect(lines.map((line: { text: string }) => line.text)).toEqual([
       expect.stringMatching(/^Ich bin’s\. Jost\./), expect.stringMatching(/^Nimm das Horn\./),
     ]);
-    // his words done, the ordinary topics follow (the farewell „Abblasen musst du“ among them)
     done();
-    expect(setTopics.mock.lastCall![0].map((topic: { id: string }) => topic.id)).toContain('bye');
+    expect(say.mock.lastCall![0].map((line: TalkLine) => line.text)).toContain(farewell.text_de);
+    say.mock.lastCall![1]();
+    expect(hold).toHaveBeenLastCalledWith('talk', false);
+    expect(setTopics).not.toHaveBeenCalled();
   });
 
   it('a thrown chestnut bounces off a placed person, where it stands now (TASK-095)', () => {

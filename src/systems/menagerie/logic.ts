@@ -277,9 +277,10 @@ export class Menagerie {
     else this.animals = this.animals.filter((a) => a.id !== id && groupId(a.id) !== id);
   }
 
-  update(dt: number, p: MenageriePlayer): MenagerieEvent[] {
+  update(dt: number, p: MenageriePlayer, staysHome?: (id: string) => boolean): MenagerieEvent[] {
     const ev: MenagerieEvent[] = [];
     for (const a of this.animals) {
+      if (staysHome?.(a.id)) continue;
       a.t += dt;
       if (a.cool > 0) a.cool = Math.max(0, a.cool - dt);
       const prevX = a.x;
