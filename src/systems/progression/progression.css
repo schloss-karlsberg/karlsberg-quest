@@ -918,7 +918,11 @@ html[data-kq-reduced-motion] .kqp-xp-plus.show {
 }
 .kqp-talent-chip {
   justify-self: start;
-  z-index: 1;
+  /* Above the touch surface (z-index 14), whose look and stick handlers would take the tap
+     otherwise; the hit area is the chip's own box. Below cards (16) and modals (30). */
+  position: relative;
+  z-index: 15;
+  touch-action: manipulation;
   pointer-events: auto;
   padding: 3px 8px;
   border: 1px solid rgba(242, 199, 107, 0.4);
@@ -928,7 +932,8 @@ html[data-kq-reduced-motion] .kqp-xp-plus.show {
   font: 600 12px/1.2 var(--serif);
   white-space: pre;
 }
-.kqp-talent-chip[hidden] { display: none; }
+.kqp-talent-chip[hidden],
+html[data-kq-photo] .kqp-talent-chip { display: none; }
 html[data-kq-touch] .kqp-talent-chip {
   min-width: calc(44px / var(--kq-t-hud-zoom, 1));
   min-height: calc(44px / var(--kq-t-hud-zoom, 1));
