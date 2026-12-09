@@ -175,6 +175,30 @@ it('hides world beacons throughout the deer shot and camera hand-back', () => {
   expect(beacons.visible).toBe(true);
 });
 
+it('records the real July overflow and Jost’s stowed charm in their payouts', () => {
+  const { events, progression, pushReward } = setup();
+  progression.grantItem('item.balsam', 9);
+  progression.grantItem('item.charm.rechenpfennig');
+  events.on('item:grant', ({ item, count, receipt }) => {
+    if (!receipt) return;
+    if (item === 'item.balsam' && (count ?? 1) > receipt.amount) Object.assign(receipt, { bag: 'full' });
+    if (item === 'item.charm.hundemarke' && !progression.slice().equipped.charms.includes(item)) {
+      Object.assign(receipt, { bag: 'stowed' });
+    }
+  });
+  events.emit('quest:command', { op: 'complete', id: 'q.k3.nachmittag' });
+  expect(pushReward).toHaveBeenLastCalledWith(expect.objectContaining({
+    items: [],
+    itemNotes: ['Kräuterbalsam: Beutel voll'],
+  }));
+  events.emit('quest:command', { op: 'complete', id: 'q.k1.zwinger' });
+  expect(pushReward).toHaveBeenLastCalledWith(expect.objectContaining({
+    items: [{ name: 'Josts Hundemarke', count: 1 }],
+    itemNotes: ['Josts Hundemarke: Im Beutel · Ausrüstung (I)'],
+  }));
+  expect(progression.slice().equipped.charms).toEqual(['item.charm.rechenpfennig']);
+});
+
 it('checkpoints the whole quest payout before saving progression from its rewards', () => {
   const { events, save, state } = setup();
   const id = 'q.k3.festsaal';

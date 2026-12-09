@@ -52,7 +52,7 @@ function boot() {
     camera: new PerspectiveCamera(), renderer: { domElement: { clientHeight: 720 } },
     world: { heightAt: () => 0 }, player, cinematic, storySpeech: speech,
     settings: { state: {} }, input: { wasPressed: () => false }, pause,
-    ui: { modals, layer: element, hud: { promptOwner: () => null, promptFree: () => true, prompt }, cards: { release: vi.fn() } },
+    ui: { modals, layer: element, toast: vi.fn(), hud: { promptOwner: () => null, promptFree: () => true, prompt }, cards: { release: vi.fn() } },
     audio: {},
   } as unknown as GameContext;
   progression.init(ctx);
@@ -152,4 +152,18 @@ it('passes unspent points and the bound inventory key to the standing talent chi
   hooks.learn('feldbuch.atem');
   progression.update(1 / 60);
   expect(talentPoints).toHaveBeenLastCalledWith(1, 'I');
+});
+
+it('reports full story rewards and stows a new charm when the only slot is occupied', () => {
+  const { events, hooks } = boot();
+  hooks.grant('item.balsam', 9, true);
+  hooks.grant('item.charm.rechenpfennig', 1, true);
+  const balsam = { amount: 0 };
+  const handle = { amount: 0 };
+  events.emit('item:grant', { item: 'item.balsam', count: 2, reason: 'quest:q.k3.nachmittag', receipt: balsam });
+  events.emit('item:grant', { item: 'item.charm.tuergriff', reason: 'story:k3', receipt: handle });
+  expect(balsam).toEqual({ amount: 0, bag: 'full' });
+  expect(handle).toEqual({ amount: 1, bag: 'stowed' });
+  expect(hooks.state().inventory).toMatchObject({ 'item.balsam': 9, 'item.charm.tuergriff': 1 });
+  expect(hooks.state().equipped.charms).toEqual(['item.charm.rechenpfennig']);
 });

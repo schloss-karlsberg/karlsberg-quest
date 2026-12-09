@@ -221,8 +221,15 @@ class Progression {
     on('item:grant', ({ item, count, reason, quiet, receipt }) => {
       const want = Math.max(1, count ?? 1);
       const got = this.core.grantItem(item, want, { reason, quiet });
-      if (receipt) receipt.amount = got;
-      if (got < want && !quiet) this.refuse(`Kein Platz mehr: ${this.name(item)} (${this.core.count(item)})`);
+      const noSpace = got < want && this.core.room(item) === 0;
+      const stowed = got > 0 && this.stowedCharm(item);
+      if (receipt) {
+        receipt.amount = got;
+        if (noSpace || stowed) receipt.bag = noSpace ? 'full' : 'stowed';
+      } else if (!quiet) {
+        if (noSpace) this.refuse(`Kein Platz mehr: ${this.name(item)} (${this.core.count(item)})`);
+        if (stowed) this.showStowedCharm(item);
+      }
       this.changed('item');
     });
     on('item:take', ({ item, count, receipt }) => {
@@ -372,6 +379,15 @@ class Progression {
 
   // ---- pickups in the world ---------------------------------------------------------------------
 
+  private stowedCharm(item: string): boolean {
+    return this.item(item)?.kind === 'charm' && !this.core.slice().equipped.charms.includes(item);
+  }
+
+  private showStowedCharm(item: string): void {
+    const key = this.ctx.input.touchMode ? '' : ` (${this.key('inventory')})`;
+    this.ctx.ui.toast(`${this.name(item)}: Im Beutel · Ausrüstung${key}`, 2600, undefined, 'acknowledgement');
+  }
+
   /** Is the pickup in what the player sees now (era, storey)? */
   private shown = (p: PlacedPickup): boolean => {
     if (p.era !== this.ctx.era.current) return false;
@@ -396,6 +412,7 @@ class Progression {
         flags['progression.starterBalsam'] = true;
         this.ctx.events.emit('item:grant', { item: 'item.balsam', count: 2 });
       }
+      if (this.stowedCharm(p.item)) this.showStowedCharm(p.item);
       this.changed('pickup');
       if (starter && this.started) this.ctx.save.autosave('progression-starter', true);
     } else this.refuse(`Kein Platz mehr: ${this.name(p.item)} (${this.core.count(p.item)})`);

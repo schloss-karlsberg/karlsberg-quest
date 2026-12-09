@@ -167,6 +167,7 @@ export interface RewardView {
   title: string;
   xp: number;
   items: { name: string; count: number }[];
+  itemNotes?: string[];
   codex: number;
   skills: string[];
   /** Point to Aufgaben for newly unlocked facts or extra turn-in history. */
@@ -208,6 +209,7 @@ export class RewardNotice {
       h('strong.kqq-r-title', view.title),
       view.xp > 0 ? h('div.kqq-r-xp', { 'data-testid': 'quest-reward-xp' }, t('quest.xp', { n: view.xp })) : null,
       gains.length ? h('div.kqq-r-gains', gains.join(' · ')) : null,
+      ...(view.itemNotes ?? []).map((note) => h('div.kqq-r-gains', note)),
       view.codex ? h('div.kqq-r-codex', { 'data-testid': 'quest-reward-codex' }, t('quest.codexNew', { n: view.codex })) : null,
       view.more ? h('div.kqq-r-more', t('quest.moreInPause')) : null,
     ]);

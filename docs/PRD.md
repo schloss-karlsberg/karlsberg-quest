@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-09 | **Supply and charm receipts.** A payout names supplies that did not fit. New charms fill an open slot, or stay in the bag with a shortcut reminder. The rescued Türgriff counts for the story from the moment it is taken. |
 | unreleased | 2026-12-09 | **First smoke warning.** The Rauch gauge and the crouch prompt appear on entering smoke upright. On touch the crouch control pulses or keeps a static highlight with reduced motion. The first smoke catch in a session gives at least eight seconds of exposure. |
 | unreleased | 2026-12-09 | **Level and talent notices.** Every level earns its own short receipt with the new talent point. A waiting level takes the next free slot after an on-screen receipt, and waits through a climax, a screen that covers play, or a full caption lane on short phones. Unspent points show beside the XP bar, with a shortcut directly to Talente. The shortcut yields its space to prompts and captions on short screens. |
 | unreleased | 2026-12-09 | **Nearby interactions.** The player can examine or listen from any facing. A close choice between nearby clues follows the view direction. Pressing the action while a tool or lantern condition blocks it repeats the instruction once. A full pickup stack leaves the interaction prompt available for other actions. |

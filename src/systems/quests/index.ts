@@ -633,6 +633,12 @@ class QuestRuntime {
       ready: () => this.ctx.storySpeech?.payoutReady !== false && !this.ctx.storySpeech?.turninPending?.(p.id),
       xp: p.quiet ? 0 : p.xp,
       items: p.items.map((i) => ({ name: this.itemName(i.item), count: i.count })),
+      itemNotes: p.itemNotes?.map(({ item, bag }) => {
+        const name = this.itemName(item);
+        if (bag === 'full') return `${name}: Beutel voll`;
+        const key = this.ctx.input.touchMode ? '' : ` (${actionLabel(this.ctx.input, 'inventory', 0, 'KeyI')})`;
+        return `${name}: Im Beutel · Ausrüstung${key}`;
+      }),
       codex: p.codex.length,
       skills: p.skills.map((s) => `${SKILL_NAME[s.id] ?? s.id} ${s.tier}`),
       // voices tell one line; the rest is in the quest log (an npc offers "Erzähl mehr")
