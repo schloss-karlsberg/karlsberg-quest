@@ -4,7 +4,7 @@ import { reviewShots, ciScale, desktopViewport, isCI } from './helpers/ci';
 import { waitForCluePage } from './helpers/cards';
 import { waitForHooks } from './helpers/pause';
 import { SCREENS, throughParty, trackErrors } from './helpers/common';
-import { boot as bootK1, ensureHelpers, flush, story, upd, walk } from './helpers/k1';
+import { boot as bootK1, ensureHelpers, flush, story, upd, walk, type W } from './helpers/k1';
 
 /**
  * Story flow, UX and HUD polish (docs/ARCHITECTURE.md §5 HUD column, §13 story flow):
@@ -190,37 +190,36 @@ test('chapter 1: the guard calls out a runner; caught in Teil B → awake at the
   });
   const guardLines = () => page.evaluate(() => (window as unknown as { __said: string[] }).__said
     .filter((line) => line.startsWith('wache.k1.rennen|')));
-  // Sprint across the court and hear the once-per-playthrough warning.
-  await walk(page, [[1196, -1117]], { sprint: true, tol: 2 });
-  expect(await page.evaluate(() => window.kq!.ctx.state.state.flags['k1.wache-rennen'])).toBe(true);
-  const warning = ['wache.k1.rennen|Langsam! Hier rennt nur das Geld davon.'];
-  expect(await guardLines()).toEqual(warning);
-  // show it: skip the lines queued before it with Enter, as a player does (waiting out their
-  // holds on game time raced a fixed budget: Laub's two lines alone hold ~11 s)
-  for (let i = 0; i < 16; i++) {
-    const id = await page.evaluate(() => {
-      window.kq!.step(1);
-      return window.kq!.story!.state().dialogue?.id ?? null;
-    });
-    if (id === 'wache.k1.rennen') break;
-    if (!id) {
-      // nothing on screen yet (a title card holding the lines): let game time pass
-      await page.evaluate(() => window.kq!.step(30));
-      continue;
+  // Wait for the entrance lines, then read the warning during the sprint.
+  const runner = await page.evaluate(() => {
+    const k = window.kq!;
+    const h = (window as unknown as W).__k1;
+    for (let i = 0; i < 50; i++) {
+      k.story!.finishTyping();
+      h.upd(30);
     }
-    await page.evaluate(() => window.kq!.story!.finishTyping());
-    await page.keyboard.press('Enter');
-  }
-  await page.evaluate(() => window.kq!.story!.finishTyping());
-  const cur = await page.evaluate(() => {
-    const s = window.kq!.story!.state();
-    return { id: s.dialogue?.id ?? null, text: s.dialogue?.text ?? null, pending: s.pendingLines };
+    h.face(1196, -1117);
+    k.ctx.input.simulate('KeyW', true);
+    k.ctx.input.simulate('ShiftLeft', true);
+    for (let i = 0; i < 450 && k.story!.state().dialogue?.id !== 'wache.k1.rennen'; i++) h.upd(1);
+    k.story!.finishTyping();
+    return { dialogue: k.story!.state().dialogue, speed: k.ctx.player.stats.speed };
   });
-  expect(cur, JSON.stringify(cur)).toMatchObject({ id: 'wache.k1.rennen', text: 'Langsam! Hier rennt nur das Geld davon.' });
+  const warning = ['wache.k1.rennen|Langsam! Hier rennt nur das Geld davon.'];
+  expect(runner.speed).toBeGreaterThanOrEqual(4.8);
+  expect(runner.dialogue).toMatchObject({ id: 'wache.k1.rennen', text: 'Langsam! Hier rennt nur das Geld davon.' });
+  expect(await guardLines()).toEqual(warning);
+  await drawOnce(page);
   await expect(page.locator('.kqs-dlg-text')).toContainText('Langsam! Hier rennt nur das Geld davon.');
-  // (the chapter card counts rendered frames; the walk ran on fixed updates)
-  await page.evaluate(() => document.querySelectorAll('.kqs-card').forEach((el) => el.remove()));
   await shot(page, 'k1-wache-rennen');
+  await page.evaluate(() => {
+    const k = window.kq!;
+    k.ctx.input.simulate('KeyW', false);
+    k.ctx.input.simulate('ShiftLeft', false);
+    k.step(30);
+  });
+  expect((await story(page)).dialogue?.id).not.toBe('wache.k1.rennen');
+  await walk(page, [[1196, -1117]], { sprint: true, tol: 2 });
   // A sprint back after the old cooldown still gives no second warning.
   await page.evaluate(() => window.kq!.step(31 * 60));
   await walk(page, [[1236, -1117]], { sprint: true, tol: 2 });
