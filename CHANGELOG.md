@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.16.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.15.3...v0.16.0) (2026-12-09)
+
+
+### Features
+
+* **story:** show what the endings say and give the game a last frame ([4165d63](https://github.com/schloss-karlsberg/karlsberg-quest/commit/4165d63d89ccb7812dbb245981abbb143692ed3a))
+* **story:** show what the endings say and give the game a last frame ([#246](https://github.com/schloss-karlsberg/karlsberg-quest/issues/246)) ([4165d63](https://github.com/schloss-karlsberg/karlsberg-quest/commit/4165d63d89ccb7812dbb245981abbb143692ed3a))
+
+
+### Bug Fixes
+
+* **combat:** close the Strohmann's first opening at its cap with a bounce ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **combat:** explain Glutling bursts on the palace stair ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **combat:** give the Mannheim reinforcements room to approach ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **combat:** make quest fights and the burning palace readable ([#245](https://github.com/schloss-karlsberg/karlsberg-quest/issues/245)) ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **combat:** make the Garbe and Quaderwurf dodge cues reliable ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **combat:** queue one Hieb through a Wuchthieb and charge a press still held ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **combat:** show the Strohmann's knot closed at the cap, keep its recovery ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **combat:** stage the Mannheim crate ambush in pairs ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **quests:** show a side quest's last step even when it lies in another era ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **story:** explain the Festsaal choices before offering them ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **story:** keep smoke pressure outside the Festsaal ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **story:** keep the Steinbrecher briefing's instruction, drop only „Hinter Ihnen“ ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **story:** lay the frost on the terrain mesh and bring the picture closer ([4165d63](https://github.com/schloss-karlsberg/karlsberg-quest/commit/4165d63d89ccb7812dbb245981abbb143692ed3a))
+* **story:** look between the speakers on arrival and keep the stage headless-safe ([4165d63](https://github.com/schloss-karlsberg/karlsberg-quest/commit/4165d63d89ccb7812dbb245981abbb143692ed3a))
+* **story:** name the Türgriff after Matthes' wall, not Hanne's hall ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **story:** pay out Jost’s handover and rearm the horn on release ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **story:** pay out the trench quest after the last Grusling ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **story:** restore the July fire on jumps and retries ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **ui:** clear palace markers and short-screen overlaps ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **ui:** dock the spotlight line above the credits strip on short screens ([bddca11](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bddca115b00ea87ac7c7319fd4566ddd92433f27))
+* **ui:** fit both Mannheim objective labels on compact screens ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **ui:** fit the Festsaal instruction and update horn walkthroughs ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **ui:** keep Mannheim's active step visible in the yard ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **ui:** preserve tight turns and clear covered waymark text ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+
+
+### Documentation
+
+* describe the closed Strohmann knot as it now behaves ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* record the round 26 review changes ([bfb7e62](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bfb7e62315927b0c848fcdb77b8674c5b38f0ed8))
+* **story:** say what is known about the lens inside the head ([4165d63](https://github.com/schloss-karlsberg/karlsberg-quest/commit/4165d63d89ccb7812dbb245981abbb143692ed3a))
+
 ## [0.15.3](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.15.2...v0.15.3) (2026-12-09)
 
 
