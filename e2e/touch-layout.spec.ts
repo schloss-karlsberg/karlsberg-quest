@@ -1319,6 +1319,10 @@ test.describe('production phone layout', () => {
         await expect(page.getByTestId('touch-throw')).toBeVisible();
         const lane = await page.locator('.kq-subtitles').boundingBox();
         expect.soft(lane?.width, 'caption lane').toBeGreaterThanOrEqual(220);
+        const goal = page.getByTestId('dialogue-goal');
+        await expect(goal).toContainText('Streuner');
+        const [footer, radio] = await Promise.all([goal.boundingBox(), page.locator('.kqs-dlg-body').boundingBox()]);
+        expect.soft(footer!.y + footer!.height, 'current goal fits inside the radio card').toBeLessThanOrEqual(radio!.y + radio!.height + 1);
       }
       await page.evaluate(() => {
         const k = window.kq!;

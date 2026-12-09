@@ -79,6 +79,13 @@ in the shipped Chapter 1 story and the Bleiche runtime tests.
   that the new beat requests confirmation before crossing.
 - [x] Close quest exchanges after their last line. The authored NPC tests cover
   Hanne's chained Festsaal offer and the Pikeur's farewell before close.
+- [x] Dock the keyboard reward clear of the smoke gauge. The 640 × 360 Festsaal
+  HUD case checks the full Prunktreppe receipt with the „Rauch“ tube and label.
+- [x] Check the text-only patrol chip. The phone sweep holds the growl and reads
+  „Knurren · ducken · 3“ with chestnuts and reduced motion.
+- [x] Check the shortest landscape HUD at 568 × 320 and at 667 × 375 with safe
+  areas. The phone sweep checks the tour banner, patrol captions, Codex notice,
+  boss payout, Pikeur caption and the separate chapter return prompt.
 - [ ] Hand-check a nearby talk or listen prompt against the deadline prompt, including
   releasing and trying the return again after leaving interaction range.
 - [ ] Interrupt a required radio line both early and late with a payout. Listen for
