@@ -1139,7 +1139,7 @@ the words without eye and bar. Patrol, court and story timer chips have priority
 and waypoint labels. On short keyboard views the Festsaal choice reserves space for the
 whole instruction above the full vitals dock. On short keyboard views the quick-use
 and chestnut slots share a row. A payout takes the right reading lane while the
-caption band keeps clear. The touch Bussole sits right of the resting stick.
+caption band keeps clear. When the smoke gauge is active, the receipt moves left of it. The touch Bussole sits right of the resting stick.
 
 The Festsaal approach centres the third-person lens in the stair door and shortens the boom
 to fit the opening. The player's feet set the lower frame edge as long as the doorway
@@ -1407,6 +1407,7 @@ required oil pickup or reward before the Strohmann. The boss quest awards one bo
 torch and the following beat starts a full 900-second stage for the fire, garden and kennel route.
 Soll leaves the Registratur doorway clear while he briefs the player. Peter waits outdoors until
 the final return to the present at the end of the July chapter. At the Orangerie, the February echoes take priority
+near the Parterre marker, leaving the nearby servant’s offer and hand-in accessible.
 
 The jaguar stays by its enclosure until Hanne's errand is active. Bannlicht can still
 calm it there early and the saved calm counts on acceptance. The jaguar and patrol
@@ -1417,7 +1418,6 @@ An acceptance closes the giver's conversation. On hand-in, acknowledgements and 
 history line play before close. Hanne's Festsaal hand-in continues directly to her new jaguar
 offer. The Pikeur gives his horn farewell as the last line of his hand-in.
 
-near the Parterre marker, leaving the nearby servant’s offer and hand-in accessible.
 At the July kennel, Jost's automatic release waits for 75 seconds spent within 35 m of the kennel
 area in the correct era. Continue keeps the counted time on new saves. The player can pull the
 latch before the fallback and get the same credit.

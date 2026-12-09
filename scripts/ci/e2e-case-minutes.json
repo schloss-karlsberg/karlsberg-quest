@@ -80,7 +80,7 @@
   "epilogue-resume.spec.ts › Weiter restores the burn epilogue and its celebration": 0.2,
   "epilogue-resume.spec.ts › Weiter restores the keep epilogue and its celebration": 0.3,
   "epilogue-resume.spec.ts › Weiter restores the museum epilogue and its celebration": 0.2,
-  "festsaal-choice.spec.ts › the Festsaal choice: the room on entry, each thing, the gauge and the way out": 1.9,
+  "festsaal-choice.spec.ts › the Festsaal choice: the room on entry, each thing, the gauge and the way out": 2.2,
   "flaschen.spec.ts › Fläschchen › all 24 bottles stand in their eras, on a surface, in view": 0.1,
   "flaschen.spec.ts › Fläschchen › pickup updates the toast, Sammlungen and the saved count": 0.1,
   "forage.spec.ts › forage: the staff cuts a fern, a chestnut drops, is picked up and thrown (TASK-090)": 0.2,

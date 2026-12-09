@@ -1092,3 +1092,15 @@ html[data-kq-reduced-motion] :is(
     overflow-wrap: anywhere;
   }
 }
+
+@media (orientation: landscape) and (max-width: 950px) and (max-height: 500px) {
+  /* Keep the timed receipt in view beside the gauges at the right edge. */
+  html:not([data-kq-touch]) .kq-root:has(.kq-fx-gauge:not(.off)) .kq-hud .kq-toasts {
+    right: 112px;
+    top: max(152px, calc(66px + 58px * var(--kq-minimap-slot, 0)));
+  }
+  html:not([data-kq-touch]) .kq-root:has(.kq-fx-gauge.smoke.warn:not(.off), .kq-fx-gauge.oblivion:not(.off) ~ .kq-fx-gauge.smoke:not(.off))
+    .kq-hud .kq-toasts {
+    right: 224px;
+  }
+}
