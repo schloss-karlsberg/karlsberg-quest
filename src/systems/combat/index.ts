@@ -1264,7 +1264,7 @@ class Combat {
         }
         this.addShake(SHAKE.player);
         // pushed 1.2 m away from the blow (a dodge roll keeps its own push)
-        if (!this.sim.p.dodge) ctx.player.impulse(ev.pushX, ev.pushZ, 0.25);
+        if (!this.sim.p.dodge) ctx.player.impulse(ev.pushX, ev.pushZ, 0.25, true);
         if (st.damageNumbers !== false) this.hud.vitalNumber(ev.damage, 'in');
         // where it came from, if off screen
         this.arrowAt(ev.x, ev.z, `hit:${ev.by}`);

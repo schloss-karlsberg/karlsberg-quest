@@ -2342,11 +2342,13 @@ Laub gives the Musterung instructions on the approach and at the gate. The runni
 calls while the player is still running. The coat and gate acknowledgements can wait for a free
 slot for up to two game seconds after the action.
 
-Die Enge marks the pack’s boundary with a steady amber outline: a 0.7 m ribbon and a 0.3 m
+Die Enge marks the pack’s boundary with a steady amber outline. The old 0.2–0.3 m band gave way to a 0.7 m ribbon and a 0.3 m
 upright curb draped over the slope every half metre (`src/systems/hunt/standBoundary.ts`),
 pulled slightly towards the camera so grass does not hide it; it reads from 10 m outside at
 640×360. Laub explains the rule before the first wave spawns, and again after a catch. The first outward crossing draws an audible warning and a
-caption, with 1.25 game seconds before the pack can lunge or catch the player.
+caption, with 1.25 game seconds before the pack can lunge or catch the player. A Streuner’s hit
+pauses that rule through knockback and one second of recovery. The player has to move farther
+out under their own control to draw a fresh warning.
 
 The first Foliant gives Laub’s Wuchthieb lesson with the current hold control, approaches
 slowly and gives a longer attack tell. It stays, with its blows halved, until a Wuchthieb or a

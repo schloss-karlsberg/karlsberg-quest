@@ -340,6 +340,9 @@ Karlsberg Quest is a grim first-person **action RPG** for adults, set in the rea
 2. **People ask, you act.** Every task comes from a person with a reason. Objectives are verbs you do — fight, collect, reach, calm, escort, survive. No quizzes, no word games, no blanks to fill (D-008).
 The deer stop opens the phone at 2× for a photo from the marked spot.
 
+Die Enge gives a player shoved over its boundary a second to recover control. The pack then
+responds to an outward step the player takes.
+
 The court radio gives live instructions on the approach to the Musterung and drops late action acknowledgements.
 
 3. **Short, readable, juicy fights.** Telegraphed attacks, a dodge roll, the lantern's Bannlicht, hit-stop and knockback against invented spectral enemies that dissolve into mist, ash or grit. The hound pack stays a threat you escape, not a fight (D-008 replaces D-003).

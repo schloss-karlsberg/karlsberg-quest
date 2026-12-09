@@ -1,6 +1,12 @@
+import { EventBus } from '../src/core/events';
+import type { Input } from '../src/player/input';
+import { Player as GamePlayer } from '../src/player/player';
+import { CombatSim } from '../src/systems/combat/sim';
+import { upsertGroup } from '../src/systems/combat/rules';
+import type { EnemyGroupState } from '../src/rpg/types';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ParforceMode, StandMode, makeMode } from '../src/systems/hunt/modes';
+import { ParforceMode, STAND, StandMode, makeMode } from '../src/systems/hunt/modes';
 import type { PlayerSense } from '../src/systems/hunt/perception';
 import { Rng } from '../src/systems/hunt/rng';
 import { LUNGE, type PackOptions, PackSim, type SimWorld, type XZ } from '../src/systems/hunt/sim';
@@ -266,6 +272,56 @@ describe('chapter 1 finale: the par force hunt down the cascade', () => {
     expect(sim.lungeStats.started).toBe(0);
     expect(sim.bites).toBe(0);
     expect(sim.caught).toBeNull();
+  });
+
+  it('lets a Streuner knock the player outside Die Enge and waits for a voluntary break', () => {
+    const pack = stand(900);
+    const mode = pack.ctl as StandMode;
+    const { center, out } = mode;
+    const player = new GamePlayer({
+      ...world, bounds: world.bounds!, collide: (x, z) => ({ x, z, hit: false }), waterDepth: () => -Infinity, canFly: () => false,
+    }, { isDown: () => false, wasPressed: () => false } as unknown as Input, new EventBus());
+    const edge = STAND.ahead - 0.1;
+    player.teleport(center.x + edge * out.x, center.z + edge * out.z);
+    const wave = story.beats.find(({ id }) => id === 'k1_14b')!.on!.flatMap(({ do: actions }) => actions)
+      .find((a) => a.do === 'enemy' && a.group === 'k1.enge');
+    if (!wave || wave.do !== 'enemy' || !wave.kind) throw new Error('Die Enge requires its first Streuner wave');
+    const groups: Record<string, EnemyGroupState> = {};
+    upsertGroup(groups, { ...wave, group: wave.group!, kind: wave.kind, era: '1789', count: 1,
+      x: player.position.x - 1.8 * out.x, z: player.position.z - 1.8 * out.z, radius: 0 });
+    const combat = new CombatSim(world, groups);
+    let hit = false;
+    const events: string[] = [];
+    const stepPack = (speed = 0) => {
+      events.push(...pack.update(DT, {
+        ...player.position, stance: 'stand', noise: 0.8, visibility: 1,
+        lanternLit: false, speed, flying: false, knockedBack: player.knockedBack,
+      }).map(({ type }) => type));
+    };
+    for (let frame = 0; frame < 600 && !hit; frame++) {
+      const { x, y, z } = player.position;
+      stepPack();
+      for (const event of combat.step(DT, { x, y, z, yaw: 0, moveX: 0, moveZ: 0, attackDown: false, attackPressed: false,
+        bannPressed: false, dodgePressed: false, running: false, blocked: false, safe: null, era: '1789', time: 'dusk' })) {
+        if (event.type !== 'playerHit') continue;
+        player.impulse(event.pushX, event.pushZ, 0.25, true);
+        hit = true;
+      }
+    }
+    expect(hit).toBe(true);
+    for (let frame = 0; frame < 180; frame++) {
+      player.update(DT);
+      stepPack(player.stats.speed);
+    }
+    const distance = () => (player.position.x - center.x) * out.x + (player.position.z - center.z) * out.z;
+    expect(distance()).toBeGreaterThan(STAND.ahead);
+    expect(events).not.toContain('stand-warning');
+    expect(pack.bites).toBe(0);
+    player.position.x += out.x * 0.15;
+    player.position.z += out.z * 0.15;
+    stepPack(3);
+    expect(events).toContain('stand-warning');
+    expect(pack.bites).toBe(0);
   });
 
   it('the dash: the ring breaks and an average player reaches the water', () => {

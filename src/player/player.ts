@@ -108,14 +108,18 @@ export class Player {
    */
   moveScale = 1;
   canSprint = true;
-  private push = { vx: 0, vz: 0, t: 0, dur: 0 };
+  private push = { vx: 0, vz: 0, t: 0, dur: 0, hit: false };
 
   /** Push the player with velocity vx/vz (m/s) that decays linearly to 0 over `seconds`. */
-  impulse(vx: number, vz: number, seconds: number): void {
-    this.push = { vx, vz, t: seconds, dur: Math.max(1e-3, seconds) };
+  impulse(vx: number, vz: number, seconds: number, hit = false): void {
+    this.push = { vx, vz, t: seconds, dur: Math.max(1e-3, seconds), hit };
   }
 
   /** True while an impulse is moving the player. */
+  get knockedBack(): boolean {
+    return this.pushed && this.push.hit;
+  }
+
   get pushed(): boolean {
     return this.push.t > 0;
   }
