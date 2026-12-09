@@ -249,7 +249,7 @@ declare module '../core/events' {
      * when a placed person stands in its way (it bounces off; `npc` = who). Nobody is hurt; the
      * court takes a struck watcher from 'forage:impact'.
      */
-    'world:pelt': { aim?: true; ax: number; ay: number; az: number; bx: number; by: number; bz: number; receipt: { hit: boolean; at?: number; x?: number; z?: number; npc?: string; watcher?: boolean } };
+    'world:pelt': { aim?: true; ax: number; ay: number; az: number; bx: number; by: number; bz: number; receipt: { hit: boolean; at?: number; x?: number; z?: number; npc?: string; watcher?: boolean; landShort?: boolean } };
 
     // ---- interiors (owner: interiors) -----------------------------------------------------
     /**

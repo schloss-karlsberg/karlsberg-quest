@@ -146,6 +146,10 @@ class AnimalsSystem {
           return n;
         },
         tourVisitors: () => ctx.tourCrowd.visitors?.() ?? [],
+        protectTourDeer: () => {
+          const story = ctx.state.state.systems.story;
+          return story?.active === true && story.chapter === 'tour' && story.beat === 't10';
+        },
         atTourCarPark: () => {
           const story = ctx.state.state.systems.story;
           return story?.chapter === 'tour' && (story.beat === 't1' || story.beat === 't2');

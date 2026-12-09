@@ -342,6 +342,12 @@ class Forage {
       const target = { x: o.x + dir.x * at, y: o.y + dir.y * at, z: o.z + dir.z * at };
       const d = Math.hypot(target.x - from.x, target.z - from.z);
       if (d >= THROW.minRange && d <= THROW.range) {
+        if (aim.receipt.landShort) {
+          const distance = Math.max(THROW.minRange, d - 1.6);
+          const x = from.x + (target.x - from.x) * distance / d;
+          const z = from.z + (target.z - from.z) * distance / d;
+          return { x, y: w.heightAt(x, z) + THROW.radius, z };
+        }
         // An explicit aim at a watcher takes precedence over an assisted combat target.
         if (aim.receipt.watcher) return { ...target, watcher: true };
         body = target;
@@ -492,7 +498,7 @@ class Forage {
   private strike(n: Nut, ax: number, ay: number, az: number): boolean {
     const { ctx } = this;
     const { x: bx, y: by, z: bz } = n;
-    let first: { at: number; on: 'wall' | 'wood' | 'body'; x?: number; z?: number; npc?: string } | undefined;
+    let first: { at: number; on: 'wall' | 'wood' | 'body' | 'ground'; x?: number; z?: number; npc?: string } | undefined;
     const col = ctx.world.collider;
     if (col.enabled && !ctx.state.state.flags['interior.room']) {
       const at = col.footprintEntry(ax, az, bx, bz);
@@ -504,8 +510,8 @@ class Forage {
     });
     const who: GameEvents['world:pelt'] = { ax, ay, az, bx, by, bz, receipt: { hit: false } };
     ctx.events.emit('world:pelt', who);
-    const { at, x, z, npc } = who.receipt;
-    if (who.receipt.hit && at !== undefined && at < (first?.at ?? Infinity)) first = { at, on: 'body', x, z, npc };
+    const { at, x, z, npc, landShort } = who.receipt;
+    if (who.receipt.hit && at !== undefined && at < (first?.at ?? Infinity)) first = { at, on: landShort ? 'ground' : 'body', x, z, npc: landShort ? undefined : npc };
     if (ctx.era.current === 'today') {
       for (const [list, top] of [[ctx.tourCrowd.visitors?.(), 1.75], [ctx.tourCrowd.dogs?.(), 0.65]] as const) {
         for (const c of list ?? []) {
@@ -532,7 +538,14 @@ class Forage {
     n.x = ax + (bx - ax) * first.at;
     n.y = ay + (by - ay) * first.at;
     n.z = az + (bz - az) * first.at;
-    deflectNut(n, first.x ?? n.x + n.vx / speed, first.z ?? n.z + n.vz / speed);
+    if (first.on === 'ground') {
+      n.x -= n.vx / speed * 0.6;
+      n.z -= n.vz / speed * 0.6;
+      n.y = ctx.world.heightAt(n.x, n.z) + THROW.radius;
+      n.vx = n.vy = n.vz = 0;
+      n.spent = true;
+      n.rest = 0;
+    } else deflectNut(n, first.x ?? n.x + n.vx / speed, first.z ?? n.z + n.vz / speed);
     this.impact(n, first.on, first.npc);
     return true;
   }

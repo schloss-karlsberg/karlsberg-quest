@@ -1,3 +1,6 @@
+import tour from '../content/story/00-tour.story.json';
+import { AnimalsRuntime, type AnimalsBus } from '../src/systems/animals/runtime';
+import { toRequest } from '../src/systems/animals/types';
 import chapter from '../content/story/01-kapitel-1.story.json';
 import { loadPalaceData } from './interiors-fixture';
 import { Group, type Mesh, type MeshBasicMaterial, PerspectiveCamera, type RingGeometry, Scene, Vector3 } from 'three';
@@ -75,6 +78,52 @@ afterEach(() => {
 });
 
 describe('forage projectile collision', () => {
+  it('lands a direct throw short of the doe during the actual tour stop', () => {
+    const s = setup();
+    s.stopCombatAim();
+    Object.assign(s.ctx.era, { current: 'today' });
+    Object.assign(s.ctx, { tourCrowd: {} });
+    const chapter = tour as StoryFile;
+    const stop = chapter.beats.find((beat) => beat.id === 't10')!;
+    const approach = chapter.beats.find((beat) => beat.id === 't9')!;
+    const visitors = new AnimalsRuntime({
+      bus: s.events as unknown as AnimalsBus,
+      fauna: () => undefined,
+      world: {
+        era: () => s.ctx.era.current,
+        heightAt: () => 0,
+        protectTourDeer: () => stop.id === 't10',
+        player: () => ({ ...s.ctx.player.position, speed: 0, stance: 'crouch' }),
+      },
+      load: () => null,
+      save: () => {},
+    });
+    for (const action of approach.enter ?? []) {
+      if (action.do !== 'animal' || action.op !== 'spawn') continue;
+      const request = toRequest(action);
+      if (request) visitors.request(request);
+    }
+    const doe = visitors.deer.find((deer) => deer.id === 'ricke')!;
+    const fled = vi.fn();
+    const heard = vi.fn();
+    s.events.on('animal:fled', fled);
+    s.events.on('animal:heard', heard);
+    s.ctx.player.stance = 'crouch';
+    s.ctx.player.position.set(doe.x, 0, doe.z + 9);
+    s.ctx.camera.position.set(doe.x, 1.1, doe.z + 9);
+    s.ctx.camera.lookAt(doe.x, 0.65, doe.z);
+    s.ctx.camera.updateMatrixWorld();
+    expect(s.hooks.throw()).toBe(true);
+    for (let frame = 0; frame < 120; frame++) {
+      s.step();
+      visitors.update(PLAYER_DT);
+    }
+    expect(s.impacts).toEqual([expect.objectContaining({ on: 'ground' })]);
+    expect(Math.hypot(s.impacts[0]!.x - doe.x, s.impacts[0]!.z - doe.z)).toBeGreaterThan(0.9);
+    expect(heard).toHaveBeenCalledWith(expect.objectContaining({ id: 'ricke' }));
+    expect(fled).not.toHaveBeenCalled();
+  });
+
   it.each([
     [5, 0, 1.0, true],
     [10, 0, 1.3, true],
