@@ -11,7 +11,10 @@ shadows of the past and travel between five eras: today, summer 1789, February a
 parts are labelled as fiction in the Codex.
 
 **Play:** https://schloss-karlsberg.github.io/karlsberg-quest/ ·
-**What's new (German):** [Neuigkeiten](https://schloss-karlsberg.github.io/karlsberg-quest/neu.html)
+**What's new (German):** [Neuigkeiten](https://schloss-karlsberg.github.io/karlsberg-quest/neu.html) ·
+**Landing page and trailer:** https://schloss-karlsberg.github.io/ (source:
+[landing page](https://github.com/schloss-karlsberg/schloss-karlsberg.github.io),
+[trailer](https://github.com/schloss-karlsberg/karlsberg-quest-trailer))
 
 > Trademarks belong to their owners. This independent fan project is not affiliated with or
 > endorsed by the city of Homburg, the WaldPark Schloss Karlsberg, or any brewery.
