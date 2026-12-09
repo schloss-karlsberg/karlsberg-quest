@@ -340,6 +340,9 @@ Karlsberg Quest is a grim first-person **action RPG** for adults, set in the rea
 2. **People ask, you act.** Every task comes from a person with a reason. Objectives are verbs you do — fight, collect, reach, calm, escort, survive. No quizzes, no word games, no blanks to fill (D-008).
 The deer stop opens the phone at 2× for a photo from the marked spot.
 
+The Schuldbuch explains both openings during its first reveal. Bannlicht opens the seal, and
+the book becomes vulnerable after its attack.
+
 Die Enge gives a player shoved over its boundary a second to recover control. The pack then
 responds to an outward step the player takes.
 

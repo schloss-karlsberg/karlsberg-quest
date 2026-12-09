@@ -38,7 +38,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
+function fight(touchMode: boolean, subtitles: boolean, enemy: string, reveal = true) {
   const state = new GameStateStore(createInitialState());
   const events = new EventBus();
   const save = new SaveManager(state, new MemoryStorage(), events, () => 0, () => 0);
@@ -84,9 +84,9 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
   });
   // Make contact while the real encounter starts, and let the Schuldbuch finish its reveal.
   step();
-  if (enemy === 'schuldbuch') {
+  if (enemy === 'schuldbuch' && reveal) {
     const boss = combat.sim()!.live().find((e) => e.kind === enemy)!;
-    for (let frame = 0; frame < 300 && boss.state === 'intro'; frame++) step();
+    for (let frame = 0; frame < 720 && boss.state === 'intro'; frame++) step();
     expect(boss.state).not.toBe('intro');
     expect(boss.exposed).toBe(0);
   }
@@ -109,6 +109,28 @@ function fight(touchMode: boolean, subtitles: boolean, enemy: string) {
   };
   return { swing, pelt, cues, step, events, combat, hints: () => caption.mock.calls.filter((c) => /Bannlicht.*zuschlagen/.test(String(c[0]))) };
 }
+
+it('explains both openings of the real Schuldbuch before a chestnut can damage it', () => {
+  const { combat, events, step } = fight(false, true, 'schuldbuch', false);
+  const boss = combat.sim()!.live().find((enemy) => enemy.kind === 'schuldbuch')!;
+  const throwAtBook = () => {
+    events.emit('combat:pelt', { ax: boss.x, ay: 1, az: boss.z + 4, bx: boss.x, by: 1, bz: boss.z - 4,
+      receipt: { hit: false } } as never);
+  };
+  for (let frame = 0; frame < 60 * 4; frame++) {
+    throwAtBook();
+    step();
+  }
+  expect(boss.hp).toBe(boss.maxHp);
+  expect(caption).toHaveBeenCalledWith(
+    'Bannlicht öffnet das Siegel. Oder schlagen Sie nach seinem Hieb zu.', 'boss', expect.any(Number), true);
+  expect(boss.state).toBe('intro');
+  for (let frame = 0; frame < 360 && boss.state === 'intro'; frame++) step();
+  expect(boss.state).not.toBe('intro');
+  throwAtBook();
+  step();
+  expect(boss.hp).toBeLessThan(boss.maxHp);
+});
 
 it.each(['irrlicht', 'schuldbuch'])('gives one short Bannlicht hint on attacking the shipped %s with subtitles off', (enemy) => {
   const { swing, hints } = fight(false, false, enemy);

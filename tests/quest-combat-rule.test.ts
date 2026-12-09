@@ -5,7 +5,7 @@ import { combatRow } from '../src/systems/quests/combatRule';
 describe('tracker row combat rule', () => {
   it('adds the Bannlicht control to a plain kill objective, shortening a single row', () => {
     expect(combatRow('Das Schuldbuch am Bauplatz bezwingen', 'schuldbuch', 'Bannlicht (G)', true))
-      .toEqual({ text: 'Schuldbuch bezwingen', bannFirst: 'erst Bannlicht (G)' });
+      .toEqual({ text: 'Schuldbuch bezwingen', bannFirst: 'Bannlicht (G) fürs Siegel oder nach seinem Hieb zuschlagen' });
     expect(combatRow('Irrlichter über dem Schwanenweiher bannen', 'irrlicht', 'Bannlicht antippen', true))
       .toEqual({ text: 'Irrlichter bannen', bannFirst: 'erst Bannlicht antippen' });
   });

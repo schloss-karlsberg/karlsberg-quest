@@ -2360,7 +2360,8 @@ with Laub’s radio reserved for the Foliant lesson. When a
 quest enemy group is defeated, its other remaining escorts dissolve immediately. The Rund keeps its three Mahnbriefe and its counting receipt.
 The two caches beside the garden approach field only their counted guards.
 
-At the Schuldbuch, Laub teaches Bannlicht to open the seal, then a strike during the opening.
+At the Schuldbuch, Laub teaches two ways to open a damage window. Bannlicht opens the seal,
+and the book also opens after its attack. The first reveal protects the book through this briefing.
 
 Quest banners resolve the current first open step when they appear. A quest that has
 already moved beyond its opening step shows a title-only banner. At the Registratur the

@@ -12,12 +12,15 @@ import { enemyDef } from '../../rpg/enemies';
  * erste/zweite Licht am Hang …“) keep their words.
  */
 export function combatRow(text: string, enemy: string | undefined, control: string, alone = false, authored = true): { text: string; bannFirst?: string } {
-  const needsBann = enemy === 'schuldbuch' || (!!enemy && !!enemyDef(enemy)?.needsBann);
+  const needsBann = !!enemy && !!enemyDef(enemy)?.needsBann;
   const namesBann = /Bannlicht/i.test(text);
+  if (enemy === 'schuldbuch') {
+    const goal = alone && authored ? t('quest.combat.schuldbuchGoal') : text;
+    return namesBann ? { text } : { text: goal, bannFirst: t('quest.combat.schuldbuch', { control }) };
+  }
   if (needsBann) {
     if (namesBann) return { text };
-    const short = alone && authored && (enemy === 'schuldbuch' || enemy === 'irrlicht')
-      ? t(enemy === 'schuldbuch' ? 'quest.combat.schuldbuchGoal' : 'quest.combat.irrlichtGoal') : text;
+    const short = alone && authored && enemy === 'irrlicht' ? t('quest.combat.irrlichtGoal') : text;
     return { text: short, bannFirst: t('quest.combat.bannFirst', { control }) };
   }
   const rule = enemy === 'pikeur' && !namesBann ? t('quest.combat.pikeur', { control })
