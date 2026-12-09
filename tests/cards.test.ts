@@ -47,6 +47,22 @@ describe('CardDirector', () => {
     expect(d.claim('level')).toBe(true);
   });
 
+  it('gives an authored pickup receipt its full turn before a new payout', () => {
+    const { d, toast } = rig();
+    d.dialogueOpen = () => true;
+    d.enqueueToast('Genommen.', 2200, undefined, 'acknowledgement');
+    expect(d.claim('reward')).toBe(false);
+    d.tick(0.1);
+    expect(toast()).toBe('Genommen.');
+    d.tick(2.1);
+    expect(d.claim('reward')).toBe(false);
+    expect(toast()).toBe('Genommen.');
+    d.tick(0.11);
+    expect(toast()).toBeNull();
+    d.tick(CARD_GAP);
+    expect(d.claim('reward')).toBe(true);
+  });
+
   it('opens modal cards one after the other, never two at once', () => {
     const { d, card, top } = rig();
     const log: string[] = [];

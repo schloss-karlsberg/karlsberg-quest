@@ -51,7 +51,8 @@ in the shipped Chapter 1 story and the Bleiche runtime tests.
 
 - [ ] Walk the complete Musterung from the Bleiche on a normal build and listen across both
   payouts. The headless tests walk the real gate and the campaign marker route. Check the
-  timing with installed voice clips, including whether the coat acknowledgement is heard.
+  timing with installed voice clips. Check that the coat pickup and admission receipts remain
+  readable on both layouts when a payout or subtitle is nearby.
 - [ ] Hand-play the Karlslust Q return and check the opening tips at the start of chapter 2
   (the chapter displayed as „Kapitel 3“). The train-33 visit did not reach these screens.
 - [ ] At touch 667 × 375, check the tour group photo, the deer cue and 2× opening, and the
@@ -79,4 +80,6 @@ in the shipped Chapter 1 story and the Bleiche runtime tests.
 - [ ] Recheck the intermittent binding-capture label in the browser accessibility
   spec for pause and journal focus. On the first attempt at b3684764 the forward
   binding still read „+ Taste“ when the test expected „Taste drücken“. Its retry
-  passed on the same commit.
+  passed on the same commit. The deferred keyboard-layout unit case now keeps the
+  same focused control and binds the next key. The browser check still exercises
+  focus across the Pause and journal screens.

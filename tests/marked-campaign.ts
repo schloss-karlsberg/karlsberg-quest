@@ -23,6 +23,7 @@ import { bearingTo } from '../src/systems/quests/wayfinding';
 import { Tracker } from '../src/systems/quests/hud';
 import { combatRow } from '../src/systems/quests/combatRule';
 import story from '../src/systems/story';
+import { holdSeconds, substituteName, subtitlePages } from '../src/systems/story/dialogue/presenter';
 import { anchorInRange, isReturnHold, shiftAnchor } from '../src/systems/story/shiftAnchor';
 import type { EndingId } from '../src/systems/story/types';
 import { loadBundledStories, storiesInPlay } from '../src/systems/story/stories';
@@ -53,7 +54,10 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   });
   const groups = new Map<string, GameEvents['enemy:spawn']>();
   const firstBeats: string[] = [];
-  const radioLines: { id: string; beat: string; emit: number; start?: number; optional?: boolean; views: { start: number; end?: number; endedBy?: string; action?: string }[] }[] = [];
+  const radioLines: { id: string; beat: string; emit: number; read: number; walked: number; start?: number;
+    optional?: boolean; views: { start: number; end?: number; endedBy?: string; action?: string }[] }[] = [];
+  let walked = 0;
+  let admittedAt = Infinity;
   let action: string | undefined;
   let activeLine: typeof radioLines[number] | undefined;
   let time = 0;
@@ -71,11 +75,16 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   let choose = game.dialogue();
   function bind() {
     if (measureFirstHour) {
-      game.events.on('dialogue:say', ({ id }) => {
-        if (id) radioLines.push({ id, beat: state.state.systems.story?.beat ?? '', emit: time, views: [] });
+      game.events.on('dialogue:say', ({ id, text, ms }) => {
+        const filled = substituteName(text, state.state.systems.story?.name ?? '');
+        const read = holdSeconds(filled.slice(subtitlePages(filled).at(-1)![0]), ms);
+        radioLines.push({ id: id ?? filled, beat: state.state.systems.story?.beat ?? '', emit: time, read, walked, views: [] });
       });
       game.events.on('photo:good', () => { action = 'photo'; });
-      game.events.on('court:admitted', () => { action = 'showed the letter'; });
+      game.events.on('court:admitted', () => {
+        action = 'showed the letter';
+        admittedAt = time;
+      });
       game.events.on('shift:begin', () => { action = 'shifted era'; });
       game.events.on('quelle:touch', () => { action = 'touched the water'; });
       game.events.on('era:change', () => { action ??= 'shifted era'; });
@@ -256,7 +265,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       const key = `${chapter}/${beat}`;
       if (measureFirstHour) {
         const line = choose.state().dialogue;
-        const id = line?.id;
+        const id = line?.id ?? line?.text;
         if (id !== activeLine?.id) {
           if (activeLine) Object.assign(activeLine.views.at(-1)!, { end: time, endedBy: id ?? 'cleared', action });
           activeLine = radioLines.findLast((line) => line.id === id);
@@ -270,6 +279,9 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         if (chapter === 'k2') {
           const firstHour = storiesInPlay(loadBundledStories(), ctx.params).slice(0, 2);
           expect(firstBeats.filter((entry) => entry !== key)).toEqual(firstHour.flatMap((file) => file.beats.map((b) => `${file.chapter}/${b.id}`)));
+          if (process.env.REPORT_GATE_RADIO === '1') {
+            console.info('Chapter opening radio', JSON.stringify(radioLines.filter(({ beat, emit }) => beat.startsWith('k1_') && emit <= admittedAt)));
+          }
           return radioLines;
         }
       }
@@ -567,6 +579,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
         const d = distance(at, target);
         if (d > 0.01) {
           const fraction = Math.min(1, 3.2 * dt / d);
+          if (measureFirstHour) walked += fraction * d;
           at.x += (target.x - at.x) * fraction;
           at.z += (target.z - at.z) * fraction;
         }

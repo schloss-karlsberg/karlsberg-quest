@@ -800,7 +800,7 @@ it.each(campaignQuests.map((row) => ({ id: row.quest.id, ...row })))(
 );
 
 it.each([
-  ['q.k1.lohn', { soll: 1, zeichen: 1 }, 'k1', 'k1_3', '1789', 1300, -1254, false, 'Schuldbuch bezwingen · Bannlicht (J) · oder nach seinem HiebBannlicht · nach Hieb'],
+  ['q.k1.lohn', { soll: 1, zeichen: 1 }, 'k1', 'k1_3', '1789', 1300, -1254, false, 'Schuldbuch bezwingen · Bannlicht (J) · oder nach seinem Hieb'],
   ['q.k1.karlslust', { terrasse: 1, rund: 1, baeren: 1 }, 'k1', 'k1_11', '1789', 1852, 248, true, 'Irrlichter bannen · erst Bannlicht antippen'],
   ['q.k2.parforce', { kalk: 1 }, 'k2', 'k2_11', '1793-02', 819, -875, false, 'Bannlicht (J)'],
   ['q.k3.strohmann', { hof: 1 }, 'k3', 'k3_5', '1793-07', 1222, -1114, false, 'Von hinten treffen'],
@@ -2178,7 +2178,7 @@ it('delivers the shipped gate instructions on a continuous approach and retires 
   Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
   type Showing = { start: number; end?: number; endedBy?: string };
   const lines: { id: string; emit: number; start?: number; end?: number; endedBy?: string; showings: Showing[] }[] = [];
-  game.events.on('dialogue:say', ({ id }) => { if (id) lines.push({ id, emit: time, showings: [] }); });
+  game.events.on('dialogue:say', ({ id, text }) => { lines.push({ id: id ?? text, emit: time, showings: [] }); });
   game.events.on('court:admitted', () => { admitted = time; });
   let current: typeof lines[number] | undefined;
   const tick = () => {
@@ -2186,7 +2186,8 @@ it('delivers the shipped gate instructions on a continuous approach and retires 
     Object.assign(game.ctx.loop, { time });
     game.tick(0.1);
     cards.tick(0.1);
-    const id = radio.state().dialogue?.id;
+    const dialogue = radio.state().dialogue;
+    const id = dialogue?.id ?? dialogue?.text;
     if (id === current?.id) return;
     if (current) {
       Object.assign(current, { end: time, endedBy: id ?? 'cleared' });
@@ -2215,7 +2216,7 @@ it('delivers the shipped gate instructions on a continuous approach and retires 
       const { x, z } = game.player.position;
       const distance = Math.hypot(x - gx!, z - gz!);
       const gateDistance = Math.hypot(x - 1191.5, z + 1112.5);
-      const speed = gateDistance < 20 && gateDistance > 18 ? 5 : 3.2;
+      const speed = gateDistance < 14 && gateDistance > 12 ? 5 : 3.2;
       game.player.stats.speed = speed;
       const fraction = Math.min(1, speed * 0.1 / distance);
       game.player.teleport(x + (gx! - x) * fraction, z + (gz! - z) * fraction);
@@ -2231,13 +2232,12 @@ it('delivers the shipped gate instructions on a continuous approach and retires 
     expect(line?.end, JSON.stringify(lines)).toBeLessThanOrEqual(departure);
   }
   expect(lines.map(({ id }) => id)).not.toContain('laub.k1.umgang');
-  for (const id of ['laub.k1.musterung']) {
-    const line = lines.find((entry) => entry.id === id);
-    expect(line?.start, JSON.stringify(lines)).toBeLessThan(admitted);
-    expect(line!.start! - line!.emit, JSON.stringify(lines)).toBeLessThanOrEqual(6);
-    expect(line?.showings.map(({ endedBy }) => endedBy)).not.toContain('wache.k1.rennen');
-  }
+  const instruction = lines.find(({ id }) => id === 'laub.k1.musterung');
+  expect(instruction?.start, JSON.stringify(lines)).toBeLessThan(admitted);
+  expect(instruction!.start! - instruction!.emit).toBeLessThanOrEqual(6);
+  expect(instruction?.showings.map(({ endedBy }) => endedBy)).not.toContain('wache.k1.rennen');
   const bark = lines.find((entry) => entry.id === 'wache.k1.rennen');
+  expect(bark).toBeDefined();
   expect(bark?.start === undefined || bark.start - bark.emit <= 0.4, JSON.stringify(lines)).toBe(true);
   console.info('Walking gate', JSON.stringify({ lines, departure, admitted, toasts }));
   const receipt = toasts.find(({ text }) => text === 'Eingelassen.');
