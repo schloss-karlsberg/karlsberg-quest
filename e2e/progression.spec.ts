@@ -140,15 +140,21 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
   const card = page.getByTestId('level-card');
   await stepToCard(page, '.kqp-card:not(.kqp-held)', 'present');
   await expect(card).toBeVisible();
+  // One grant, two levels: one receipt naming the last level and the points the grant gave.
   await expect(card).toHaveAttribute('data-level', '3');
-  await expect(card).toContainText('Stufe III');
-  await expect(card).toContainText('2 Talentpunkte frei');
+  await expect(card).toContainText('Stufe 3 · 2 Talentpunkte');
+  await expect(page.getByTestId('hud-talent-chip')).toHaveText('2 Talentpunkte · I');
   await stepToCard(page, '.kqp-card.kqp-stamped', 'present');
   // and the quick slot shows the default item (none yet)
   await expect(page.getByTestId('hud-quick')).toHaveAttribute('data-item', 'item.balsam');
   await page.evaluate(() => window.kq!.progression!.grant('item.balsam', 3));
   await expect(page.getByTestId('hud-quick')).toHaveAttribute('data-count', '3');
   await page.waitForTimeout(700);
+  await drawOnce(page);
+  const cardBox = await card.boundingBox();
+  expect(cardBox?.y, 'level receipt top').toBeGreaterThanOrEqual(0);
+  expect(cardBox!.y + cardBox!.height, 'level receipt bottom').toBeLessThanOrEqual(page.viewportSize()!.height + 1);
+  await info.attach('round25-level-desktop', { body: await page.screenshot(), contentType: 'image/png' });
   await shot(page, 'levelup-card');
   if (reviewShots) await page.locator('[data-testid="hud-vitals"]').screenshot({ path: `${SCREENS}/prg-vitals.png` });
 
@@ -175,6 +181,10 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
     window.kq!.step(2);
   });
   await expect(card).not.toHaveClass(/kqp-held/);
+  await stepToCard(page, '.kqp-card[data-level="3"].kqp-in', 'present');
+  await drawOnce(page);
+  await expect(card).toContainText('Stufe 3 · 2 Talentpunkte');
+  await expect(card).toHaveCount(1);
 
   await applyCampaignHud(page, 'k1/k1_0');
   // A pickup receipt follows a field scavenging step. Advance past the level cards first.

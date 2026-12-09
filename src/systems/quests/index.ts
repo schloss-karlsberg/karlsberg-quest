@@ -276,7 +276,7 @@ class QuestRuntime {
     this.reward = new RewardNotice(ctx.ui.hud.noticeDock, ctx.ui.cards);
     ctx.questReturnDeadline = (chapter) => this.book.activePastSideQuests(chapter);
     ctx.questRewardPending = () => this.reward.open || this.reward.pending > 0;
-    if (ctx.ui.cards) ctx.ui.cards.rewardWaiting = () => this.reward.pending > 0;
+    if (ctx.ui.cards) ctx.ui.cards.rewardWaiting = () => this.reward.ready;
     this.beacons = new Beacons((x, z) => ctx.world.heightAt(x, z));
     ctx.scene.add(this.beacons.group);
     // 'world:quiet' (the party): the objective beacons hide, the tracker and compass stay
@@ -639,6 +639,12 @@ class QuestRuntime {
       ready: () => this.ctx.storySpeech?.payoutReady !== false && !this.ctx.storySpeech?.turninPending?.(p.id),
       xp: p.quiet ? 0 : p.xp,
       items: p.items.map((i) => ({ name: this.itemName(i.item), count: i.count })),
+      itemNotes: p.itemNotes?.map(({ item, bag }) => {
+        const name = this.itemName(item);
+        if (bag === 'full') return `${name}: Beutel voll`;
+        const key = this.ctx.input.touchMode ? '' : ` (${actionLabel(this.ctx.input, 'inventory', 0, 'KeyI')})`;
+        return `${name}: Im Beutel · Ausrüstung${key}`;
+      }),
       codex: p.codex.length,
       skills: p.skills.map((s) => `${SKILL_NAME[s.id] ?? s.id} ${s.tier}`),
       // voices tell one line; the rest is in the quest log (an npc offers "Erzähl mehr")
@@ -906,6 +912,14 @@ class QuestRuntime {
 
   // ---- HUD ----------------------------------------------------------------------------------
 
+  private dormantSideQuest(quest: QuestDefIn): TrackerQuest | null {
+    if (quest.kind !== 'side' || this.ctx.era.current !== 'today' || !quest.era || quest.era === 'today') return null;
+    if (this.primaryObjectives(quest).some((objective) => objective.where?.era === 'today')) return null;
+    // a short date for a muted tracker row: the era label „9. Februar 1793, nachts“ is too long there
+    const when = ({ '1793-02': 'Februar 1793', '1793-07': 'Juli 1793' } as Record<string, string>)[quest.era] ?? quest.era;
+    return { id: quest.id, title: `${quest.title_de} (${when})`, main: false, ready: false, dormant: true, objectives: [] };
+  }
+
   private renderTracker(): void {
     const list: TrackerQuest[] = [];
     let first = true;
@@ -939,6 +953,11 @@ class QuestRuntime {
       const q = this.defs.get(id);
       if (!q) continue;
       const st = this.book.state(id);
+      const dormant = this.dormantSideQuest(q);
+      if (dormant) {
+        list.push(dormant);
+        continue;
+      }
       const ready = st === 'ready';
       const ti = turninOf(q);
       const who = typeof ti === 'object' ? this.ctx.content.speakers.get('npc' in ti ? ti.npc : ti.voice)?.name_de ?? t('common.unknownPerson') : null;
@@ -1275,13 +1294,15 @@ class QuestRuntime {
         const first = open.map((objective) => ({ objective, target: this.targetOf(q, objective, deps) }))
           .find((entry) => entry.target);
         const target = handIn?.target ?? first?.target;
-        if (!target && q.era !== era) continue;
+        // a side quest of another era stays listed, muted with its short date (dormantSideQuest)
+        const dormant = this.dormantSideQuest(q);
+        if (!target && q.era !== era && !dormant) continue;
         const next = first?.objective ?? open[0];
         const objectives = next ? [{
           id: next.id, text: objectiveInputText(next.text_de, this.shiftLabel, ctx.input),
           count: this.book.count(q.id, next.id), need: need(next), done: false, optional: !!next.optional,
         } satisfies TrackerQuest['objectives'][number]] : [];
-        sideQuests.push({ id: q.id, title: q.title_de, main: false, ready, readyText: handIn?.label, objectives });
+        sideQuests.push(dormant ?? { id: q.id, title: q.title_de, main: false, ready, readyText: handIn?.label, objectives });
         if (target) sideGoals.push({ x: target.x, z: target.z, text: q.title_de });
       }
     }

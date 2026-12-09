@@ -727,7 +727,7 @@
         {
           "id": "hinaus",
           "type": "manual",
-          "text_de": "Hinaus in den Garten, bevor die Treppe fällt",
+          "text_de": "Hinaus über die südliche Dienertreppe",
           "after": [
             "wahl"
           ]
@@ -1158,16 +1158,16 @@
           "text_de": "Die Raffschatten vom Lehnstuhl verscheuchen",
           "count": 3,
           "where": {
-            "x": 1195,
-            "z": -1097,
+            "x": 1203,
+            "z": -1102,
             "r": 10,
             "era": "1793-07"
           },
           "spawn": [
             {
               "kind": "raffschatten",
-              "x": 1195,
-              "z": -1097,
+              "x": 1203,
+              "z": -1102,
               "era": "1793-07",
               "count": 3,
               "radius": 3,

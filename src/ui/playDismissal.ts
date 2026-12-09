@@ -8,9 +8,9 @@ interface PlayDismissalDeps {
 export function createPlayDismissal({ dismissCredits, dismissNotice, openPause }: PlayDismissalDeps) {
   let hadLock = false;
 
-  function dismiss(pauseIfUnhandled: boolean): boolean {
+  function dismiss(): boolean {
     if (dismissCredits() || dismissNotice()) return true;
-    if (pauseIfUnhandled) openPause();
+    openPause();
     return false;
   }
 
@@ -18,12 +18,12 @@ export function createPlayDismissal({ dismissCredits, dismissNotice, openPause }
     escape(): boolean {
       // If the browser reports an unlock after this key, both events came from the same press.
       hadLock = false;
-      return dismiss(true);
+      return dismiss();
     },
-    pointerLockChanged(locked: boolean, selfRelease: boolean, inPlay: boolean, pauseOnUnlock: boolean): void {
+    pointerLockChanged(locked: boolean, selfRelease: boolean, inPlay: boolean): void {
       const lost = hadLock && !locked;
       hadLock = locked;
-      if (lost && !selfRelease && inPlay) dismiss(pauseOnUnlock);
+      if (lost && !selfRelease && inPlay) dismiss();
     },
   };
 }

@@ -30,6 +30,7 @@ export interface TrackerQuest {
   main: boolean;
   /** A main quest on offer (no main quest runs): the next main step, waiting at its giver. */
   offer?: boolean;
+  dormant?: boolean;
   ready: boolean;
   /** "Zurück zu Hanne" while ready. */
   readyText?: string;
@@ -97,7 +98,7 @@ export class Tracker {
     this.el.classList.toggle('kqq-empty', list.length === 0);
     this.el.replaceChildren(
       ...shown.map((q) =>
-        h(`div.kqq-tq${q.main ? '.kqq-main' : ''}${q.offer ? '.kqq-offer' : ''}${q.ready ? '.kqq-ready' : ''}${q.here ? '.kqq-here' : ''}`, { dataset: { quest: q.id } }, [
+        h(`div.kqq-tq${q.main ? '.kqq-main' : ''}${q.offer ? '.kqq-offer' : ''}${q.ready ? '.kqq-ready' : ''}${q.here ? '.kqq-here' : ''}${q.dormant ? '.kqq-dormant' : ''}`, { dataset: { quest: q.id } }, [
           h('div.kqq-tq-title', [h('span.kqq-glyph', { 'aria-hidden': 'true' }, q.ready ? '?' : q.offer ? '!' : q.main ? '◆' : '◇'), h('span.kqq-tq-name', q.title)]),
           ...(q.ready && q.readyText ? [h('div.kqq-to.kqq-turnin', [h('span.kqq-box', '?'), q.readyText])] : []),
           ...q.objectives.map((o) => {
@@ -167,6 +168,7 @@ export interface RewardView {
   title: string;
   xp: number;
   items: { name: string; count: number }[];
+  itemNotes?: string[];
   codex: number;
   skills: string[];
   /** Point to Aufgaben for newly unlocked facts or extra turn-in history. */
@@ -195,6 +197,11 @@ export class RewardNotice {
     return this.waiting.length;
   }
 
+  get ready(): boolean {
+    const next = this.waiting[0];
+    return !!next && next.ready?.() !== false;
+  }
+
   push(view: RewardView): void {
     this.waiting.push(view);
   }
@@ -208,6 +215,7 @@ export class RewardNotice {
       h('strong.kqq-r-title', view.title),
       view.xp > 0 ? h('div.kqq-r-xp', { 'data-testid': 'quest-reward-xp' }, t('quest.xp', { n: view.xp })) : null,
       gains.length ? h('div.kqq-r-gains', gains.join(' · ')) : null,
+      ...(view.itemNotes ?? []).map((note) => h('div.kqq-r-gains', note)),
       view.codex ? h('div.kqq-r-codex', { 'data-testid': 'quest-reward-codex' }, t('quest.codexNew', { n: view.codex })) : null,
       view.more ? h('div.kqq-r-more', t('quest.moreInPause')) : null,
     ]);
@@ -217,8 +225,7 @@ export class RewardNotice {
   /** Count only visible game time. */
   tick(dt: number): void {
     if (!this.el) {
-      const next = this.waiting[0];
-      if (dt > 0 && next && next.ready?.() !== false && this.cards.claim('reward', this.close)) this.show(this.waiting.shift()!);
+      if (dt > 0 && this.ready && this.cards.claim('reward', this.close)) this.show(this.waiting.shift()!);
       return;
     }
     const held = this.cards.held;

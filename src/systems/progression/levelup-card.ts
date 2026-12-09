@@ -1,12 +1,7 @@
 /**
- * The level-up stamp card ("Stufe IV"): a field-book slip, a brass medal whose ring draws itself
- * around the level numeral, the gains in ink and a red "Aufgestiegen" stamp that lands with a
- * chime — no flash. Several level-ups at once become one card with the highest level and
- * the current unspent talent points. Like the skills' unlock cards (docs/ARCHITECTURE.md §5) it counts game time and steps
- * aside (`kqp-held`, its clock stops) while a story title card, the curtain, a modal or a skill
- * unlock card is on screen. Skill unlocks that wait while the level card comes up ride along on it
- * (`absorb`, playtest round 4: one card, not two): "Freigeschaltet: Relief-Blick II · [2] …".
- * On touch a tap on the play surface sends it off early (`dismiss`, docs/MOBILE-UI-PASS.md §8.4).
+ * Game-time level receipts: one per level-up, short („Stufe 7 · 1 Talentpunkt“). Levels earned at
+ * the same moment (one big payout) share one receipt that names the last level and the points they
+ * gave together; a level earned later always gets its own.
  */
 import { charmSlots } from '../../rpg/stats';
 import { h, svg } from '../../ui/dom';
@@ -49,15 +44,14 @@ export function dismissedClock(t: number, duration: number): number {
 
 export class LevelCards {
   readonly root: HTMLElement;
-  private queued: Omit<LevelCardRequest, 'points'> | null = null;
+  private readonly queued: { level: number; gained: number; label?: string; at: number }[] = [];
+  private time = 0;
   private current: { el: HTMLElement; t: number; req: LevelCardRequest } | null = null;
   private stamped = false;
-  static readonly DURATION = 5.6;
+  static readonly DURATION = 3.2;
   /** Seconds of fade-out at the end. */
   static readonly FADE = 0.6;
   onStamp: ((req: LevelCardRequest) => void) | null = null;
-  /** The level now (a card that waited shows the level the player has, not the one it was queued at). */
-  levelNow: (() => number) | null = null;
   /** Called as the card comes up: the skill unlocks waiting right now (they show on this card). */
   absorb: (() => MergedSkillRow[]) | null = null;
   private duration = LevelCards.DURATION;
@@ -68,9 +62,18 @@ export class LevelCards {
   }
 
   push(level: number, label?: string): void {
-    const q = this.queued;
-    const kicker = label ?? q?.label;
-    this.queued = { level: Math.max(level, q?.level ?? 0), gained: (q?.gained ?? 0) + 1, ...(kicker ? { label: kicker } : {}) };
+    const last = this.queued.at(-1);
+    if (last && last.at === this.time) {
+      last.level = Math.max(last.level, level);
+      last.gained++;
+      last.label ??= label;
+      return;
+    }
+    this.queued.push({ level, gained: 1, label, at: this.time });
+  }
+
+  get waitingSeconds(): number {
+    return this.queued.length ? this.time - this.queued[0]!.at : 0;
   }
 
   get showing(): LevelCardRequest | null {
@@ -79,7 +82,7 @@ export class LevelCards {
 
   /** Something to show or on screen (it asks the card director for the slot). */
   get wants(): boolean {
-    return !!this.current || !!this.queued;
+    return !!this.current || this.queued.length > 0;
   }
 
   get held(): boolean {
@@ -88,15 +91,14 @@ export class LevelCards {
 
   /** Advance (game seconds). `hold` keeps the card back / makes it step aside. */
   frame(dt: number, reduced: boolean, hold: boolean): void {
+    this.time += dt;
     if (!this.current) {
-      if (hold || !this.queued) return;
-      const req = { ...this.queued, points: this.pointsNow() };
-      this.queued = null;
-      // playtest round 5: a held card said "Stufe V" while the HUD said 7
-      const now = this.levelNow?.();
-      if (now !== undefined && now > req.level) req.level = now;
+      if (hold) return;
+      const queued = this.queued.shift();
+      if (!queued) return;
+      const req = { level: queued.level, label: queued.label, gained: queued.gained, points: this.pointsNow() };
       const rows = this.absorb?.() ?? [];
-      this.duration = LevelCards.DURATION + rows.length * 1.6;
+      this.duration = LevelCards.DURATION + Math.min(1, rows.length) * 1.2;
       this.current = { el: this.build(req, reduced, rows), t: 0, req };
       this.stamped = false;
       this.root.append(this.current.el);
@@ -128,17 +130,15 @@ export class LevelCards {
   }
 
   clear(): void {
-    this.queued = null;
+    this.queued.length = 0;
     this.current?.el.remove();
     this.current = null;
   }
 
   private build(req: LevelCardRequest, reduced: boolean, rows: MergedSkillRow[] = []): HTMLElement {
     const n = req.gained;
-    const gains = [`+${12 * n} Lebenskraft`, `+${3 * n} Atem`, `+${4 * n} % Schaden`];
     const extra: string[] = [];
     if (charmSlots(req.level) > charmSlots(req.level - n)) extra.push('Ein zweiter Platz für ein Amulett.');
-    const pts = req.points === 1 ? '1 Talentpunkt frei' : `${req.points} Talentpunkte frei`;
     return h(
       `div.kqp-card${reduced ? '.kqp-reduced' : ''}`,
       { 'data-testid': 'level-card', dataset: { level: String(req.level), skills: String(rows.length) }, role: 'status', 'aria-label': `Stufe ${req.level} erreicht` },
@@ -146,9 +146,7 @@ export class LevelCards {
         h('div.kqp-card-medal', svg(MEDAL(roman(req.level)))),
         h('div.kqp-card-body', [
           h('div.kqp-card-kicker', req.label ?? 'Erfahrung gesammelt'),
-          h('div.kqp-card-title', `Stufe ${roman(req.level)}`),
-          h('div.kqp-card-gains', gains.map((g) => h('span', g))),
-          h('div.kqp-card-points', [h('span.kqp-card-pip', '✦'), ` ${pts} `, h('span.kqp-card-hint', [h('kbd', 'I'), ' Talente'])]),
+          h('div.kqp-card-title', `Stufe ${req.level} · ${n} Talentpunkt${n === 1 ? '' : 'e'}`),
           ...extra.map((x) => h('div.kqp-card-extra', x)),
           ...rows.map((r) =>
             h('div.kqp-card-skill', { 'data-testid': 'level-card-skill' }, [

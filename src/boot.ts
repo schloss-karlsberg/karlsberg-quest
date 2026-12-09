@@ -779,7 +779,8 @@ export async function boot(container: HTMLElement, loader: BootLoader): Promise<
   document.addEventListener('pointerlockchange', () => {
     const self = input.takeSelfRelease();
     const locked = input.locked;
-    playDismissal.pointerLockChanged(locked, self, started && modalOpen === 0, !debug);
+    const inPlay = started && modalOpen === 0 && !photoOpen() && !ui.root.querySelector('.kqs-dlg.kqs-show');
+    playDismissal.pointerLockChanged(locked, self, inPlay);
     // A lock that lands after the game let go of the mouse goes at once: closing the pause menu or
     // the ending chooser asks for it, and „Zum Titelbild“ or the staged ending follows in the same
     // click. The epilogue may also have requested it just before the credits appeared.

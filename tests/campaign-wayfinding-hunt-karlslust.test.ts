@@ -24,13 +24,13 @@ describe('campaign markers with the active hunt', () => {
     // Approach the actual waypoint in small stops, as a marker follower might do.
     const behind = coatApproach(...toWorld(6.8, 0))!;
     const [u, w0] = toLocal(behind.x, behind.z);
-    for (let short = 2; short >= -1; short -= 0.25) {
+    for (let short = 3.25; short >= -1; short -= 0.25) {
       const [standX, standZ] = toWorld(u, w0 + short);
       ctx.player.teleport(standX, standZ);
       ctx.player.update(1 / 60);
       quests.frame(0.1);
       const point = marker()!;
-      expect(within(point, goal, 0.01), `stopped ${short} m short at ${JSON.stringify(point)}`).toBe(short <= 1);
+      expect(within(point, goal, 0.01), `stopped ${short} m short at ${JSON.stringify(point)}`).toBe(short <= 2.5);
     }
 
     const start = { x: 1035.7, z: -855.1 }; // path from the spring down to the Bleiche

@@ -4,6 +4,8 @@ import { addStrings } from '../../i18n';
 addStrings('de', {
   'menagerie.cassowary.boom': '[Ein tiefes Wummern, mehr im Bauch als im Ohr]',
   'menagerie.cassowary.hiss': '[Fauchen. Federn sträuben sich]',
+  'menagerie.cassowary.dodge': '[Der Kasuar setzt an] Jetzt seitlich ausweichen ({key})',
+  'menagerie.cassowary.dodgeTouch': '[Der Kasuar setzt an] Zur Seite + Ausweichen',
   'menagerie.cassowary.charge': '[Schwere Schritte, schnell – direkt auf dich zu]',
   'menagerie.cassowary.miss': '[Er schießt an dir vorbei]',
   'menagerie.cassowary.bored': '[Der Kasuar verliert das Interesse]',

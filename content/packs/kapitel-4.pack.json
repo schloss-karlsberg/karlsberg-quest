@@ -297,8 +297,8 @@
       "kind": "dialogue",
       "text_de": "Im Hof stehen eine Waage und Holzstapel neben aufgehäuften Steinen. Heute heißt das Gebäude Karlsberger Hof. Es liegt auf Privatgrund und ist von der Straße aus zu sehen.",
       "where": {
-        "x": 503,
-        "z": -836,
+        "x": 502.6,
+        "z": -835.1,
         "radius": 25,
         "era": "1796",
         "anchor": "KB-B29"

@@ -73,6 +73,9 @@ export class FireController {
   private lastProgress = -1;
   private caughtCooldown = 0;
   private smokeHintFor = 0;
+  private firstExposureSeconds = 0;
+  private caughtBySmoke = false;
+  private crouchPromptKey = '';
   private coughTimer = 2;
   private crackleTimer = 0;
   private audioTimer = 0;
@@ -163,6 +166,8 @@ export class FireController {
     this.screen.visible = false;
     this.ui.setGauge('smoke', null);
     this.smokeHintFor = 0;
+    this.firstExposureSeconds = 0;
+    this.syncCrouchPrompt(false);
     this.ui.setSmokeHint(null);
     this.heat = 0;
     this.blaze = 0;
@@ -211,6 +216,15 @@ export class FireController {
     }
   }
 
+  private syncCrouchPrompt(show: boolean): void {
+    const { ctx } = this;
+    const key = show ? actionLabel(ctx.input, 'crouch', 0, 'KeyC') : '';
+    if (this.crouchPromptKey === key) return;
+    this.crouchPromptKey = key;
+    if (key) ctx.ui.hud.prompt(key, ctx.t('fx.smoke.crouch'), 'smoke-crouch', { low: true });
+    else ctx.ui.hud.prompt(null, undefined, 'smoke-crouch');
+  }
+
   /** Fixed step: clock, rooms, the player's smoke meter. Returns true if the player was caught. */
   update(dt: number): boolean {
     const sim = this.sim;
@@ -246,14 +260,26 @@ export class FireController {
     const retry = this.exposure.building && `fire.smokeRetry.${this.exposure.building}`;
     const fighting = ctx.combatTargets?.().some((e) =>
       Math.hypot(e.x - pl.x, e.z - pl.z) < SMOKE_FIGHT_RANGE && Math.abs(e.y - pl.y) < 3) === true;
-    const full = sim.breathe(dt, this.exposure, low, ctx.settings.state.gentleMode, !!retry && flags[retry] === true, fighting);
+    const exposed = !sim.hold && (this.exposure.state !== 'none' || this.exposure.nearest < 6);
+    const needsCrouch = exposed && !low && this.exposure.state !== 'none';
+    if (needsCrouch && !this.crouchPromptKey) this.ui.setGauge('smoke', before);
+    this.syncCrouchPrompt(needsCrouch);
+    sim.breathe(dt, this.exposure, low, ctx.settings.state.gentleMode, !!retry && flags[retry] === true, fighting);
+    // A collapse can accelerate the meter as the visitor enters. Give the first exposure
+    // window eight seconds even in a collapsed room. Later catches use the existing rates.
+    if (!this.caughtBySmoke) {
+      this.firstExposureSeconds = exposed ? this.firstExposureSeconds + dt : 0;
+      sim.smoke = Math.min(sim.smoke, Math.max(before, (this.firstExposureSeconds + 1e-8) / 8));
+    }
     if (sim.smoke > before && flags['fire.smokeTaught'] !== true) {
       flags['fire.smokeTaught'] = true;
       this.smokeHintFor = 7;
       const key = actionLabel(ctx.input, 'crouch', 0, 'KeyC');
       this.ui.setSmokeHint(ctx.t(ctx.input.touchMode ? 'fx.smoke.hintTouch' : 'fx.smoke.hint', { key }));
     }
-    if (full) {
+    if (sim.smoke >= 1) {
+      this.caughtBySmoke = true;
+      this.syncCrouchPrompt(false);
       if (retry) flags[retry] = true;
       this.caughtCooldown = 6;
       ctx.events.emit('player:caught', { by: 'fire' });

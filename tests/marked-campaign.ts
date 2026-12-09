@@ -53,7 +53,7 @@ export interface CampaignHudLoadout {
  * Movement between markers and the remaining feature inputs are modeled at their event
  * boundaries. The collision-backed tests exercise detailed terrain, stairs and doors.
  */
-export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispose: () => void, ending: EndingId, measurement: 'first-hour' | 'campaign' | false = false) {
+export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispose: () => void, ending: EndingId, measurement: 'first-hour' | 'campaign' | false = false, onTick?: () => void) {
   const measureFirstHour = measurement === 'first-hour';
   const hudLoadouts: Record<string, CampaignHudLoadout> = {};
   let game = await boot();
@@ -112,19 +112,21 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
     const oldPack = pack;
     pack = null;
     const spent = packSpent;
-    events.on('xp:grant', ({ amount, reason, receipt }) => {
-      const received = progression.grantXp(amount, reason);
-      if (receipt) receipt.amount = received;
-    });
-    events.on('item:grant', ({ item, count, receipt }) => {
-      const received = progression.grantItem(item, count);
-      if (receipt) receipt.amount = received;
-    });
+    if (!game.measureLevels) {
+      events.on('xp:grant', ({ amount, reason, receipt }) => {
+        const received = progression.grantXp(amount, reason);
+        if (receipt) receipt.amount = received;
+      });
+      events.on('item:grant', ({ item, count, receipt }) => {
+        const received = progression.grantItem(item, count);
+        if (receipt) receipt.amount = received;
+      });
+      events.on('codex:unlocked', ({ factId }) => progression.codex(factId));
+      events.on('loot:place', (p) => progression.place({ ...p, drop: !!p.quest && !p.id.startsWith(`${p.quest}.`) }));
+      events.on('enemy:killed', (e) => progression.enemyKilled(e, enemyDef(e.kind)));
+      events.on('loot:clear', (p) => progression.clear(p));
+    }
     events.on('skill:grant', ({ skill, level }) => { state.mutable.skills[skill] = Math.max(state.mutable.skills[skill] ?? 0, level); });
-    events.on('codex:unlocked', ({ factId }) => progression.codex(factId));
-    events.on('loot:place', (p) => progression.place({ ...p, drop: !!p.quest && !p.id.startsWith(`${p.quest}.`) }));
-    events.on('enemy:killed', (e) => progression.enemyKilled(e, enemyDef(e.kind)));
-    events.on('loot:clear', (p) => progression.clear(p));
     events.on('enemy:spawn', (p) => {
       const saved = state.state.systems.combat?.groups[p.group];
       if (!saved || saved.killed < saved.count) groups.set(p.group, p);
@@ -271,6 +273,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
     for (let step = 0; step < 24000 && !state.state.systems.story?.finished; step++) {
       time += dt;
       game.tick(dt);
+      onTick?.();
       quests.frame(dt);
       story.frame(dt);
 
@@ -339,7 +342,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       const transient = echo ? 'echo' : overlay ? 'overlay' : speech ? 'speech' : null;
       const boundary = JSON.stringify([key, era.current, s.objective?.id, s.room, questProgress,
         echo ?? transient, player.stance, configuredPack()?.mode]);
-      if (!measureFirstHour && !continued.has(boundary) && !save.held && !player.frozen && (echo || holdTicks === 0)) {
+      if (!measureFirstHour && !game.measureLevels && !continued.has(boundary) && !save.held && !player.frozen && (echo || holdTicks === 0)) {
         continued.add(boundary);
         continuedBeats.add(key);
         continuedEras.add(era.current);
@@ -442,6 +445,9 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       }
       marker.mockClear();
 
+      if (game.measureLevels && ctx.ui.cards.showing?.startsWith('clue:')) {
+        ctx.ui.modals.closeAll();
+      }
       if (player.frozen || ctx.chronikFullEcho?.()) continue;
 
       const pick = modalLayer.byTestId(`ending-${ending}`);
@@ -647,9 +653,11 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       beatTime: final.beatTime, quests: state.state.systems.quests?.tracked, flags: Object.keys(state.state.flags).filter((key) => key.startsWith('quest.q.k1.kleider')) })).toBe(true);
     const authored = storiesInPlay(loadBundledStories(), ctx.params);
     expect([...new Set(firstBeats)]).toEqual(authored.flatMap((file) => file.beats.map(({ id }) => `${file.chapter}/${id}`)));
-    expect([...continuedBeats]).toEqual(authored.flatMap((file) => file.beats.map(({ id }) => `${file.chapter}/${id}`)));
-    expect([...continuedEras].sort()).toEqual([...ERAS].sort());
-    expect([...continuedStates]).toEqual(expect.arrayContaining(['speech', 'overlay', 'echo', 'prone']));
+    if (!game.measureLevels) {
+      expect([...continuedBeats]).toEqual(authored.flatMap((file) => file.beats.map(({ id }) => `${file.chapter}/${id}`)));
+      expect([...continuedEras].sort()).toEqual([...ERAS].sort());
+      expect([...continuedStates]).toEqual(expect.arrayContaining(['speech', 'overlay', 'echo', 'prone']));
+    }
     expect(final.ending).toBe(ending);
     expect(checkedImhoffText).toBe(true);
     expect([...quarryHandoffEras]).toEqual(['1796', 'today']);
