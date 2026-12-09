@@ -107,7 +107,7 @@ html[data-kq-touch] .kq-root:has(.kq-prompt.show):not(:has(.kq-t-btn.interact.li
   html[data-kq-touch] .kq-root:has(.kq-subtitles:not(:empty)) .kq-t-stick-ghost {
     display: none;
   }
-  html[data-kq-touch] .kq-root:has(:is(.kq-t-btn.interact.lit, .kq-toasts > .kq-notice:not([hidden], .kq-notice-out), .kq-action-notice:not([hidden]), .kqp-card.kqp-in:not(.kqp-held, .kqp-out))) .kq-t-stick-ghost {
+  html[data-kq-touch] .kq-root:has(:is(.kq-t-btn.interact.lit, .kq-toasts > .kq-notice:not([hidden], .kq-notice-out), .kq-action-notice:not([hidden]), .kqp-card.kqp-in:not(.kqp-held, .kqp-out), .kqq-banner:not([hidden]))) .kq-t-stick-ghost {
     visibility: hidden;
   }
   /* A story timer chip (the Festsaal's „Hanne wartet“) is wider than the patrol chip and sits in
@@ -1975,5 +1975,31 @@ html[data-kq-touch] .kqs-curtain {
   }
   html[data-kq-touch] .kq-root:has(.kq-fx-gauge.smoke:not(.off), .kqp-card.kqp-in:not(.kqp-held, .kqp-out)) > .kq-minimap {
     display: none;
+  }
+}
+
+@media (max-height: 500px) {
+  /* The banner and the captions under it keep the caption lane between the vitals column and
+     the thumb arc: centred, the banner covered the XP bar and the skill row. */
+  html[data-kq-touch]:not([data-kq-photo]) .kq-hud .kq-caption-stack:has(.kqq-banner:not([hidden])) {
+    left: calc((174px + var(--kq-safe-l)) / var(--kq-t-hud-zoom));
+    right: calc(var(--kq-t-captions-clear) / var(--kq-t-hud-zoom));
+    width: auto;
+    transform: none;
+  }
+  html[data-kq-touch] .kq-caption-stack .kqq-banner .kqq-b-title {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (orientation: landscape) and (min-height: 501px) {
+  /* Tall touch layouts keep the minimap and skill buttons top right: the banner stays left of them. */
+  html[data-kq-touch] .kqq-banner {
+    box-sizing: border-box;
+    max-width: min(640px, 60vw, calc(100vw - 564px - var(--kq-safe-l) - var(--kq-safe-r)));
+    padding-inline: 12px;
+  }
+  html[data-kq-touch] .kqq-banner .kqq-b-title {
+    font-size: 22px;
   }
 }

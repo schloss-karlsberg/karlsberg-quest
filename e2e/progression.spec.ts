@@ -195,12 +195,13 @@ test('XP bar, level-up stamp card (steps aside for a title card), rpg.level flag
     });
     const pickup = page.getByTestId('feed-line').filter({ hasText: 'Riechsalz' }).last();
     await expect(pickup).toHaveCSS('opacity', '1');
-    await drawOnce(page);
-    await expectHudLayout(page, `progression HUD at ${vw}×${vh}`);
+    // The feed line lives 3.6 real seconds: measure it at once, while a player would read it.
     const bs = await boxes(page, HUD_BOXES);
+    await expectHudLayout(page, `progression HUD at ${vw}×${vh}`);
     expect(bs.some((b) => b.name.startsWith('vitals'))).toBe(true);
     expect(bs.some((b) => b.name.startsWith('feed'))).toBe(true);
     expect(overlaps(bs), `${vw}×${vh}: ${JSON.stringify(bs)}`).toEqual([]);
+    await drawOnce(page);
     await info.attach(`progression HUD ${vw}x${vh}`, { body: await page.screenshot(), contentType: 'image/png' });
     await shot(page, `hud-${vw}x${vh}`);
   }
