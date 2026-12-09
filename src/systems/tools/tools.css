@@ -420,6 +420,11 @@ html[data-kq-reduced-motion] .kqt-sheet {
     font-size: 13px;
     line-height: 1.05;
   }
+  /* After the choice the room tag's row would push the escape line's second line below the
+     column's clip, under the vitals (train 36 playtest): the way out wins over the room name. */
+  html .kq-hud .kq-tl:has([data-quest="q.k3.festsaal"] [data-obj="hinaus"].kqq-lead) > .kqt-room.kqt-show {
+    display: none;
+  }
   .kqt-room[data-room="B01.2.og-festsaal"] .kqt-room-full {
     display: none;
   }
