@@ -5082,3 +5082,29 @@ it.each(['k3_3', 'k3_4', 'k3_5'])('arms smoke even when starting directly at %s'
   expect(threats).toHaveBeenCalledWith(expect.objectContaining({ kind: 'fire', active: true, seconds: 300 }));
   expect(game.state.state.flags['fire.hold']).toBe(beat === 'k3_4');
 });
+
+it.each([true, false])('credits the stair fight without praising a Glutling that burst by itself (%s)', async (spent) => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_3' };
+  const game = await boot(initial, { withK3: true, reducedMotion: true });
+  const lines: string[] = [];
+  game.events.on('dialogue:say', ({ text }) => lines.push(text));
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(1264, -1128);
+  game.tick(0.1);
+  if (spent) game.events.emit('story:cue', { id: 'combat:stair-glutling-burst' });
+  for (let i = 0; i < 4; i++) game.events.emit('enemy:killed', {
+    id: `glutling-${i}`, group: 'q.k3.festsaal.glut', kind: 'glutling', x: 1264, z: -1128, era: '1793-07',
+    boss: false, by: spent ? 'env' : 'light', quest: 'q.k3.festsaal', objective: 'glut',
+  });
+  for (let i = 0; i < 60; i++) game.tick(0.5);
+  expect(game.state.state.systems.quests?.quests['q.k3.festsaal']?.counts.glut).toBe(4);
+  expect(lines.some((line) => line.startsWith('Gelöscht.'))).toBe(!spent);
+  if (!spent) {
+    const warning = lines.findIndex((line) => line.includes('Löschen Sie es'));
+    expect(warning).toBeGreaterThanOrEqual(0);
+    expect(warning).toBeLessThan(lines.findIndex((line) => line.startsWith('Gelöscht.')));
+  }
+});

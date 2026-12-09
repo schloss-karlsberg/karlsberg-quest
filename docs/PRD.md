@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-09 | **The Prunktreppe.** A caption explains when Glutlinge burst. Laub’s warning expires with the encounter, and his praise follows an actual clear by the player. |
 | unreleased | 2026-12-09 | **Festsaal instructions.** The tracker asks the visitor to listen until the explanation unlocks the three props. Their prompts say what the item represents. Stair loot drops downstairs. |
 | unreleased | 2026-12-09 | **July fire.** The palace fire starts on entry to the marked climb and restores on a direct jump or retry. The Festsaal shows the Rauch gauge while the choice holds the fire. Crouching clears breath during the escape. A catch returns the player to the present Ehrenhof, and Q retries at the foot of the south servants’ stair. |
 | unreleased | 2026-12-09 | **Gruslinge im Graben.** Laub pays out after the third trench is clear. The view of the ditch in the present is an independent Relief discovery. |

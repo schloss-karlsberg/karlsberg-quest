@@ -166,6 +166,7 @@ and the next key press.
   The real combat and quest tests check the two pairs, their break, and progression through hand-in.
 - [x] Pay out the trench side quest after all three waves. The quest test walks the three kill counts and checks each spawn and the final award.
 - [x] Arm the fire on direct July jumps, allow the crouched escape and put the retry at the foot of the south stair. Covered by the story and fire runtime tests.
+- [x] Make Glutling self-bursts readable and suppress Laub’s praise when one bursts. The July story-runtime test distinguishes a burst from a player clear.
 - [ ] Hand-play Lehnstuhl and Kabinett in July.
 - [ ] Read the wake text after a fire catch on the escape route.
 - [ ] Hand-play Strohmann phases 2 and 3.

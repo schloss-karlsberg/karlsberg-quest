@@ -1409,6 +1409,10 @@ class Combat {
       case 'burst':
         this.visuals.burst(ev.e.x, ctx.world.heightAt(ev.e.x, ev.e.z), ev.e.z, st.reducedFlash);
         this.audio.burst(this.posOf(ev.e, 0.4));
+        if (ev.e.group === 'q.k3.festsaal.glut') {
+          this.captionOnce('stair-glutling-burst', t('combat.glutlingBurst'), 'info', 2, 2400);
+          this.emit('story:cue', { id: 'combat:stair-glutling-burst' });
+        }
         break;
       case 'blink':
         this.visuals.glance(ev.fromX, ev.e.y, ev.fromZ);

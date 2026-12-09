@@ -237,12 +237,17 @@
       ]
     },
     {
+      "id": "glut-spent",
+      "when": { "event": "story:cue", "match": { "id": "combat:stair-glutling-burst" } },
+      "do": [{ "do": "flag", "set": { "k3.glut.spent": true } }]
+    },
+    {
       "id": "glut",
-      "when": { "all": [{ "quest": { "id": "q.k3.festsaal", "objective": "glut", "gte": 4 } }, { "fight": "over" }] },
+      "when": { "all": [{ "quest": { "id": "q.k3.festsaal", "objective": "glut", "gte": 4 } }, { "fight": "over" }, { "not": { "flag": "k3.glut.spent" } }] },
       "do": [
         {
           "do": "say",
-          "id": "laub.k3.x.glut", "until": {"quest": {"id": "q.k3.festsaal", "objective": "saal"}},
+          "id": "laub.k3.x.glut", "routine": true, "until": {"quest": {"id": "q.k3.festsaal", "objective": "saal"}},
           "speaker": "laub",
           "text": "Gelöscht. Die Treppe hält Sie noch. Oben ist kein Platz für Hiebe, oben wird nur gewählt.",
           "delay": 0.5
@@ -422,6 +427,7 @@
       "enter": [
         { "do": "meter", "id": "smoke", "active": true, "seconds": 300, "lossless": true, "onResume": true },
         { "do": "flag", "set": { "fire.hold": false } },
+        { "do": "flag", "set": { "k3.glut.spent": null }, "onResume": false },
         { "do": "quest", "op": "start", "id": "q.k3.festsaal", "onResume": true }
       ],
       "on": [

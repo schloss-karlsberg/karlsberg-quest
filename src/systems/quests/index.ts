@@ -583,7 +583,12 @@ class QuestRuntime {
       ],
     };
     // The gate briefing can wait if the papers are still attacking at the Bleiche.
-    if ('voice' in q.giver) for (const l of q.offer) this.say(l, until, id === 'q.k1.ankunft');
+    if ('voice' in q.giver) for (const [index, line] of q.offer.entries()) {
+      // The stair warning expires with the Glutlinge. Laub can still tell the player where to go.
+      const expiry = id === 'q.k3.festsaal' && index === 1
+        ? { any: [...until.any, { quest: { id, objective: 'glut', gte: 4 } }] } : until;
+      this.say(line, expiry, id === 'q.k1.ankunft');
+    }
     this.dirty = true;
   }
 
