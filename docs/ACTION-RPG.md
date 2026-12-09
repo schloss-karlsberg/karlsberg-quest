@@ -1571,6 +1571,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| The Diener’s side quest overwhelmed the winter loadout (round 26) | Four ordinary hounds come in pairs, with four seconds between them. The crates open after the fight and the tracker keeps the accepted job beside the campaign. |
 | Burning Ehrenhof quest routing (R19-1) | Fire keeps the vestibule and stair approach walkable until collapse. The optional Glutlinge marker routes through the stairwell. All quest leads share 1,024 expanded ground nodes per frame and 4,096 per rolling game second. Failed searches wait for a changed start cell, destination or collision state and a retry delay. A door or objective marker remains available while routing. |
 | A tour dog can obscure the player at the third-person lens (round sixteen) | Apply the same distance and sight-line fade band as for tour visitors to Diane and Bijou. The viewfinder and camera overrides keep their full bodies. |
 | Route guidance can cross a cinematic subject (round sixteen) | Hide waymarks and the travel trail for the lifetime of the camera override, including the hand-back blend. The route and its remaining display time resume with the player’s view. |

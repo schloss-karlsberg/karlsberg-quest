@@ -158,3 +158,16 @@ and the next key press.
 - [x] Clear the 640 × 360 keyboard smoke gauge and ducat receipt immediately after the Festsaal
   choice: the tick feed steps aside on short desktop screens while a threat gauge is up.
 - [ ] Listen for Soll’s Rechenbrett aside during the Registratur visit with installed voice clips. The marker replay measures 12.25 s after examining it while Laub’s Registratur line finishes. The earlier order started the aside in 9.25 s by showing only 1.5 s of the preceding line in the same replay.
+
+
+## Round 26
+
+- [x] Stage the Kisten hounds before the crates and keep the accepted quest in the tracker.
+  The real combat and quest tests check the two pairs, their break, and progression through hand-in.
+- [ ] Hand-play Lehnstuhl and Kabinett in July.
+- [ ] Read the wake text after a fire catch on the escape route.
+- [ ] Hand-play Strohmann phases 2 and 3.
+- [ ] Play the first court chapter with two or three live quests at 640 × 360.
+- [ ] Check a talk or listen prompt against the deadline prompt.
+- [ ] Hand in Soll’s Baumagazin and accept the Pachtzettel offer.
+- [ ] Check a payout or level receipt against the touch buttons.

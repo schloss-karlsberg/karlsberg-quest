@@ -40,6 +40,10 @@ export function isTrenchPack(group?: string): boolean {
   return group !== undefined && TRENCH_PACKS.includes(group);
 }
 
+export function isPairedPack(group?: string): boolean {
+  return group === 'k2.kisten' || isTrenchPack(group);
+}
+
 /** Older saves could contain all three trench spawns before their quest objectives opened. */
 export function trenchPackReady(group: string, groups: Record<string, EnemyGroupState>): boolean {
   const i = TRENCH_PACKS.indexOf(group);
@@ -47,15 +51,15 @@ export function trenchPackReady(group: string, groups: Record<string, EnemyGroup
 }
 
 /** A group large enough for an elite and escorts: three or more, not a boss, not the present. */
-export function packWorthy(g: Pick<EnemyGroupState, 'count' | 'boss' | 'era' | 'tier'>): boolean {
-  if (g.boss) return false;
+export function packWorthy(g: Pick<EnemyGroupState, 'count' | 'boss' | 'era' | 'tier'> & Partial<Pick<EnemyGroupState, 'group'>>): boolean {
+  if (g.boss || g.group === 'k2.kisten') return false;
   if (g.era === 'today') return false;
   if ((g.tier ?? 1) <= 0) return false;
   return g.count >= 3;
 }
 
 /** Index (in materialisation order 0..count−1) of the elite member, −1 = none. */
-export function eliteIndex(g: Pick<EnemyGroupState, 'count' | 'boss' | 'era' | 'tier' | 'eliteDown'>): number {
+export function eliteIndex(g: Pick<EnemyGroupState, 'count' | 'boss' | 'era' | 'tier' | 'eliteDown'> & Partial<Pick<EnemyGroupState, 'group'>>): number {
   if (!packWorthy(g) || g.eliteDown) return -1;
   return g.count - 1;
 }
@@ -67,7 +71,7 @@ export function eliteIndex(g: Pick<EnemyGroupState, 'count' | 'boss' | 'era' | '
  * (a summoner: undo it first), the Nebelweber (now also a veil over the others: Bannlicht).
  */
 export function escortsOf(g: Pick<EnemyGroupState, 'kind' | 'count' | 'boss' | 'era' | 'tier'> & Partial<Pick<EnemyGroupState, 'group' | 'escorts'>>): Escort[] {
-  if (isTrenchPack(g.group)) return [];
+  if (isPairedPack(g.group)) return [];
   // Content can choose the company, for instance hounds with hounds or paper with paper.
   if (g.escorts && !g.boss) return g.escorts;
   if (!packWorthy(g)) return [];
@@ -108,7 +112,7 @@ export function escortsOf(g: Pick<EnemyGroupState, 'kind' | 'count' | 'boss' | '
  * `WAVE.after` seconds, whichever comes first. They walk with the escorts (no objective, XP).
  */
 export function waveOf(g: Pick<EnemyGroupState, 'kind' | 'count' | 'boss' | 'era' | 'tier'> & Partial<Pick<EnemyGroupState, 'group' | 'wave'>>): Escort[] {
-  if (isTrenchPack(g.group)) return [];
+  if (isPairedPack(g.group)) return [];
   if (g.wave && !g.boss) return g.wave;
   // the present's first fight (four Nebelinge, no elite): two more come from behind — turn round
   if (g.era === 'today') return !g.boss && (g.tier ?? 1) > 0 && g.count >= 4 && g.kind === 'nebelling' ? [{ kind: 'nebelling', n: 3 }] : [];

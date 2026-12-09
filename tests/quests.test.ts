@@ -459,6 +459,28 @@ describe('optional progress across chapter windows and saves', () => {
     expect(b.state(id)).toBe('offered');
   });
 
+  it('opens the Kisten fight before the crates and keeps it tracked through other offers', () => {
+    const { b, of } = book((k2Quests as QuestFile).quests, 'k2');
+    const id = 'q.k2.kisten';
+    b.complete('q.k2.spur', true);
+    b.offerAvailable('k2', '1793-02');
+    expect(b.accept(id)).toBe(true);
+    const open = () => b.openObjectives(b.def(id)!).map((o) => o.id);
+    expect(open()).toEqual(['hunde']);
+    b.handle('item:pickup', { item: 'item.k2.kiste', count: 1 });
+    expect(b.count(id, 'kisten')).toBe(0);
+    for (const other of ['q.k2.wachbuch', 'q.k2.bodenbrett', 'q.k2.lichter', 'q.k2.parforce']) b.accept(other);
+    expect(b.tracked()).toContain(id);
+    for (let index = 0; index < 4; index++) kill(b, { quest: id, objective: 'hunde', kind: 'streuner' });
+    expect(open()).toEqual(['kisten']);
+    for (let index = 0; index < 4; index++) b.handle('item:pickup', { item: 'item.k2.kiste', count: 1 });
+    expect(b.state(id)).toBe('ready');
+    expect(b.tracked()).toContain(id);
+    b.fail(id, 'chapter');
+    expect(b.tracked()).not.toContain(id);
+    expect(of('enemy:spawn').filter(({ group }) => group === 'k2.kisten')).toHaveLength(1);
+  });
+
   it('recovers the already-taken Bilderkiste in a replay save with reset objective counts', () => {
     const id = 'q.k2.kisten';
     const item = 'item.k2.kiste';
@@ -466,6 +488,7 @@ describe('optional progress across chapter windows and saves', () => {
     const state = createInitialState();
     b.accept(id);
     state.systems.quests = b.slice;
+    for (let index = 0; index < 4; index++) kill(b, { quest: id, objective: 'hunde', kind: 'streuner' });
     state.systems.progression = { ...createProgressionSlice(), taken: [`${id}.kisten.0`, 'another.quest.pickup'], inventory: { [item]: 1 } };
     const afterLoad = deserializeState(serializeState(state));
     b.slice = afterLoad.systems.quests!;
@@ -474,7 +497,6 @@ describe('optional progress across chapter windows and saves', () => {
     b.settleKnown(() => false);
     expect(b.count(id, 'kisten')).toBe(1);
     for (let index = 0; index < 3; index++) b.handle('item:pickup', { item, count: 1 });
-    for (let index = 0; index < 4; index++) kill(b, { quest: id, objective: 'hunde', kind: 'streuner' });
     expect(b.state(id)).toBe('ready');
   });
 

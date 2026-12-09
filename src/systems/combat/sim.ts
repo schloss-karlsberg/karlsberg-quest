@@ -12,7 +12,7 @@ import { isCleared } from '../../rpg/enemy-groups';
 import { BASE_STATS } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState, FlagValue } from '../../rpg/types';
 import { segmentCylinderEntry } from '../../world/collision';
-import { BAUMAGAZIN_WAVE, KUECHENHOF_LETTERS, callOf, eliteIndex, escortHost, escortsOf, hazardOf, isTrenchPack, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
+import { BAUMAGAZIN_WAVE, KUECHENHOF_LETTERS, callOf, eliteIndex, escortHost, escortsOf, hazardOf, isPairedPack, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
 import { BOSS_BOUNCE_AFTER, BOSS_OPENING, BOSS_OPENING_TAUGHT, BOSS_TURN, type BossView, bossCooldown, bossHitMul, bossOpeningTime, chooseBossAttack, pikeurSummonSlots, sealBolts, sparkRain, summonOf } from './bosses';
 import {
   AI,
@@ -781,7 +781,7 @@ export class CombatSim {
   private pyaw = 0;
   /** Local to the encounter. A retry or Continue before the first kill gives the warning again. */
   private baumagazinWaveAt: number | null = null;
-  private readonly trenchBreaks = new Map<string, { killed: number; until: number }>();
+  private readonly pairedPackBreaks = new Map<string, { killed: number; until: number }>();
   /** Last look for a wall between an idle enemy and the player, by enemy id (`inSight`). */
   private readonly sight = new Map<string, { at: number; ok: boolean }>();
   /**
@@ -1035,8 +1035,8 @@ export class CombatSim {
         this.rememberPackWounds(g);
     }
     if (!group || group === BAUMAGAZIN_WAVE) this.baumagazinWaveAt = null;
-    if (group) this.trenchBreaks.delete(group);
-    else this.trenchBreaks.clear();
+    if (group) this.pairedPackBreaks.delete(group);
+    else this.pairedPackBreaks.clear();
     for (const [id, list] of this.wounds) if (!group || id === group) for (const wound of list) delete wound.by;
     if (group) this.struckPacks.delete(group);
     else this.struckPacks.clear();
@@ -1125,14 +1125,14 @@ export class CombatSim {
           if (this.time < this.baumagazinWaveAt) continue;
         }
       }
-      if (isTrenchPack(g.group)) {
+      if (isPairedPack(g.group)) {
         const pair = g.killed % 2;
         available = Math.min(available, 2 - pair);
         if (!pair && g.killed > 0) {
-          let rest = this.trenchBreaks.get(g.group);
+          let rest = this.pairedPackBreaks.get(g.group);
           if (rest?.killed !== g.killed) {
             rest = { killed: g.killed, until: this.time + 4 };
-            this.trenchBreaks.set(g.group, rest);
+            this.pairedPackBreaks.set(g.group, rest);
           }
           if (this.time < rest.until) continue;
         }

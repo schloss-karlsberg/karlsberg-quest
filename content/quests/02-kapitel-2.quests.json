@@ -841,35 +841,6 @@
       ],
       "objectives": [
         {
-          "id": "kisten",
-          "type": "collect",
-          "item": "item.k2.kiste",
-          "count": 4,
-          "text_de": "Bilderkisten im Orangeriehof aufheben",
-          "place": [
-            {
-              "x": 1304,
-              "z": -992,
-              "era": "1793-02"
-            },
-            {
-              "x": 1312,
-              "z": -1000,
-              "era": "1793-02"
-            },
-            {
-              "x": 1292,
-              "z": -1006,
-              "era": "1793-02"
-            },
-            {
-              "x": 1320,
-              "z": -984,
-              "era": "1793-02"
-            }
-          ]
-        },
-        {
           "id": "hunde",
           "type": "kill",
           "enemy": "streuner",
@@ -892,22 +863,40 @@
               "radius": 8,
               "leash": 35,
               "group": "k2.kisten",
-              "escorts": [
-                {
-                  "kind": "nebelling",
-                  "n": 1
-                },
-                {
-                  "kind": "rufer",
-                  "n": 1
-                }
-              ],
-              "wave": [
-                {
-                  "kind": "streuner",
-                  "n": 1
-                }
-              ]
+              "escorts": [],
+              "wave": []
+            }
+          ]
+        },
+        {
+          "id": "kisten",
+          "type": "collect",
+          "item": "item.k2.kiste",
+          "count": 4,
+          "after": [
+            "hunde"
+          ],
+          "text_de": "Bilderkisten im Orangeriehof aufheben",
+          "place": [
+            {
+              "x": 1304,
+              "z": -992,
+              "era": "1793-02"
+            },
+            {
+              "x": 1312,
+              "z": -1000,
+              "era": "1793-02"
+            },
+            {
+              "x": 1292,
+              "z": -1006,
+              "era": "1793-02"
+            },
+            {
+              "x": 1320,
+              "z": -984,
+              "era": "1793-02"
             }
           ]
         }
