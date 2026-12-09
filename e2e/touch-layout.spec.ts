@@ -1381,7 +1381,10 @@ test.describe('production phone layout', () => {
           return { count: rows.length, fits: rows.every((rect) => rect.bottom <= bounds.bottom + 0.5) };
         });
         expect(visible).toEqual({ count: 2, fits: true });
-        await page.evaluate(() => window.kq!.step(60 * 5));
+        await page.evaluate((previous) => {
+          const k = window.kq!;
+          for (let i = 0; i < 10 && document.querySelector('.kqs-typed')?.textContent === previous; i++) k.step(60);
+        }, first);
         await view('long-radio-next-page', width, height);
         expect(await box.locator('.kqs-typed').textContent()).not.toBe(first);
       }

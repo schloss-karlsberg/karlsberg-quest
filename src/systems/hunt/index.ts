@@ -1356,7 +1356,15 @@ class Hunt {
     return (Math.atan2(right, fwd) * 180) / Math.PI;
   }
 
-  private caption(key: string, text: string, throttle = 6, ms = 2800): void {
+  private patrolHornCaption: { signal: HornSignal; clear: () => void } | null = null;
+
+  private replacePatrolHorn(signal: HornSignal): void {
+    if (this.patrolHornCaption?.signal === signal) return;
+    this.patrolHornCaption?.clear();
+    this.patrolHornCaption = null;
+  }
+
+  private caption(key: string, text: string, throttle = 6, ms = 2800): (() => void) | undefined {
     const now = this.ctx.loop.time;
     // the breakout is seen, not told: the pack's own sounds get no caption over the running hounds
     if (now - this.breakoutAt < 12 && /^(paws|pant|hunt\.sound\.)/.test(key)) return;
@@ -1364,7 +1372,7 @@ class Hunt {
     if (last !== undefined && now - last < throttle) return;
     this.captionAt.set(key, now);
     if (this.ctx.settings.state.subtitles === false) return;
-    this.ctx.ui.hud.subtitle(null, text, ms);
+    return this.ctx.ui.hud.subtitle(null, text, ms);
   }
 
   /**
@@ -1386,6 +1394,7 @@ class Hunt {
     const p = ctx.player.position;
     switch (e.type) {
       case 'horn': {
+        this.replacePatrolHorn(e.signal);
         ctx.events.emit('hunt:horn', { signal: e.signal, x: e.x, z: e.z, mode: sim.mode, ...(e.pursued ? { pursued: true } : {}) });
         const dur = this.audio.horn(e.signal, this.pos3(e.x, e.z, 2.6));
         this.hornGlowDur = Math.max(0.8, dur || (e.signal === 'search' ? 2.8 : e.signal === 'call-off' ? 3.5 : e.signal === 'lost' ? 2.6 : 0.8));
@@ -1401,7 +1410,8 @@ class Hunt {
             : hasString(uiKey)
               ? ctx.t(uiKey)
               : ctx.t(`hunt.horn.${e.signal}${meaning ? '.meaning' : ''}`);
-        this.caption(`horn-${e.signal}`, hornText, 1.5, 4200);
+        const clear = this.caption(`horn-${e.signal}`, hornText, 1.5, 4200);
+        if (clear) this.patrolHornCaption = { signal: e.signal, clear };
         // the glowing brass horn of a Pikeur in plain view is its own visual cue
         this.arrow('horn', e.x, e.z, ctx.t('hunt.arrow.horn'), 3.2, !sim?.pikeur);
         break;
@@ -1615,6 +1625,7 @@ class Hunt {
     const by = this.caughtBy ?? s?.agents[0];
     if (by && !(s?.mode === 'parforce' && s.opt.via?.length)) {
       // the horn: found — sounds right behind the pack
+      this.replacePatrolHorn('found');
       ctx.events.emit('hunt:horn', { signal: 'found', x: by.x, z: by.z, mode: s?.mode ?? 'patrol' });
       this.audio.horn('found', this.pos3(by.x, by.z, 2.6));
       this.hornGlowT = this.hornGlowDur = 0.8;

@@ -792,3 +792,23 @@ it('fills the February lantern on crossing the Parkzaun but leaves it for the pl
   expect(state.state.systems.story?.beat).toBe('k2_1');
   expect(lamp.state()).toMatchObject({ lit: false, oil: 1 });
 });
+
+it('replaces an old trail caption when the patrol horn changes signal', () => {
+  const { ctx, era, pack, step } = setup();
+  const active = new Set<string>();
+  const subtitle = (_speaker: string | null, text: string) => {
+    active.add(text);
+    return () => { active.delete(text); };
+  };
+  Object.assign(ctx.ui.hud, { subtitle });
+  Object.assign(ctx.settings.state, { subtitles: true });
+  era.set('1793-02');
+  pack.start({ mode: 'patrol', x: 0, z: 15, radius: 25, hounds: 3, seed: 11 });
+  const sim = pack.sim()!;
+  sim.emit({ type: 'horn', signal: 'found', x: 0, z: 15 });
+  step(1 / 60);
+  expect([...active].filter((text) => text.includes('.horn.'))).toHaveLength(1);
+  sim.emit({ type: 'horn', signal: 'lost', x: 0, z: 15, pursued: true });
+  step(1 / 60);
+  expect([...active].filter((text) => text.includes('.horn.'))).toHaveLength(1);
+});

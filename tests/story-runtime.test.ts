@@ -854,6 +854,7 @@ it('keeps the February side quest and its map destination reachable under the re
   expect(game.ctx.ui.hud.questLead).toMatchObject({ shift: true, label: expect.stringContaining('Q halten') });
   const tracker = vi.mocked(game.ctx.ui.hud.stack).mock.calls.find(([el]) => el.className === 'kqq-tracker')![0];
   expect(tracker.textContent).toContain('Lichter im Wald');
+  expect(tracker.textContent).toContain('die Irrlichter bannen');
   expect(game.ctx.ui.hud.questSideGoals).toContainEqual({ x: 1138, z: -931, text: 'Lichter im Wald' });
 });
 

@@ -945,7 +945,8 @@ class QuestRuntime {
         // (open required steps before open bonus rows: `requiredFirst`)
         objectives: requiredFirst(q.objectives
           .filter((o) => this.book.objectiveActive(q, o) && !(o.hidden && this.book.objectiveDone(q, o)))
-          .filter((o) => !(o.optional && o.noMarker) && !this.clueAlreadyKnown(o))
+          .filter((o) => !(o.optional && o.noMarker) && !this.clueAlreadyKnown(o) &&
+            (q.kind === 'main' || !o.where?.era || o.where.era === this.ctx.era.current))
           .filter((o) => q.id !== 'q.k1.kleider' || this.lead?.quest !== q || this.lead.obj?.id !== 'zettel' || o.id === 'zettel')
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
@@ -1260,15 +1261,27 @@ class QuestRuntime {
         if (q.kind !== 'side') continue;
         const ready = this.book.state(q.id) === 'ready';
         const turnin = turninOf(q);
-        const target = ready && typeof turnin === 'object' && 'npc' in turnin
-          ? this.npcLead(q, turnin.npc, 'quest.readyAt')?.target
-          : this.primaryObjectives(q).map((objective) => this.targetOf(q, objective, deps)).find(Boolean);
+        const handIn = ready && typeof turnin === 'object' && 'npc' in turnin
+          ? this.npcLead(q, turnin.npc, 'quest.readyAt') : null;
+        const open = ready ? [] : this.primaryObjectives(q)
+          .filter((objective) => !objective.where?.era || objective.where.era === era);
+        const first = open.map((objective) => ({ objective, target: this.targetOf(q, objective, deps) }))
+          .find((entry) => entry.target);
+        const target = handIn?.target ?? first?.target;
         if (!target && q.era !== era) continue;
-        sideQuests.push({ id: q.id, title: q.title_de, main: false, ready, objectives: [] });
+        const next = first?.objective ?? open[0];
+        const objectives = next ? [{
+          id: next.id, text: objectiveInputText(next.text_de, this.shiftLabel, ctx.input),
+          count: this.book.count(q.id, next.id), need: need(next), done: false, optional: !!next.optional,
+        } satisfies TrackerQuest['objectives'][number]] : [];
+        sideQuests.push({ id: q.id, title: q.title_de, main: false, ready, readyText: handIn?.label, objectives });
         if (target) sideGoals.push({ x: target.x, z: target.z, text: q.title_de });
       }
     }
-    if (sideQuests.map((q) => q.id).join() !== this.shiftSideQuests.map((q) => q.id).join()) this.dirty = true;
+    if (sideQuests.length !== this.shiftSideQuests.length || sideQuests.some((q, index) => {
+      const previous = this.shiftSideQuests[index];
+      return q.id !== previous?.id || q.readyText !== previous.readyText || q.objectives[0]?.id !== previous.objectives[0]?.id;
+    })) this.dirty = true;
     this.shiftSideQuests = sideQuests;
     ctx.ui.hud.questSideGoals = sideGoals;
     let side: (WayPoint & { d: number; label: string }) | null = null;

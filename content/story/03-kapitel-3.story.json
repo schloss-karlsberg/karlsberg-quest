@@ -616,13 +616,27 @@
         },
         {
           "id": "hinaus",
-          "when": { "era": "1793-07" },
+          "when": { "all": [{ "era": "1793-07" }, { "not": { "have": { "clue": "clue.k3.papier" } } }] },
           "repeat": true,
           "do": [
             {
               "do": "objective",
               "id": "k3.hinaus",
               "text": "Über die südliche Dienertreppe und die Durchfahrt hinaus",
+              "x": 1233,
+              "z": -1103
+            }
+          ]
+        },
+        {
+          "id": "tempel",
+          "when": { "all": [{ "era": "1793-07" }, { "have": { "clue": "clue.k3.papier" } }] },
+          "repeat": true,
+          "do": [
+            {
+              "do": "objective",
+              "id": "k3.hinaus",
+              "text": "Südliche Dienertreppe, dann Durchfahrt. Tempelzimmer ist offen.",
               "x": 1233,
               "z": -1103
             }
