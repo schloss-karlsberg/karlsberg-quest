@@ -81,7 +81,8 @@ describe('endings staged in the engine', () => {
       expect(k.dark).toBeCloseTo(1, 2);
       expect(k.turn).toBeCloseTo(Math.PI, 2);
       expect(k.pitch).toBeLessThan(-0.55);
-      expect(k.down).toBeGreaterThan(0.35);
+      expect(k.down).toBeGreaterThan(0.5);
+      expect(k.zoom).toBeGreaterThan(0.4);
       expect(k.fade).toBeLessThan(0.05);
     }
     // the eyes open while the view lifts along the prints

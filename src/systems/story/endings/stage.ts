@@ -102,7 +102,8 @@ export function stageAt(id: EndingId, t: number, reduced: boolean): { rise: numb
   // round to the prints behind you and down to them; then up along them to where they came from
   const k = reduced ? still : smooth((t - 2.4) / 3.0);
   const up = reduced ? 0 : smooth((t - 7.8) / 2.6);
-  return { rise: 0, down: 0.42 * k - 0.12 * up, back: 0, turn: Math.PI * k, pitch: (reduced ? -0.45 : -0.62) * k + 0.5 * up, zoom: 0, fade, fog: 1 + 2.2 * smooth(t / 3.5), sun: 0, dark: smooth(t / 3.5), dim: 0 };
+  // (a lower eye and a longer lens: the prints are a hand wide and must read at 640 × 360)
+  return { rise: 0, down: 0.67 * k - 0.2 * up, back: 0, turn: Math.PI * k, pitch: (reduced ? -0.5 : -0.62) * k + 0.5 * up, zoom: (reduced ? 0.35 : 0.5) * k - 0.3 * up, fade, fog: 1 + 2.2 * smooth(t / 3.5), sun: 0, dark: smooth(t / 3.5), dim: 0 };
 }
 
 /**
@@ -424,7 +425,7 @@ export class EndingStage {
     } else if (id === 'keep') {
       // behind you, on the floor of the ravine: five prints in the hoarfrost that come up to where
       // you stand and do not lead away (they stay); the eyes open later, where the prints came from
-      ctx.events.emit('story:cue', { id: 'end-prints', data: { x: this.eye.x, z: this.eye.z, n: 5, r: 1.05, ring: false, heading: pl.yaw + Math.PI, size: 0.2, glow: 0.3 } });
+      ctx.events.emit('story:cue', { id: 'end-prints', data: { x: this.eye.x, z: this.eye.z, n: 5, r: 0.85, ring: false, heading: pl.yaw + Math.PI, size: 0.3, step: 0.52, glow: 0.1 } });
     } else {
       const reduced = this.reduced();
       this.pages = new Pages(new Vector3(this.eye.x, this.eye.y + 1.55, this.eye.z), fwd, reduced ? BURN_MATCH_REDUCED - 0.6 : BURN_MATCH);
@@ -584,8 +585,9 @@ export class EndingStage {
       L.grade.vignette = Math.min(0.9, L0.grade.vignette + 0.3 * s.dark);
       if (!this.eyes && this.t >= keepEyesAt(reduced)) {
         this.eyes = true;
-        // where the prints came from: five pairs of eyes, on the bank across the ravine floor
-        ctx.events.emit('story:cue', { id: 'hunt:tableau', data: { kind: 'eyes', n: 5, x: e.x, z: e.z, r: 5.5, face: (e.yaw * -180) / Math.PI + 180, stagger: 0.45 } });
+        // where the prints came from: five pairs of eyes at the rim of the frost, close enough
+        // to read and in an arc narrow enough to stand in one picture
+        ctx.events.emit('story:cue', { id: 'hunt:tableau', data: { kind: 'eyes', n: 5, x: e.x, z: e.z, r: 3.8, spread: 1.5, face: (e.yaw * -180) / Math.PI + 180, stagger: 0.45 } });
       }
     } else {
       // the memories, each through the hole the flame eats into a page

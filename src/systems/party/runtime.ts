@@ -59,8 +59,8 @@ export interface PartyPlayer extends XZ {
 
 /** The last picture's hands on the game (index.ts): the player's place in the group, the camera. */
 export interface LastPictureDeps {
-  /** Stand the player at x / z facing `yaw` (rad, the player's convention); returns where they stood. */
-  placePlayer(x: number, z: number, yaw: number): { x: number; z: number; yaw: number } | null;
+  /** Stand the player at x / z facing `yaw` (rad, the player's convention). */
+  placePlayer(x: number, z: number, yaw: number): void;
   /** Hold the camera on the group (false: the camera is not free, the picture is not taken). */
   takeCamera(shot: GroupPicture['camera']): boolean;
   releaseCamera(): void;
@@ -373,7 +373,7 @@ export class PartyRuntime {
   // ---- the last picture ----------------------------------------------------------------------
 
   /** The group stands for the closing card (set by `lastPicture(true)`). */
-  private picture: { back: { m: Member; x: number; z: number; yaw: number }[]; player: { x: number; z: number; yaw: number } | null } | null = null;
+  private picture: { back: { m: Member; x: number; z: number; yaw: number }[]; spot: { x: number; z: number; yaw: number } } | null = null;
 
   get pictured(): boolean {
     return this.picture !== null;
@@ -402,6 +402,16 @@ export class PartyRuntime {
         person.face(b.yaw, true);
         this.cue(b.m);
       }
+      // the dogs go back to where this ending has them (at the player's feet, by Jost, far from the fire)
+      if (p) {
+        const d = p.layout.dogs;
+        p.dogs.forEach((id, i) => {
+          const at = d.at?.[i];
+          this.deps.bus.emit('animal:request', at ? { op: 'lie', id, x: at.x, z: at.z } : { op: 'lie', id, follow: d.follow });
+        });
+      }
+      // the player stays where the picture was taken and turns round to the party
+      lp?.placePlayer(pic.spot.x, pic.spot.z, pic.spot.yaw + Math.PI);
       return true;
     }
     if (this.picture || !lp || !p?.visible) return false;
@@ -420,12 +430,12 @@ export class PartyRuntime {
       person.play('idle');
       if (spot.wave) person.play('wave');
     }
-    const player = lp.placePlayer(g.player.x, g.player.z, g.yaw);
+    lp.placePlayer(g.player.x, g.player.z, g.yaw);
     g.dogs.forEach((spot, i) => {
       const id = p.dogs[i];
       if (id) this.deps.bus.emit('animal:request', { op: 'lie', id, x: spot.x, z: spot.z });
     });
-    this.picture = { back, player };
+    this.picture = { back, spot: { x: g.player.x, z: g.player.z, yaw: g.yaw } };
     return true;
   }
 

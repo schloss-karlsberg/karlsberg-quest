@@ -138,10 +138,8 @@ function setup(o: { lines?: readonly string[]; cinematic?: 'auto' | 'none' | 're
     ...(o.lastPicture === false ? {} : {
       lastPicture: {
         placePlayer: (x: number, z: number, yaw: number) => {
-          const was = { x: world.player.x, z: world.player.z, yaw: world.player.yaw };
           Object.assign(world.player, { x, z, yaw });
           picture.player.push({ x, z, yaw });
-          return was;
         },
         takeCamera: (shot: GroupPicture['camera']) => {
           if (!picture.free) return false;
@@ -381,16 +379,22 @@ describe('party runtime', () => {
         expect(v.depth).toBeGreaterThan(5);
         expect(Math.abs(v.side) / v.depth).toBeLessThan(half * 0.85);
       }
-      // the back row looks through the gaps of the front row
-      const sides = spots.map((p) => view(p)).sort((a, b) => a.side - b.side);
-      for (let i = 1; i < sides.length; i++) expect(sides[i]!.side - sides[i - 1]!.side).toBeGreaterThan(0.3);
+      // through the lens the back row looks out of the gaps of the front row: no face behind another
+      const bearings = spots.map((p) => view(p)).map((v) => v.side / v.depth).sort((a, b) => a - b);
+      for (let i = 1; i < bearings.length; i++) expect(bearings[i]! - bearings[i - 1]!).toBeGreaterThan(0.045);
       expect(c.bus.of('animal:request').filter((r: any) => r.op === 'lie' && typeof r.x === 'number').length).toBeGreaterThanOrEqual(2);
       expect(byName(c.people, 'mats').clips.at(-1)).toBe('wave');
       // the card closes: the camera goes back, the guests return to their places
+      const dogsBefore = c.bus.of('animal:request').length;
       expect(c.rt.lastPicture(false)).toBe(true);
       expect(c.picture.released).toBe(1);
       expect(c.rt.pictured).toBe(false);
       expect(live(c.people).map((p) => ({ ...p.root.position }))).toEqual(before);
+      // the player stays there and turns round to the party; the dogs go back to this ending's place
+      expect(c.picture.player.at(-1)).toEqual({ ...g.player, yaw: g.yaw + Math.PI });
+      const dogs = c.bus.of('animal:request').slice(dogsBefore);
+      expect(dogs).toHaveLength(2);
+      for (const d of dogs) expect(d).toMatchObject(variant === 'burn' ? { op: 'lie', x: expect.any(Number) } : { op: 'lie', follow: variant === 'keep' ? 'player' : 'npc:double.jost' });
       expect(c.rt.lastPicture(false)).toBe(false);
     }
     // the camera is not free, or no party stands: no picture, nobody moves

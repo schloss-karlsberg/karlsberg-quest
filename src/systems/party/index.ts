@@ -112,11 +112,8 @@ class PartySystem {
       },
       lastPicture: {
         placePlayer: (x, z, yaw) => {
-          const pl = ctx.player;
-          const was = { x: pl.position.x, z: pl.position.z, yaw: pl.yaw };
-          pl.teleport(x, z, yaw);
-          pl.pitch = 0;
-          return was;
+          ctx.player.teleport(x, z, yaw);
+          ctx.player.pitch = 0;
         },
         takeCamera: (shot) => this.takePicture(shot),
         releaseCamera: () => ctx.cinematic.releaseCamera(PICTURE_OWNER),

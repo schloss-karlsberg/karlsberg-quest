@@ -121,7 +121,7 @@
       "id": "e3",
       "title_de": "Das Fest",
       "climax": true,
-      "wake": { "x": 1212, "z": -1106.3, "yaw": 20 },
+      "wake": { "x": 1212.5, "z": -1107.7, "yaw": 20 },
       "enter": [
         {
           "do": "flag",
@@ -143,7 +143,7 @@
           "id": "fest-ankunft",
           "when": { "all": [{ "timer": 0.4 }, { "not": { "flag": "flag.end", "eq": "verbrennen" } }, { "not": { "flag": "story.party.arrived" } }, { "not": { "flag": "story.credits" } }] },
           "do": [
-            { "do": "teleport", "x": 1212, "z": -1106.3, "yaw": 20 },
+            { "do": "teleport", "x": 1212.5, "z": -1107.7, "yaw": 20 },
             { "do": "flag", "set": { "story.party.arrived": true } },
             { "do": "card", "title": "Das Fest", "sub": "heute · Dämmerung, oben auf dem Plateau", "seconds": 2.6 },
             { "do": "autosave" }
@@ -153,7 +153,7 @@
           "id": "fest-ankunft-verbrennen",
           "when": { "all": [{ "timer": 0.4 }, { "flag": "flag.end", "eq": "verbrennen" }, { "not": { "flag": "story.party.arrived" } }, { "not": { "flag": "story.credits" } }] },
           "do": [
-            { "do": "teleport", "x": 1217, "z": -1112.4, "yaw": 2 },
+            { "do": "teleport", "x": 1217, "z": -1113.4, "yaw": 2 },
             { "do": "flag", "set": { "story.party.arrived": true } },
             { "do": "card", "title": "Das Fest", "sub": "heute · Dämmerung, oben auf dem Plateau", "seconds": 2.6 },
             { "do": "autosave" }

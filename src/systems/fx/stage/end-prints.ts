@@ -3,7 +3,10 @@
  * place you lay with the hounds' prints circling it ("Die Hunde sind fort, nur ihre Abdrücke
  * liegen im Raureif, im Kreis um die Stelle, an der du gelegen hast"); in the keep ending five
  * prints that come up to the step and do not lead away (`ring: false`).
- * Decals laid on the terrain: one quad for the frost, instanced quads for the prints.
+ * Decals laid on the terrain: one quad for the frost, instanced quads for the prints. They follow
+ * the terrain *mesh* (`meshGround`: two flat triangles per 2 m cell), not the bilinear `heightAt`,
+ * which lies up to a hand's width under the mesh on uneven ground: whole triangles of the ground
+ * stood through the frost and hid the prints.
  */
 import {
   BufferAttribute,
@@ -17,6 +20,7 @@ import {
 } from 'three';
 import type { GameContext } from '../../../core/context';
 import { ATMOS_GLSL, atmosphere } from '../../../world/atmosphere';
+import { meshGround } from '../../quelle/layout';
 import { type Piece, rng, smooth } from './common';
 
 const FROST_FRAG = /* glsl */ `
@@ -51,7 +55,7 @@ void main() {
   float c = cos(iAt.w), s = sin(iAt.w);
   vec2 p = position.xz * iSize;
   vec2 r = vec2(p.x * c + p.y * s, -p.x * s + p.y * c);
-  vec3 wp = vec3(iAt.x + r.x, iAt.y + 0.04, iAt.z + r.y);
+  vec3 wp = vec3(iAt.x + r.x, iAt.y + 0.055, iAt.z + r.y);
   vWp = wp;
   vLocal = p;
   vUv = position.xz + 0.5;
@@ -97,16 +101,16 @@ export class PrintsPiece implements Piece {
     ring: boolean,
     /**
      * `ring: false` only. `heading` (rad, the player's convention): the side of x / z the prints
-     * come from (default: before the player); `size` of a print (m); `glow` 0..1: the rime's own
-     * light for a night scene.
+     * come from (default: before the player); `size` of a print and `step` between two (m);
+     * `glow` 0..1: the rime's own light for a night scene.
      */
-    o: { heading?: number; size?: number; glow?: number } = {},
+    o: { heading?: number; size?: number; step?: number; glow?: number } = {},
   ) {
-    const H = (a: number, b: number) => ctx.world.heightAt(a, b);
+    const H = (a: number, b: number) => meshGround((u, v) => ctx.world.heightAt(u, v), a, b);
     this.center = new Vector3(x, H(x, z), z);
     const R = rng(Math.round(x * 13 + z * 7));
     const heading = o.heading ?? ctx.player.yaw;
-    const step = Math.max(0.42, (o.size ?? 0.12) * 2.4);
+    const step = o.step ?? 0.42;
     // the line of prints: the frost lies under its middle, not under the spot they stop at
     const reach = ring ? 0 : r + ((n - 1) * step) / 2;
     const cx = x - Math.sin(heading) * reach;
@@ -123,7 +127,7 @@ export class PrintsPiece implements Piece {
       for (let i = 0; i <= seg; i++) {
         const lx = (i / seg - 0.5) * 2 * fr;
         const lz = (j / seg - 0.5) * 2 * fr;
-        pos.push(x + lx, H(x + lx, z + lz) + 0.03, z + lz);
+        pos.push(x + lx, H(x + lx, z + lz) + 0.04, z + lz);
         loc.push(lx, lz);
       }
     for (let j = 0; j < seg; j++)

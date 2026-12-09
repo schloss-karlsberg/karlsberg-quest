@@ -1117,7 +1117,7 @@ Round-4 (polish: set dressing) integration rules:
   once as they pass (not in reduced motion); emits `hunt:release {x, z, by}`, then
   `hunt:goal {mode:'kennel'}` when they are gone, the hunt ends; hook `kq.hunt.kennel()`); `follow` (ending
   C's afterword: the hounds walk your footsteps 16 m+ behind, back off when you turn on them, bay
-  now and then, never catch). Story cue `hunt:tableau {kind: lie|eyes|rest|off, n, x, z, r, face}`
+  now and then, never catch). Story cue `hunt:tableau {kind: lie|eyes|rest|off, n, x, z, r, face, spread}`
   stages hounds without a hunt (the endings: five lie down one by one after the horn; eyes open
   in the dark behind you; `rest`: hounds stay lying, eyes half shut — `from: 'pack'` keeps the
   running pack's hounds where they are, `near {x, z}` + `nearHeading` moves the nearest one to a
@@ -1405,17 +1405,32 @@ Round-4 (polish: set dressing) integration rules:
   meter brings you to the present there instead of the home at the Quelle. Ending choice: the field
   book before the table is saved to slot `ending` (`ENDING_SLOT`); the title offers it again.
   Ending C ("keep", finished): the past is at night and a `follow` pack of five comes along.
-  After the choice the ending is staged in the engine (`endings/stage.ts`, ~11 s real time, before
-  the card; testids `ending-stage`, `ending-stage-skip`; any key / click skips): museum — the camera
-  rises, the horn, five hounds lie down one by one (`hunt:tableau lie`), the fog lifts, dawn, the
-  Bussole's needle settles north in the corner (`ending-bussole`); burn (15.5 s) — the Chronik's
-  pages burn in the air before you (shader burn front), then three memories through the hole the
-  flame eats into a page (`ending-memory`, `fx/stage/end-memories.ts`, `burnShotAt`): the Ehrenhof
-  in 1789 light, fireworks over the palace, the pack in the Apfelallee fog — the world's era lent
-  with `World.setEra` (no era event) and given back — then the embers climb and the camera follows;
-  keep — the dark closes in, the view turns round, eyes open behind you (`hunt:tableau eyes`), five
-  prints lie before the step (`end-prints`, `ring: false`). Reduced motion: no flight, still shots
-  (7 s). Look, era and view are restored before the card.
+  After the choice the ending is staged in the engine (`endings/stage.ts`, 9 to 18 s of game time,
+  before the card; testids `ending-stage`, `ending-stage-skip`; any key / click skips). The view is
+  the player's own: the stage takes the camera slot (`ctx.cinematic.takeCamera('ending-stage')`,
+  `showAvatar: false`, so the character's head is not in the lens) and writes the pose itself; the
+  HUD is out of the picture (`html[data-kq-stage]`). Museum (8.6 s) — the horn, five hounds lie
+  down one by one on the terrace between the wall and the spring house (`hunt:tableau lie`, r 2.6 m,
+  3.5 to 5 m before the eye), a small crane over the trough (1.1 m up, 1.6 m back), the fog thins,
+  dawn, the Bussole's needle settles north in the corner (`ending-bussole`). Burn (17.5 s) — first
+  the match (`endings/match.ts`, `matchAt`): a close lens (44°) down on the last page, held before
+  you; the match flares up at 0.45 s, comes to the page's lower corner, the paper catches at
+  1.75 s and burns from that corner; the flame lights the paper in its own shader and the trough
+  and ground through the world's lantern light (`atmosphere.uLantern*`, radius 3.2 m) while sun and
+  ambient are held back (`dim`), so the surroundings fall off into the dark. Then the view lifts,
+  the Chronik's pages burn in the air before you (shader burn front), and three memories show
+  through the hole the flame eats into a page (`ending-memory`, `fx/stage/end-memories.ts`,
+  `burnShotAt`): the Ehrenhof in 1789 light, fireworks over the palace, the pack in the Apfelallee
+  fog — the world's era lent with `World.setEra` (no era event) and given back — then the embers
+  climb and the camera follows. Keep (12.6 s) — the dark closes in, the view turns round and comes
+  down (2.4 to 5.4 s) to five prints in the hoarfrost behind you, which come up to where you stand
+  and stop (`end-prints`, `ring: false`, `heading`, `size` 0.3 m, `step`, `glow`: the rime keeps
+  some light of its own at night; frost and prints are draped on the terrain mesh with
+  `meshGround`), seen from a lower eye through a longer lens; from 7.8 s the view lifts along
+  them, and at the rim of the frost the eyes open (`hunt:tableau eyes`, cued at 7.2 s, r 3.8 m,
+  `spread` 1.5 rad so all five pairs stand in the picture). Reduced motion: no flight, still shots (7 s; the burn
+  8.6 s with the match's still first), a steady flame without flare or flicker (also with reduced
+  flashing). Look, era, lens and view are restored before the card.
 - Hooks `kq.story.goto/state/skip/start/say/finishTyping/flush/caught/ending/credits/
   epilogue/choose/look/meters/meter/room/choice/stage/stageSkip/shown` (`look(time, era?)`: `day | dawn | dusk | night`; `shown()`: ids of the lines shown on screen this session).
 
@@ -2283,14 +2298,19 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   `jostd`, `solld`, `liesed`), the 7 extras of §8.1 (Mats = `child.compass`, speaker `mats`; mother, the
   couple, two hikers, the student = `extra.1…6`). Speaker ids confirmed by kq-story; their names
   live in the story's content. Activities per §8.1: sit (Herzog in the camping chair, Hanne
-  and Peter on the bench), talk, lookAround, idle, interact (Gerold pouring, Soll counting, Jost's
-  stick, Liese mending: a one-shot every 4–8 s). Faces: a prop, a person, the centre. Speakers stay
+  and Peter on the bench), talk, lookAround, idle, interact (Soll counting, Jost's stick, Liese
+  mending: a one-shot every 4–8 s). Faces: a prop, a person, the centre, the player. The host
+  stands before the table and faces the arriving player (`face: 'player'`, `talk`); the player
+  arrives four and a half to seven metres from him, looking at him (`PARTY_ARRIVAL`). Speakers stay
   bound, so the npc system's placements for them become talkable on the bodies; a conversation
   holds that person's gestures.
-- **Variants** (§8.3): `museum` the archive box on the table, Gerold talks, Hanne, Marlene, Mats,
-  his mother and the student lean in round him (facing him); `burn` twelve stand in a ring round the
-  fire bowl, the flames burn high and a spark burst goes up on `party:set`, the dogs lie asleep
-  more than 10 m from the fire; `keep` the dogs lie at the player's feet (`lie` with `follow: 'player'`)
+- **Variants** (§8.3): whoever speaks before the credits stands in the group and before the
+  player. `museum` the archive box on the table, Gerold talks, Hanne at his shoulder, Marlene, Mats,
+  his mother and the student beside and behind him (facing him), the side the player comes from
+  open; `burn` twelve stand round the fire bowl in a ring that is open towards the arrival, the host
+  across the fire from it, the flames burn high and a spark burst goes up on `party:set`, the dogs
+  lie asleep more than 10 m from the fire; `keep` Jost stands next to the host, facing the player,
+  and the dogs lie at the player's feet (`lie` with `follow: 'player'`)
   with eye shine 0.6 (`{op: 'shine'}`, added to the animals system for this). Dogs come through
   `animal:request` (spawn / lie / shine; museum: at Jost's feet).
 - **Set** (`PartySet.build(scene, layout, variant) → PartySetHandle {anchors, setFire, burst,
@@ -2305,24 +2325,37 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   (`{lines}`, the story team's, bundled through an eager `import.meta.glob`, may be missing), else
   the 3-line placeholder. The strip crawls along the bottom edge (over the letterbox, game clock,
   `data-testid="party-credits"`). Reduced motion uses a manually scrollable list. On phones, the
-  credits hide the visible touch controls and use the safe width until the credits end. The touch
-  surface still takes movement and look drags outside the strip and Skip button. The camera way is
-  a `cinematic:play` **keys** spec (`party-credits`, `lockInput: false`, `skippable: false`, reduced
+  credits hide the visible touch controls and use the safe width until the credits end. The camera way is
+  a `cinematic:play` **keys** spec (`party-credits`, `lockInput: true`, `skippable: false`, reduced
   'stills'): the cinematic's `orbit` circles at a constant rate and cannot stop on a person, so the
   keys run on the same circle (r 14 m, nominally a turn per 40 s, a key every ≤ 0.45 rad) and hold
   close on each spotlit person in angle order (lower, fov 34; two at nearly the same angle get a
   short drift, never an extra turn), then go on round to Gerold, emitting `party:spotlight` at each
   hold's start; to stay ≤ 58 s (the keys' 60 s limit) the travel speeds up and the holds shorten
   from 2.6 s, never below 2.0 s (9 spotlights: about 2.2 s). The credits last max(20 s, the camera
-  way + 0.6 s, 4 s per line). **Input** (bible 06 §8.2 step 4: walk about, E talks): movement or look
-  during the orbit (anything that moves the player > 5 cm or turns the view > 0.02 rad: keys,
-  mouse, touch stick or look drag) hands the camera back (`cinematic:stop {id}`, the takeover's 0.4 s ease), no
-  `credits:done`; the strip runs on to its end → `credits:done {skipped: false}`. Explicit skip =
-  Enter (after 1 s) or the strip's button „Abspann überspringen" (touch, mouse) → `credits:done
-  {skipped: true}`. Esc stays pause, E talks. Hint over the strip: „Enter: Abspann überspringen ·
-  Bewegen: selbst umsehen" (after the hand-back without the second part). The cinematic ending under
-  the party (era change, death) ends the credits skipped; a rejected camera (held elsewhere) does
-  not. Afterwards the party stands, no camera is held.
+  way + 0.6 s, 4 s per line). **Input** (playtest round 26: a W held from the walk in cancelled the
+  camera at its start, and the spotlights then played behind the player's back): the camera way
+  takes the game as every cinematic does. The player stands, movement and look wait until it has
+  ended, each pass (the spotlights, then the scenic passes) locks again; the strip runs to its end
+  → `credits:done {skipped: false}`. Explicit skip = holding Enter for 1 s, Escape or the strip's
+  button „Überspringen" (touch, mouse) → `credits:done {skipped: true}`. Hint over the strip:
+  „Enter halten: Überspringen"; the dialogue box does not offer „Enter weiter" meanwhile. Reduced
+  motion has no camera way and leaves the player free. The cinematic ending under the party (era
+  change, death) ends the credits skipped; a rejected camera (held elsewhere) does not.
+- **The last picture and the closing card** (`credits:exit`, a finished story in the endings
+  chapter): `PartyRuntime.lastPicture(true)` stands everybody in two rows before the table and the
+  fairy lights (`placements.ts groupPicture`: front row of seven with the player in the middle,
+  back row of ten in the gaps as the lens sees them (spread by its depth); Diane and Bijou lie before them; Mats and the
+  host lift a hand), facing a camera on the side the player arrived from (10 m off the lights,
+  1.85 m up, fov 42, pointed below the faces). The party holds that camera itself
+  (`ctx.cinematic.takeCamera('party-picture')`, the character drawn). The closing card opens over
+  it, docked to the bottom edge with a thinned veil (`.kq-party-pictured`), the HUD hidden
+  (`html[data-kq-party-end]`): „Ende", the title, „Karlsberg bei Homburg · 1777–1793 · heute", the
+  dedication and the thanks from the credits (`content/party/credits.json` `end`), then „Frei
+  erkunden" (focused) and „Zum Titel". Closing it gives the camera back (0.4 s ease), sends the
+  guests to their places and leaves the player where the picture was taken. A skipped run ends on
+  the same picture. No picture (the camera is held, no party stands, another era): the card opens
+  centred over the held frame as before.
 - Era `today` only: other eras hide the people and the set. `party:clear` (and a new `party:set`)
   disposes people, set and dogs; credits still running end skipped.
 - State `systems.party {variant, credits: 'none'|'playing'|'done'}`; no bodies (the story re-issues
@@ -2330,11 +2363,15 @@ the placeholder); `strip.ts` (DOM); `index.ts` (wiring, `?party`, hooks). Runs `
   once at game start / after the load (live credits end skipped too, one event); a loaded save
   without a party drops the live one.
 - Dev: `?party=museum|burn|keep` (parsed by the party system itself on `game:start`): era today, the
-  player at the checkpoint 1200 / −1095 facing TF-01, `kq.story.look('dusk')`, `party:set`, then
+  player at the variant's arrival point facing the host (`placements.ts PARTY_ARRIVAL`: 1212.5 /
+  −1107.7 for museum and keep, 1217 / −1113.4 before the fire for burn; beat e3 `fest-ankunft*`
+  uses the same points), `kq.story.look('dusk')`, `party:set`, then
   `party:credits`. A new game from the title skips the tour route card and does not start the tour
   (`src/systems/story/devstart.ts`). Hooks `kq.party`: `set(variant, at?)`, `credits(lines?)`, `skip()`, `clear()`,
   `state()`, `stats()` → `{bodies, dogs, setDrawCalls, bodyDrawCalls, dogDrawCalls}`. Tests:
-  `tests/party.test.ts`, `e2e/party.spec.ts` (`test-results/party/party-*.png`).
+  `tests/party.test.ts`, `e2e/party.spec.ts` (`test-results/party/party-*.png`),
+  `e2e/endings-pictures.spec.ts` (each ending from the choice to the closing card, with review
+  frames attached to the report).
 
 ### photo (`src/systems/photo/`) – Fotomodus: the smartphone camera (present day only)
 

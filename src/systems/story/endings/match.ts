@@ -101,7 +101,7 @@ void main() {
   vec3 light = vec3(0.13, 0.14, 0.17) + vec3(1.55, 0.92, 0.42) * uLevel * fall;
   // and its own fire once it burns
   light += vec3(1.3, 0.6, 0.2) * smoothstep(-0.5, 0.0, front) * step(0.001, uBurn) * 0.55;
-  vec3 col = albedo * light + vec3(3.2, 1.3, 0.35) * edge * 1.9;
+  vec3 col = albedo * light + vec3(2.6, 0.95, 0.2) * edge * 1.25;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -118,12 +118,12 @@ void main() {
   float w = mix(0.62, 0.05, smoothstep(-0.55, 1.0, p.y));
   float body = 1.0 - smoothstep(w * 0.55, w, abs(p.x));
   body *= smoothstep(-1.0, -0.72, p.y) * (1.0 - smoothstep(0.82, 1.0, p.y));
-  vec3 outer = mix(vec3(1.0, 0.36, 0.06), vec3(1.0, 0.74, 0.22), smoothstep(-0.9, 0.1, -p.y));
-  vec3 col = mix(outer, vec3(1.0, 0.96, 0.78), uCore);
+  vec3 outer = mix(vec3(1.0, 0.3, 0.04), vec3(1.0, 0.62, 0.14), smoothstep(-0.9, 0.1, -p.y));
+  vec3 col = mix(outer, vec3(1.0, 0.9, 0.6), uCore);
   // the blue foot of a match flame
   col = mix(col, vec3(0.3, 0.45, 1.0), (1.0 - uCore) * smoothstep(-0.6, -0.95, p.y) * 0.6);
   float a = body * uLevel;
-  gl_FragColor = vec4(col * a * (1.6 + uCore), a);
+  gl_FragColor = vec4(col * a * (1.15 + 0.45 * uCore), a);
 }
 `;
 const FLAT_VERT = /* glsl */ `
@@ -153,6 +153,9 @@ void main() {
 const PAGE_W = 0.26;
 const PAGE_H = 0.34;
 const STICK = 0.085;
+/** The flame: a little larger than life, so it reads in a 640 × 360 picture. */
+const FLAME_W = 0.044;
+const FLAME_H = 0.088;
 
 export class MatchPicture {
   readonly group = new Group();
@@ -199,8 +202,8 @@ export class MatchPicture {
       m.frustumCulled = false;
       return m;
     };
-    this.flame = flame(0.034, 0.066, 0, 73);
-    this.core = flame(0.016, 0.036, 1, 74);
+    this.flame = flame(FLAME_W, FLAME_H, 0, 73);
+    this.core = flame(FLAME_W * 0.42, FLAME_H * 0.5, 1, 74);
     // the stick lies in the hand's line: the head (the group's origin) up and to the left, towards
     // the page, the other end down and to the right, where the fingers are
     this.match.add(this.stick, this.head);
@@ -239,8 +242,8 @@ export class MatchPicture {
     this.match.rotation.set(0, 0, -0.62 + 0.2 * m.travel);
     this.match.visible = t >= (steady ? 0 : MATCH.strike - 0.1) && away < 1;
     // the flame stands upright over the head, whatever the stick's angle
-    this.flame.position.set(p.x, p.y + 0.066 * 0.42, p.z + 0.002);
-    this.core.position.set(p.x, p.y + 0.036 * 0.42 + 0.004, p.z + 0.003);
+    this.flame.position.set(p.x, p.y + FLAME_H * 0.42, p.z + 0.002);
+    this.core.position.set(p.x, p.y + FLAME_H * 0.5 * 0.42 + 0.005, p.z + 0.003);
     const flick = steady ? 1 : 0.9 + 0.1 * Math.sin(t * 23) * Math.sin(t * 7.3 + 1);
     for (const f of [this.flame, this.core]) {
       const u = (f.material as ShaderMaterial).uniforms;
@@ -260,10 +263,10 @@ export class MatchPicture {
     g.col.fill(0);
     const a = Math.min(1.2, m.level) * flick;
     g.pos.set([this.at.x, this.at.y, this.at.z, this.at.x, this.at.y, this.at.z, this.at.x, this.at.y, this.at.z], 0);
-    g.col.set([3.0, 2.2, 1.1, a * 0.9, 2.4, 1.1, 0.3, a * 0.5, 1.6, 0.6, 0.15, a * 0.22], 0);
-    g.size[0] = 0.035;
-    g.size[1] = 0.12;
-    g.size[2] = 0.34;
+    g.col.set([2.6, 1.5, 0.5, a * 0.7, 2.4, 0.95, 0.22, a * 0.55, 1.6, 0.55, 0.12, a * 0.3], 0);
+    g.size[0] = 0.05;
+    g.size[1] = 0.16;
+    g.size[2] = 0.4;
     const burning = m.burn > 0.02 && m.burn < 0.98;
     if (burning && !steady && this.sparks.length < 11 && this.rnd() < dt * 9) {
       const from = this.world.copy(this.corner).applyMatrix4(this.group.matrixWorld);

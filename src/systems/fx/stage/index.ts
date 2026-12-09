@@ -15,7 +15,7 @@
  *  k2-candle {x,z,y?}    a single candle lights up behind a window
  *  k4-quader {x,z}       dressed stones shove themselves on top of each other (the Steinbrecher)
  *  end-prints {x,z,n,r}  paw prints in the hoarfrost, in a ring round a spot; `ring: false` a line of n
- *                        prints up to the spot from `heading` (rad), `size` m, `glow` for a night scene
+ *                        prints up to the spot from `heading` (rad), `size` and `step` m, `glow` for a night scene
  *  k1-papers {tx,tz}     the reminders whirl up off the desk and stream out towards tx / tz (k1-papers)
  *  frost-breath {s?}     hoarfrost creeps over the compass and the edges of the view, thaws after s (8)
  *  k4-rest {x,z,n}       — handled by hunt ('hunt:tableau' kind 'rest')
@@ -148,7 +148,7 @@ export class StageDirector {
     else if (id === 'k4-quader') this.add(new QuaderPiece(this.ctx, num('x', p.x), num('z', p.z)));
     else if (id === 'end-prints') {
       const opt = (k: string) => (typeof d[k] === 'number' ? { [k]: d[k] as number } : {});
-      this.add(new PrintsPiece(this.ctx, num('x', p.x), num('z', p.z), num('n', 5), num('r', 1.6), d['ring'] !== false, { ...opt('heading'), ...opt('size'), ...opt('glow') }));
+      this.add(new PrintsPiece(this.ctx, num('x', p.x), num('z', p.z), num('n', 5), num('r', 1.6), d['ring'] !== false, { ...opt('heading'), ...opt('size'), ...opt('step'), ...opt('glow') }));
     }
     else if (id === 'k1-papers') this.add(new PapersPiece(this.ctx, num('tx', p.x), num('tz', p.z)));
     else if (id === 'tour-shimmer') this.add(new TourShimmerPiece(this.ctx, num('x', p.x), num('z', p.z - 1)));

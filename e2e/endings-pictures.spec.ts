@@ -76,6 +76,11 @@ async function toChoice(page: Page): Promise<void> {
   await expect(page.getByTestId('ending')).toBeVisible({ timeout: ciScale(30_000) });
 }
 
+/** The game's own reduced-motion setting (the staged scenes read it; no camera flight, a steady flame). */
+async function reduceMotion(page: Page): Promise<void> {
+  await page.evaluate(() => window.kq!.ctx.settings.update((d) => (d.reducedMotion = true), 'reducedMotion'));
+}
+
 async function choose(page: Page, id: Ending): Promise<void> {
   await expect(page.getByTestId(`ending-${id}`)).toBeEnabled();
   await page.getByTestId(`ending-${id}`).click();
@@ -186,14 +191,14 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
         expect(views[name]!.pitch, name).toBeLessThan(-0.4);
       }
       expect(views['pages-in-the-air']!.fov).toBeCloseTo(fov0, 1);
-      expect(views['pages-in-the-air']!.pitch).toBeGreaterThan(-0.15);
+      expect(views['pages-in-the-air']!.pitch).toBeGreaterThan(views['flame']!.pitch + 0.2);
       await expect(page.getByTestId('ending-memory')).toBeVisible();
     } else {
       // round and down to the prints behind you; later up along them, the eyes in the dark
       expect(views['five-prints']!.turn).toBeGreaterThan(3);
       expect(views['five-prints']!.pitch).toBeLessThan(-0.55);
       expect(views['five-prints']!.hounds).toBe(0);
-      expect(views['prints-and-eyes']!.pitch).toBeGreaterThan(-0.25);
+      expect(views['prints-and-eyes']!.pitch).toBeGreaterThan(views['five-prints']!.pitch + 0.3);
       expect(views['prints-and-eyes']!.hounds).toBe(5);
     }
     // the scene plays out on its own into the card
@@ -369,6 +374,32 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
     expect(after.walked).toBeGreaterThan(0.3);
     expect(after).toMatchObject({ finished: true, attr: false });
     await frame(page, info, `${id}-credits-4-free-play`);
+    expect(errors).toEqual([]);
+  });
+}
+
+// Reduced motion: no flight and no flicker, and the pictures still show what the texts say.
+for (const [id, t, name] of [['burn', 1.4, 'match-still'], ['keep', 5.2, 'prints-still']] as const) {
+  test(`${id} with reduced motion: ${name}`, async ({ page }, info) => {
+    const errors = trackErrors(page);
+    await toChoice(page);
+    await reduceMotion(page);
+    await choose(page, id);
+    await stageTo(page, t);
+    const a = await stageView(page);
+    await frame(page, info, `${id}-reduced-${name}-${t}s`);
+    await stageTo(page, t + 0.6);
+    const b = await stageView(page);
+    // a still: the camera does not move between two moments of the same shot
+    expect({ pitch: b.pitch, turn: b.turn, up: b.up, fov: b.fov }).toEqual({ pitch: a.pitch, turn: a.turn, up: a.up, fov: a.fov });
+    if (id === 'burn') expect(a).toMatchObject({ match: true });
+    else {
+      expect(a.turn).toBeGreaterThan(3);
+      expect(a.pitch).toBeLessThan(-0.4);
+      expect(a.hounds).toBe(5);
+    }
+    await page.evaluate(() => (window.kq as Any).story.stageSkip());
+    await expect(page.getByTestId('ending-next')).toBeVisible({ timeout: ciScale(30_000) });
     expect(errors).toEqual([]);
   });
 }

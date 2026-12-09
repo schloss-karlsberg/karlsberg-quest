@@ -26,16 +26,16 @@ export interface XZ {
 /** TF-01, the clearing's centre (bible 06 §8: "Ehrenhof-Lichtung von heute, eben, r ≈ 35"). */
 export const TF01: XZ = { x: 1216, z: -1114 };
 /**
- * Where the player arrives at the party (beat e3 `fest-ankunft-*`, the dev entry `?party=`): at the
- * edge of the light, six to seven metres from the host and looking at him, so the first line is
- * spoken by somebody who stands in the picture. `yaw` in compass degrees (the story's teleport).
+ * Where the player arrives at the party (beat e3 `fest-ankunft*`, the dev entry `?party=`): in the
+ * light, four and a half to seven metres from the host and looking at him, so the first line is
+ * spoken by somebody who stands in the picture (the third-person lens is another five metres back). `yaw` in compass degrees (the story's teleport).
  * Museum and keep come up to the table between Carl Herzog's chair and the student; burn comes up
  * to the open side of the ring round the fire bowl, the host across the fire.
  */
 export const PARTY_ARRIVAL: Readonly<Record<PartyVariant, XZ & { yaw: number }>> = {
-  museum: { x: 1212, z: -1106.3, yaw: 20 },
-  burn: { x: 1217, z: -1112.4, yaw: 2 },
-  keep: { x: 1212, z: -1106.3, yaw: 20 },
+  museum: { x: 1212.5, z: -1107.7, yaw: 20 },
+  burn: { x: 1217, z: -1113.4, yaw: 2 },
+  keep: { x: 1212.5, z: -1107.7, yaw: 20 },
 };
 /** The default arrival (dev entry without a story, tests). */
 export const PARTY_CHECKPOINT: XZ = { x: PARTY_ARRIVAL.museum.x, z: PARTY_ARRIVAL.museum.z };
@@ -272,18 +272,18 @@ export const PICTURE = {
   front: 2.55,
   dogs: 3.35,
   camera: 10,
-  /** Metres between two people in a row; the back row stands half a step aside, in the gaps. */
-  gap: 1,
+  /** Metres between two people in the front row; the back row stands in its gaps as the lens sees them. */
+  gap: 0.9,
   eyeY: 1.85,
   /** The lens points below the faces, so the group stands in the upper part of the frame and the card below it. */
-  lookY: 0.55,
+  lookY: 0.2,
   fov: 42,
 } as const;
 
 /**
  * The group picture of a party layout: two rows before the table and the fairy lights, which
- * hang behind the heads, everybody turned to a camera on the side the player arrived from. The
- * back row stands in the gaps of the front row; nobody hides anybody.
+ * hang behind the heads, everybody turned to a camera on the side the player arrived from. Seen
+ * through the lens the back row stands in the gaps of the front row; nobody hides anybody.
  */
 export function groupPicture(layout: PartyLayout): GroupPicture {
   const a = layout.props.lightsA;
@@ -305,8 +305,11 @@ export function groupPicture(layout: PartyLayout): GroupPicture {
     if (who === null) player = spot;
     else people[who] = { ...spot, ...(who === 'mats' ? { wave: true } : {}) };
   });
+  // further from the lens the same angle is a longer step: the back row spreads by its depth,
+  // so each of its faces shows between two of the front row (and past its ends)
+  const spread = (P.camera - P.back) / (P.camera - P.front);
   PICTURE_BACK.forEach((who, i) => {
-    people[who] = { ...at((i - (PICTURE_BACK.length - 1) / 2) * P.gap, P.back), ...(who === 'guide' ? { wave: true } : {}) };
+    people[who] = { ...at((i - (PICTURE_BACK.length - 1) / 2) * P.gap * spread, P.back), ...(who === 'guide' ? { wave: true } : {}) };
   });
   return {
     yaw: Math.atan2(-out.x, -out.z),
