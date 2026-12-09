@@ -2232,6 +2232,7 @@ it('delivers the shipped gate instructions on a continuous approach and retires 
     }
   }
   game.player.stats.speed = 0;
+  const arrived = time;
   game.holdListen(true);
   for (let i = 0; i < 250; i++) tick();
   expect(admitted, JSON.stringify({ lines, court: window.kq?.court?.state() })).toBeLessThan(time);
@@ -2243,6 +2244,8 @@ it('delivers the shipped gate instructions on a continuous approach and retires 
   const instruction = lines.find(({ id }) => id === 'laub.k1.musterung');
   expect(instruction?.start, JSON.stringify(lines)).toBeLessThan(admitted);
   expect(instruction!.start! - instruction!.emit).toBeLessThanOrEqual(6);
+  // The held-letter instruction is read on the approach, not only once the visitor stands at the gate.
+  expect(arrived - instruction!.start!, JSON.stringify({ lines, arrived })).toBeGreaterThanOrEqual(5);
   expect(instruction?.showings.map(({ endedBy }) => endedBy)).not.toContain('wache.k1.rennen');
   const bark = lines.find((entry) => entry.id === 'wache.k1.rennen');
   expect(bark).toBeDefined();

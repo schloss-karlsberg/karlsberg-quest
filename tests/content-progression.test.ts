@@ -40,6 +40,8 @@ describe('static story and quest progression', () => {
     const issues = validateProgression(loadStoryFiles(root).files, loadQuestFiles(root).files, loadPacks(root).packs, events);
     expect(errors(issues)).toEqual([]);
     expect(issues.filter((issue) => issue.id === 'k1/k1_0/k1_0.rock-da')).toEqual([]);
+    // The Musterung's gate marker waits for a flag its enter list sets after the awaited table briefing.
+    expect(issues.filter((issue) => issue.id?.startsWith('k1/k1_0c/'))).toEqual([]);
   });
 
   it('audits a fresh reaction and allows an explicitly marked old-save recovery', () => {
