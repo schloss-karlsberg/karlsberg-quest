@@ -237,12 +237,17 @@
       ]
     },
     {
+      "id": "glut-spent",
+      "when": { "event": "story:cue", "match": { "id": "combat:stair-glutling-burst" } },
+      "do": [{ "do": "flag", "set": { "k3.glut.spent": true } }]
+    },
+    {
       "id": "glut",
-      "when": { "all": [{ "quest": { "id": "q.k3.festsaal", "objective": "glut", "gte": 4 } }, { "fight": "over" }] },
+      "when": { "all": [{ "quest": { "id": "q.k3.festsaal", "objective": "glut", "gte": 4 } }, { "fight": "over" }, { "not": { "flag": "k3.glut.spent" } }] },
       "do": [
         {
           "do": "say",
-          "id": "laub.k3.x.glut", "until": {"quest": {"id": "q.k3.festsaal", "objective": "saal"}},
+          "id": "laub.k3.x.glut", "routine": true, "until": {"quest": {"id": "q.k3.festsaal", "objective": "saal"}},
           "speaker": "laub",
           "text": "Gelöscht. Die Treppe hält Sie noch. Oben ist kein Platz für Hiebe, oben wird nur gewählt.",
           "delay": 0.5
@@ -411,7 +416,6 @@
       "exit": [
         { "do": "flag", "set": { "k3.fackel_gesehen": true, "fire.hold": false } },
         { "do": "meter", "id": "oil", "active": true, "seconds": 900 },
-        { "do": "meter", "id": "smoke", "active": true, "seconds": 300, "lossless": true },
         { "do": "say", "line": "laub.k3.hinauf", "until": {"quest": {"id": "q.k3.festsaal", "objective": "saal"}} },
         { "do": "autosave" }
       ]
@@ -421,7 +425,9 @@
       "title_de": "Hinauf",
       "checkpoint": "k3_2",
       "enter": [
+        { "do": "meter", "id": "smoke", "active": true, "seconds": 300, "lossless": true, "onResume": true },
         { "do": "flag", "set": { "fire.hold": false } },
+        { "do": "flag", "set": { "k3.glut.spent": null }, "onResume": false },
         { "do": "quest", "op": "start", "id": "q.k3.festsaal", "onResume": true }
       ],
       "on": [
@@ -454,6 +460,7 @@
       "climax": true,
       "checkpoint": "k3_2",
       "enter": [
+        { "do": "meter", "id": "smoke", "active": true, "seconds": 300, "lossless": true, "onResume": true },
         { "do": "flag", "set": { "fire.hold": true } },
         { "do": "flag", "set": { "festsaal.erklaert": null }, "onResume": false },
         { "do": "memorial", "id": "k3.festsaal", "room": "B01.2.og-festsaal" },
@@ -480,9 +487,9 @@
         },
         {
           "id": "im-festsaal",
-          "when": { "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }] },
+          "when": { "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }, { "not": { "flag": "festsaal.erklaert" } }] },
           "repeat": true,
-          "do": [{ "do": "objective", "id": "k3.wahl", "text": "Türgriff, Dukat oder Uhr retten. Sonst zur Treppentür." }]
+          "do": [{ "do": "objective", "id": "k3.wahl", "text": "Hanne zuhören. Sonst zur Tür." }]
         },
         {
           "id": "requisiten",
@@ -536,7 +543,9 @@
           "when": { "all": [{ "era": "1793-07" }, { "flag": "interior.room", "eq": "B01.2.og-festsaal" }, { "flag": "festsaal.erklaert" }, { "not": { "flag": "festsaal.took" } }] },
           "repeat": true,
           "sameEra": true,
-          "do": [{ "do": "meter", "id": "k3.wahl", "active": true, "seconds": 90, "label": "Hanne wartet", "full": "none", "prominent": true }]
+          "do": [{ "do": "meter", "id": "k3.wahl", "active": true, "seconds": 90, "label": "Hanne wartet", "full": "none", "prominent": true },
+            { "do": "objective", "id": "k3.wahl", "text": "Ein Stück mitnehmen. Sonst zur Tür." }
+          ]
         },
         {
           "id": "arm",
@@ -595,8 +604,9 @@
       "id": "k3_5",
       "title_de": "Hinaus",
       "climax": true,
-      "wake": { "x": 1213, "z": -1111, "era": "today", "text": "Du wachst am Ehrenhof auf. Q bringt dich ins Vestibül zurück. Die Wahl bleibt." },
+      "wake": { "x": 1213, "z": -1111, "era": "today", "text": "Du wachst am Ehrenhof auf. Mit Q zurück zur südlichen Dienertreppe. Geduckt durch die Durchfahrt. Die Wahl bleibt." },
       "enter": [
+        { "do": "meter", "id": "smoke", "active": true, "seconds": 300, "lossless": true, "onResume": true },
         { "do": "flag", "set": { "fire.hold": false } },
         { "do": "quest", "op": "progress", "id": "q.k3.festsaal", "objective": "saal", "onResume": true },
         { "do": "quest", "op": "progress", "id": "q.k3.festsaal", "objective": "wahl", "onResume": true }
@@ -607,11 +617,11 @@
           "legacyRecovery": true,
           "when": { "all": [{ "era": "1793-07" }, { "flag": "k3.hinaus_retry" }] },
           "repeat": true,
-          "do": [{ "do": "teleport", "x": 1262.7, "z": -1126.3, "y": 346.2, "yaw": 260 }]
+          "do": [{ "do": "teleport", "x": 1262.52, "z": -1107.75, "y": 346.2, "yaw": 260 }]
         },
         {
-          "id": "flucht-ab-vestibuel",
-          "when": { "all": [{ "flag": "k3.hinaus_retry" }, { "enter": { "x": 1262.7, "z": -1126.3, "r": 3, "era": "1793-07" } }] },
+          "id": "flucht-ab-dienertreppe",
+          "when": { "all": [{ "flag": "k3.hinaus_retry" }, { "enter": { "x": 1262.52, "z": -1107.75, "r": 3, "era": "1793-07" } }] },
           "repeat": true,
           "do": [{ "do": "flag", "set": { "k3.hinaus_retry": null } }]
         },

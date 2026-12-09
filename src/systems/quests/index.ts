@@ -123,7 +123,7 @@ export const SCRIPTED_ROUTE_STEPS = new Map([
   ['q.k4.steinplatz', QUARRY_RETRY_STEPS],
 ]);
 const STORY_TRACKER_STEPS = new Set([
-  'k1.rock.caught', ...KARLSLUST_STEPS.keys(), ...[...SCRIPTED_ROUTE_STEPS.values()].flatMap((ids) => [...ids]),
+  'k1.rock.caught', 'k3.wahl', ...KARLSLUST_STEPS.keys(), ...[...SCRIPTED_ROUTE_STEPS.values()].flatMap((ids) => [...ids]),
 ]);
 
 /** Rough reading time of a spoken line (game seconds). */
@@ -583,7 +583,12 @@ class QuestRuntime {
       ],
     };
     // The gate briefing can wait if the papers are still attacking at the Bleiche.
-    if ('voice' in q.giver) for (const l of q.offer) this.say(l, until, id === 'q.k1.ankunft');
+    if ('voice' in q.giver) for (const [index, line] of q.offer.entries()) {
+      // The stair warning expires with the Glutlinge. Laub can still tell the player where to go.
+      const expiry = id === 'q.k3.festsaal' && index === 1
+        ? { any: [...until.any, { quest: { id, objective: 'glut', gte: 4 } }] } : until;
+      this.say(line, expiry, id === 'q.k1.ankunft');
+    }
     this.dirty = true;
   }
 
@@ -636,6 +641,7 @@ class QuestRuntime {
     const hist = spokenLines(q.history, flags);
     const view: RewardView = {
       title: p.title,
+      duringClimax: p.id === 'q.k4.stellen',
       ready: () => this.ctx.storySpeech?.payoutReady !== false && !this.ctx.storySpeech?.turninPending?.(p.id),
       xp: p.quiet ? 0 : p.xp,
       items: p.items.map((i) => ({ name: this.itemName(i.item), count: i.count })),
@@ -961,6 +967,10 @@ class QuestRuntime {
       const ready = st === 'ready';
       const ti = turninOf(q);
       const who = typeof ti === 'object' ? this.ctx.content.speakers.get('npc' in ti ? ti.npc : ti.voice)?.name_de ?? t('common.unknownPerson') : null;
+      // A side quest's step in another era stays hidden while something here is still open. When it
+      // is the only step left, it is shown (round 26: Gräben sat on a blank tracker row in 1796).
+      const thisEra = (o: QuestDefIn['objectives'][number]) => q.kind === 'main' || !o.where?.era || o.where.era === this.ctx.era.current;
+      const openHere = q.objectives.some((o) => thisEra(o) && this.book.objectiveActive(q, o) && !this.book.objectiveDone(q, o) && !(o.optional && o.noMarker));
       list.push({
         id,
         title: q.title_de,
@@ -971,14 +981,14 @@ class QuestRuntime {
         // (open required steps before open bonus rows: `requiredFirst`)
         objectives: requiredFirst(q.objectives
           .filter((o) => this.book.objectiveActive(q, o) && !(o.hidden && this.book.objectiveDone(q, o)))
-          .filter((o) => !(o.optional && o.noMarker) && !this.clueAlreadyKnown(o) &&
-            (q.kind === 'main' || !o.where?.era || o.where.era === this.ctx.era.current))
+          .filter((o) => !(o.optional && o.noMarker) && !this.clueAlreadyKnown(o) && (thisEra(o) || !openHere))
           .filter((o) => q.id !== 'q.k1.kleider' || this.lead?.quest !== q || this.lead.obj?.id !== 'zettel' || o.id === 'zettel')
           .filter((o) => !ready || (o.optional && !this.book.objectiveDone(q, o)))
           .map((o) => {
             const lead = this.lead?.quest === q && this.lead.obj === o;
             const scripted = lead && STORY_TRACKER_STEPS.has(this.lead?.story?.id ?? '');
             let text = scripted ? this.rawLead!.label : o.text_de;
+            if (!thisEra(o) && o.where?.era === 'today' && !/heute/i.test(text)) text = `Heute: ${text}`;
             let bannFirst: string | undefined;
             let bannCompact: string | undefined;
             if (!scripted && o.type === 'kill' && !this.book.objectiveDone(q, o)) {
@@ -992,7 +1002,7 @@ class QuestRuntime {
           // (playtest: three quests ran 9+ lines into the vitals)
           .filter((o, _i, all) => first || (!o.done && o === all.find((x) => !x.done))),
         hint: this.hint?.quest === id ? this.hint.text : undefined,
-        here: this.here === id,
+        here: this.here === id || (id === 'q.k2.kisten' && this.lead?.quest === q),
         // the story's own step leads (its place, its words): say it under the quest's goal, unless
         // it only rewords that goal (a „Q …“ line the story shows above the tracker itself: story/objectives.ts)
         via: this.lead?.quest === q && !STORY_TRACKER_STEPS.has(this.lead.story?.id ?? '') &&
@@ -1005,7 +1015,9 @@ class QuestRuntime {
   }
 
   private showTracker(list: TrackerQuest[]): void {
-    const visible = list.slice(0, 3);
+    const localKisten = this.lead?.quest?.id === 'q.k2.kisten'
+      ? list.find(({ id }) => id === 'q.k2.kisten') : undefined;
+    const visible = (localKisten ? [localKisten, ...list.filter((quest) => quest !== localKisten)] : list).slice(0, 3);
     if (!this.ctx.pause?.paused && this.ctx.ui.modals.count === 0) {
     }
     this.tracker.render(visible);
@@ -1115,6 +1127,15 @@ class QuestRuntime {
       return { quest: q, obj, target, label: so.text, story: so, movingGroup: !!groupAt };
     };
     const chapter = this.chapter();
+    // In the loading yard, keep the current fight or collection visible above the distant main lead.
+    const kisten = tracked.find((quest) => quest.id === 'q.k2.kisten' && quest.era === deps.era);
+    const yard = kisten?.objectives.find(({ id }) => id === 'hunde')?.where;
+    if (kisten && yard && this.book.state(kisten.id) === 'active' &&
+      Math.hypot(deps.player.x - yard.x, deps.player.z - yard.z) <= (yard.r ?? 6)) {
+      const current = this.primaryObjectives(kisten)[0];
+      const target = current && this.targetOf(kisten, current, deps);
+      if (current && target) return { quest: kisten, obj: current, target, label: current.text_de };
+    }
     const offer = this.book.mainOffer(chapter);
     if (offer && offer.chapter === chapter && 'npc' in offer.giver && !timeInstruction) {
       // The scripted approach and Soll’s offer describe the same stop.
@@ -1158,6 +1179,9 @@ class QuestRuntime {
       if (first?.type === 'kill') {
         const living = this.targetOf(q, first, deps);
         if (living?.liveEnemy) return { quest: q, obj: first, target: living, label: first.text_de };
+      }
+      if (q.id === 'q.k3.festsaal' && so?.id === 'k3.wahl' && first?.id === 'wahl') {
+        return { quest: q, obj: first, target: null, label: so.text, story: so };
       }
       if (so?.id && SCRIPTED_ROUTE_STEPS.get(q.id)?.has(so.id)) {
         const step = storyLead(q, first ?? null);

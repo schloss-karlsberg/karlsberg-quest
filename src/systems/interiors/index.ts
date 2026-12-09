@@ -599,14 +599,9 @@ function updateRoom(ctx: GameContext, force = false, previousRoom?: IRoom): void
       const visit = rt.roomVisit;
       const owner = rt;
       const text = t('interiors.room', { name: room.name });
-      let shown = false;
       const stillHere = () => rt === owner && owner.roomVisit === visit && owner.era === ctx.era.current &&
         cur?.query.roomAt(p.x, p.z, p.y) === ri;
-      ctx.ui.toast(text, 2200, () => {
-        if (!stillHere()) return null;
-        shown = true;
-        return text;
-      }, 'routine', () => shown || stillHere());
+      ctx.ui.toast(text, 2200, undefined, 'routine', stillHere);
     }
   } else if (ri < 0 && (prev >= 0 || force)) {
     if (!force && prev >= 0 && inPassage()) rt.heldExit = true;

@@ -779,6 +779,12 @@ it.each(campaignQuests.map((row) => ({ id: row.quest.id, ...row })))(
         case 'collect':
           game.events.emit('item:pickup', { item: final.item!, count: need(final), total: need(final), id: `${id}.${final.id}.0` });
           break;
+        case 'kill':
+          for (let i = 0; i < need(final); i++) game.events.emit('enemy:killed', {
+            id: `quest-final-enemy.${i}`, group: `${id}.${final.id}`, quest: id, objective: final.id,
+            kind: final.spawn![0]!.kind, x: place!.x, z: place!.z, era: initial.era, boss: false, by: 'light',
+          });
+          break;
         case 'calm':
           game.events.emit('menagerie:calmed', { id: final.animal!, animal: 'jaguar' });
           break;
@@ -806,13 +812,13 @@ it.each(campaignQuests.map((row) => ({ id: row.quest.id, ...row })))(
     let heldInClimax = 0;
     for (let frame = 0; frame < 500; frame++) {
       const current = debug.state().dialogue;
-      if (first < 0 && (cards.climax || (cards.rewardScreenHeld ?? cards.screenHeld) || cards.showing === 'quest-banner' || cards.showing === 'reward' || (id === 'q.k2.warnung' && current?.text === quest.turnin_lines?.[0]?.text))) lastBlocker = frame;
+      if (first < 0 && ((cards.climax && id !== 'q.k4.stellen') || (cards.rewardScreenHeld ?? cards.screenHeld) || cards.showing === 'quest-banner' || cards.showing === 'reward' || (id === 'q.k2.warnung' && current?.text === quest.turnin_lines?.[0]?.text))) lastBlocker = frame;
       // three seconds of the climax hold are enough to see it: then the beat is over
       if (cards.climax && ++heldInClimax >= 30) climaxOver = true;
       tick();
       const reward = dock.byTestId('quest-reward');
       if (reward?.textContent.includes(quest.title_de) && !(reward as unknown as HTMLElement).hidden) {
-        expect(cards.climax, `${id}: no payout while its climax beat runs`).toBe(false);
+        if (id !== 'q.k4.stellen') expect(cards.climax, `${id}: no payout while its climax beat runs`).toBe(false);
         if (first < 0) first = frame;
         visible++;
       }
@@ -1587,7 +1593,7 @@ it('keeps waiting cards back for a line that is about due (round-twelve retest F
   expect(before.every(([, on]) => on)).toBe(true);
 });
 
-it('holds the payout and level cards through „Sich stellen“, Jost and the horn and lets them go at Morgengrauen (R22-12)', async () => {
+it('pays for „Sich stellen“ as soon as Jost closes while the climax still holds level cards', async () => {
   const quest = 'q.k4.stellen';
   const initial = createInitialState();
   initial.era = 'today';
@@ -1598,6 +1604,7 @@ it('holds the payout and level cards through „Sich stellen“, Jost and the ho
   const game = await boot(initial, { reducedMotion: true });
   const cards = new CardDirector(game.ctx.ui.hud, game.ctx.ui.modals);
   Object.assign(game.ctx.ui, { cards });
+  Object.assign(game.ctx.ui.hud, { noticeDock: new Element() });
   game.initQuests();
   const dialogue = game.dialogue();
   const beatNow = () => game.state.state.systems.story!.beat;
@@ -1632,36 +1639,26 @@ it('holds the payout and level cards through „Sich stellen“, Jost and the ho
   expect(window.kq!.quests!.rewardPending()).toBe(1);
   expect(cards.holdReasons()).toContain('climax');
 
-  // The horn is still part of the moment: the cards wait through the three notes too.
   for (let i = 0; i < 400 && beatNow() !== 'k4_13b'; i++) game.tick(1 / 60);
   expect(beatNow()).toBe('k4_13b');
-  game.tick();
   expect(cards.climax).toBe(true);
-  expect(cards.claim('reward')).toBe(false);
-  game.events.emit('hunt:blow', { phase: 'done', n: 3 });
-  // Morgengrauen: the climax hold lets go, the payout is still whole.
-  for (let i = 0; i < 2400 && beatNow() !== 'k4_14'; i++) {
-    dialogue.finishTyping();
-    game.tick(1 / 60);
-  }
-  expect(beatNow()).toBe('k4_14');
-  game.tick();
-  expect(cards.climax).toBe(false);
-  expect(cards.holdReasons()).not.toContain('climax');
-  expect(window.kq!.quests!.rewardPending()).toBe(1);
   expect(window.kq!.quests!.reward()).toBe(false);
-  // Once the conversation closes and nobody speaks, the waiting cards get the slot.
   cards.hold('talk', false);
-  for (let i = 0; i < 2400 && cards.holdReasons().length; i++) {
-    cards.hold('talk', true);
-    dialogue.finishTyping();
+  for (let i = 0; i < 48 && !window.kq!.quests!.reward(); i++) {
     game.tick(0.25);
     cards.tick(0.25);
-    cards.hold('talk', false);
   }
-  expect(cards.holdReasons()).toEqual([]);
-  expect(cards.claim('reward')).toBe(true);
-  expect(cards.showing).toBe('reward');
+  expect(beatNow()).toBe('k4_13b');
+  expect(window.kq!.quests!.rewardPending(), JSON.stringify({ dialogue: dialogue.state().dialogue, reasons: cards.holdReasons(), payoutReady: game.ctx.storySpeech?.payoutReady })).toBe(0);
+  expect(window.kq!.quests!.reward()).toBe(true);
+  expect(cards.claim('level')).toBe(false);
+  for (let i = 0; i < 24; i++) {
+    game.tick(0.25);
+    cards.tick(0.25);
+  }
+  expect(window.kq!.quests!.reward()).toBe(false);
+  expect(dialogue.state().beat).toBe('k4_13b');
+
 });
 
 it('marks the climax beats of the campaign and nothing in the tour', () => {
@@ -4714,11 +4711,11 @@ it('retries the Festsaal escape after a fire catch without changing the saved ch
   const floor = 346.2;
   const { x, z } = game.player.position;
   const room = new PlanQuery(cataloguePlan).roomAt(x, z, floor);
-  expect(cataloguePlan.rooms[room]?.roomId).toBe('B01.1.eg-vestibuel');
+  expect(cataloguePlan.rooms[room]?.roomId, JSON.stringify({ x, z })).toBe('B01.1.eg-dienertreppe-sued');
   game.state.mutable.flags['interior.building'] = 'KB-B01';
   for (let frame = 0; frame < 90; frame++) game.tick();
   expect(game.state.state.systems.story?.beat).toBe('k3_5');
-  expect(game.player.position.x).toBeCloseTo(1262.7, 0);
+  expect(game.player.position.x).toBeCloseTo(1262.52, 0);
   expect(game.state.state.flags['choice.k3.objekt']).toBe('nichts');
   expect(game.state.state.systems.quests?.quests['q.k3.festsaal']?.counts.hinaus ?? 0).toBe(0);
   game.state.mutable.flags['interior.building'] = '';
@@ -4727,7 +4724,7 @@ it('retries the Festsaal escape after a fire catch without changing the saved ch
   expect(game.state.state.systems.story?.beat).toBe('k3_6');
 });
 
-it('puts the Festsaal retry on the vestibule floor, not on the Festsaal above it (train 30)', async () => {
+it('puts the Festsaal retry at the foot of the south servants’ stair', async () => {
   const initial = createInitialState();
   initial.era = '1793-07';
   Object.assign(initial.flags, { 'shift.allowed': true, 'shift.target': initial.era,
@@ -4735,8 +4732,8 @@ it('puts the Festsaal retry on the vestibule floor, not on the Festsaal above it
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_5' };
   const game = await boot(initial, { withK3: true, reducedMotion: true });
   // Like the interiors hook: from afar, without a storey hint, the palace's floor there is the clue
-  // room's (the Festsaal, 351.4); with a hint the floor nearest it (the vestibule, 346.2).
-  const inPalace = (x: number, z: number) => Math.abs(x - 1264) < 12 && Math.abs(z + 1127) < 12;
+  // room's (351.4); with a hint the floor nearest it (346.2).
+  const inPalace = (x: number, z: number) => Math.abs(x - 1264) < 12 && Math.abs(z + 1127) < 28;
   const floor = (x: number, z: number, yHint?: number) => !inPalace(x, z) ? 345 : yHint !== undefined && yHint < 348.8 ? 346.2 : 351.4;
   const player = game.player as unknown as { position: { x: number; y: number; z: number }; teleport(x: number, z: number, yaw?: number, yHint?: number): void };
   player.teleport = (x, z, _yaw, yHint) => Object.assign(player.position, { x, z, y: floor(x, z, yHint) });
@@ -4750,7 +4747,7 @@ it('puts the Festsaal retry on the vestibule floor, not on the Festsaal above it
   game.state.mutable.flags['interior.building'] = '';
   game.era.set('1793-07');
   game.tick();
-  expect(game.player.position.x).toBeCloseTo(1262.7, 0);
+  expect(game.player.position.x).toBeCloseTo(1262.52, 0);
   expect(game.player.position.y).toBeCloseTo(346.2, 1);
 });
 
@@ -4773,13 +4770,13 @@ it('retries the Festsaal escape after the lantern runs dry in the burning palace
   game.state.mutable.flags['interior.building'] = '';
   game.era.set('1793-07');
   game.tick();
-  // No interiors system here: the vestibule sets the building flag as soon as the player is in it.
-  if (Math.hypot(game.player.position.x - 1262.7, game.player.position.z + 1126.3) < 3) {
+  // No interiors system here: the stair sets the building flag as soon as the player is in it.
+  if (Math.hypot(game.player.position.x - 1262.52, game.player.position.z + 1107.75) < 3) {
     game.state.mutable.flags['interior.building'] = 'KB-B01';
   }
   for (let frame = 0; frame < 30; frame++) game.tick();
   expect(game.state.state.systems.story?.beat).toBe('k3_5');
-  expect(game.player.position.x).toBeCloseTo(1262.7, 0);
+  expect(game.player.position.x).toBeCloseTo(1262.52, 0);
 });
 
 it('keeps the quarry walk open after a knockout lands at its usual arrival anchor', async () => {
@@ -5063,4 +5060,79 @@ it('expires an unshown chapter completion at ten seconds and does not announce a
   game.dialogue().goto('k2', 'k2_13b');
   for (let i = 0; i < 150; i++) game.tick(0.1);
   expect(queued.mock.calls.filter(([value]) => value === text)).toHaveLength(1);
+});
+
+it.each(['k3_3', 'k3_4', 'k3_5'])('arms smoke even when starting directly at %s', async (beat) => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  const game = await boot(initial, { withFx: true, withK3: true, reducedMotion: true });
+  const threats = vi.fn();
+  game.events.on('threat:configure', threats);
+  game.dialogue().goto('k3', beat);
+  for (let i = 0; i < 32; i++) game.tick(0.25);
+  expect(threats).toHaveBeenCalledWith(expect.objectContaining({ kind: 'fire', active: true, seconds: 300 }));
+  expect(game.state.state.flags['fire.hold']).toBe(beat === 'k3_4');
+});
+
+it('drops the Zwingerhaus caption when the player leaves its location', async () => {
+  const initial = createInitialState();
+  initial.era = 'today';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_13b' };
+  const game = await boot(initial, { withChronik: true, reducedMotion: true });
+  const radio = game.dialogue();
+  game.events.emit('game:start', { resumed: true });
+  const id = 'clue.k4.zwingerhaus';
+  const clue = game.ctx.content.clues.get(id)!;
+  game.player.teleport(clue.where.x, clue.where.z);
+  game.events.emit('clue:found', { id, kind: 'dialogue' });
+  for (let i = 0; i < 20 && radio.state().dialogue?.id !== 'laub.k4.zwingerhaus'; i++) game.tick(0.1);
+  expect(radio.state().dialogue?.id).toBe('laub.k4.zwingerhaus');
+  game.player.teleport(1059.3, -833.1);
+  game.tick(0.25);
+  expect(radio.state().dialogue?.id).not.toBe('laub.k4.zwingerhaus');
+  game.tick(0.25);
+  expect(radio.state().pendingLines).toBe(0);
+});
+
+it('uses a direction-independent warning for the Steinbrecher while the visitor turns', async () => {
+  const initial = createInitialState();
+  initial.era = '1796';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k4', beat: 'k4_6' };
+  const game = await boot(initial, { reducedMotion: true });
+  const lines: string[] = [];
+  game.events.on('dialogue:say', ({ text }) => lines.push(text));
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.events.emit('quest:command', { op: 'start', id: 'q.k4.steinplatz' });
+  game.events.emit('quest:command', { op: 'progress', id: 'q.k4.steinplatz', objective: 'hof', n: 1 });
+  game.events.emit('quest:command', { op: 'progress', id: 'q.k4.steinplatz', objective: 'anschlag', n: 1 });
+  for (let i = 0; i < 80; i++) game.tick(0.25);
+  expect(lines).toContain('Der da ist aus der Hofmauer gemacht. Achten Sie auf die Fugen! Wo der Mörtel leuchtet.');
+  expect(lines.some((line) => line.startsWith('Hinter Ihnen'))).toBe(false);
+});
+
+it.each([true, false])('credits the stair fight without praising a Glutling that burst by itself (%s)', async (spent) => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_3' };
+  const game = await boot(initial, { withK3: true, reducedMotion: true });
+  const lines: string[] = [];
+  game.events.on('dialogue:say', ({ text }) => lines.push(text));
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  game.player.teleport(1264, -1128);
+  game.tick(0.1);
+  if (spent) game.events.emit('story:cue', { id: 'combat:stair-glutling-burst' });
+  for (let i = 0; i < 4; i++) game.events.emit('enemy:killed', {
+    id: `glutling-${i}`, group: 'q.k3.festsaal.glut', kind: 'glutling', x: 1264, z: -1128, era: '1793-07',
+    boss: false, by: spent ? 'env' : 'light', quest: 'q.k3.festsaal', objective: 'glut',
+  });
+  for (let i = 0; i < 60; i++) game.tick(0.5);
+  expect(game.state.state.systems.quests?.quests['q.k3.festsaal']?.counts.glut).toBe(4);
+  expect(lines.some((line) => line.startsWith('Gelöscht.'))).toBe(!spent);
+  if (!spent) {
+    const warning = lines.findIndex((line) => line.includes('Löschen Sie es'));
+    expect(warning).toBeGreaterThanOrEqual(0);
+    expect(warning).toBeLessThan(lines.findIndex((line) => line.startsWith('Gelöscht.')));
+  }
 });

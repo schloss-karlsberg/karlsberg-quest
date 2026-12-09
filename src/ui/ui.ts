@@ -54,6 +54,8 @@ export class UI {
       '.kq-title:not(.kq-hidden):not(.fade-out), .kqs-card, .kqs-curtain.kqs-down, .kqs-choice-card.kqs-show, .kqt-travel-curtain, html[data-kq-rotate]',
     );
     this.cards.dialogueOpen = () => !!document.querySelector('.kqs-dlg.kqs-show');
+    this.cards.pickupsCovered = () => !!this.cards.dialogueOpen?.() &&
+      subtitlesCoverToast(document.documentElement.hasAttribute('data-kq-touch'), window.innerHeight, 1);
     this.cards.toastHold = () =>
       subtitlesCoverToast(document.documentElement.hasAttribute('data-kq-touch'), window.innerHeight, this.hud.subtitleLines);
   }

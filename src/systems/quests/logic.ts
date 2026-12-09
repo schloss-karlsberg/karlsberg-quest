@@ -359,7 +359,7 @@ export class QuestBook {
    * an entry lost on the way) is put back at the front before the list is read.
    */
   tracked(): string[] {
-    if (this.running().some((q) => q.kind === 'main' && !this.slice.tracked.includes(q.id))) this.track('', true);
+    if (this.running().some((q) => (q.kind === 'main' || q.id === 'q.k2.kisten') && !this.slice.tracked.includes(q.id))) this.track('', true);
     return this.slice.tracked.filter((id) => this.defs.has(id));
   }
 
@@ -441,8 +441,12 @@ export class QuestBook {
     let t = this.slice.tracked.filter((x) => x !== id && this.defs.has(x));
     if (on && q) t = q.kind === 'main' ? [id, ...t] : [...t, id];
     for (const m of this.running()) if (m.kind === 'main' && !t.includes(m.id)) t.unshift(m.id);
-    // main first; over three, the oldest side quests drop out (never the one just added)
-    const list = [...t.filter(isMain), ...t.filter((x) => !isMain(x))];
+    // Keep the Diener's active job beside the campaign until the crates are handed over.
+    const kisten = 'q.k2.kisten';
+    const keepKisten = this.state(kisten) === 'active' || this.state(kisten) === 'ready';
+    const list = [...t.filter(isMain), ...(keepKisten ? [kisten] : []),
+      ...t.filter((x) => !isMain(x) && (!keepKisten || x !== kisten))];
+    const canEvict = (x: string) => !isMain(x) && (!keepKisten || x !== kisten);
     // a voice's side quest (Laub, Marlene) never pushes out one the player accepted from a person
     const isVoice = (x: string) => {
       const g = this.defs.get(x)?.giver;
@@ -451,9 +455,9 @@ export class QuestBook {
     // a main quest that is not running (done, failed, reset) never holds a place
     for (let i = list.length - 1; i >= 0; i--) if (isMain(list[i]!) && !runningMain(list[i]!) && list[i] !== id) list.splice(i, 1);
     while (list.length > MAX_TRACKED) {
-      let i = list.findIndex((x) => !isMain(x) && x !== id && isVoice(x));
+      let i = list.findIndex((x) => canEvict(x) && x !== id && isVoice(x));
       if (i < 0 && isVoice(id) && !isMain(id)) i = list.indexOf(id);
-      if (i < 0) i = list.findIndex((x) => !isMain(x) && x !== id);
+      if (i < 0) i = list.findIndex((x) => canEvict(x) && x !== id);
       if (i < 0) break;
       list.splice(i, 1);
     }
@@ -540,6 +544,9 @@ export class QuestBook {
   /** After a load: re-declare the spawns and pickups of every running objective. */
   reassert(combat?: CombatSlice, progression?: ProgressionSlice): void {
     if (combat?.groups) this.recoverCombat(combat.groups, progression);
+    // Older builds required a present-day scan after the last trench kill.
+    const trenches = this.def('q.k4.graeben');
+    if (trenches) this.checkReady(trenches);
     for (const q of this.running()) for (const o of this.openObjectives(q)) {
       // The old optional wave could already be saved while Soll was waiting for hand-in.
       if (q.id === 'q.k4.baumagazin' && o.id === 'krumen' && this.state(q.id) === 'ready') {

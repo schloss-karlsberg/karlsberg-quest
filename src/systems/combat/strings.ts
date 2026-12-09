@@ -143,6 +143,7 @@ addStrings('de', {
   'combat.animals': 'Der Stab geht an den Tieren vorbei. Sie sind nicht der Feind.',
   'combat.bossSupply': 'Wegvorrat eingepackt (+{count} Kräuterbalsam).',
   'combat.burst': 'Kalkstaub!',
+  'combat.glutlingBurst': '[Glutlinge zerplatzen und verglühen.]',
   'combat.elite': '{name} führt sie an!',
   'combat.enrage': '{name} rast!',
   'combat.finishable': '{name} wankt – jetzt ein Wuchthieb!',

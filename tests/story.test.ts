@@ -251,22 +251,22 @@ describe('Chapter 3 recovery', () => {
     expect(story.slice.beat).toBe('k3_4');
     expect(flags['choice.k3.objekt']).toBeUndefined();
     // The gauge starts after Hanne's and Laub's lines, in the same reaction.
-    expect(meters).toEqual(['k3.wahl:true']);
+    expect(meters).toEqual(['smoke:true', 'k3.wahl:true']);
     story.engine.tick(1, hall(0.99));
     expect(flags['choice.k3.objekt']).toBeUndefined();
 
     // Leaving the hall in July stops the gauge (it starts again on the way back in).
     delete flags['interior.room'];
     story.engine.tick(1, env({ era: '1793-07', room: 'B01.1.eg-prunktreppe', flags }));
-    expect(meters).toEqual(['k3.wahl:true', 'k3.wahl:false']);
+    expect(meters).toEqual(['smoke:true', 'k3.wahl:true', 'k3.wahl:false']);
     flags['interior.room'] = 'B01.2.og-festsaal';
     story.engine.tick(1, hall(0));
-    expect(meters).toEqual(['k3.wahl:true', 'k3.wahl:false', 'k3.wahl:true']);
+    expect(meters).toEqual(['smoke:true', 'k3.wahl:true', 'k3.wahl:false', 'k3.wahl:true']);
 
     story.engine.tick(1, hall(1));
     expect(flags['choice.k3.objekt']).toBe('nichts');
     expect(story.slice.beat).toBe('k3_5');
-    expect(meters.at(-1)).toBe('k3.wahl:false');
+    expect(meters.slice(-2)).toEqual(['k3.wahl:false', 'smoke:true']);
   });
 
   it('keeps the Festsaal choice and does not pay for it again after a checkpoint retry or chapter replay', () => {

@@ -119,6 +119,43 @@ function setup(stranded = false) {
   };
 }
 
+it('keeps the active Mannheim step ahead of the campaign lead while working in the loading yard', () => {
+  const { events, state, era, position, progression } = setup();
+  const kq = {} as KqHooks;
+  const tracker = vi.spyOn(Tracker.prototype, 'render');
+  vi.stubGlobal('document', { querySelector: () => null });
+  vi.stubGlobal('window', { kq });
+  const id = 'q.k2.kisten';
+  const def = loadBundledQuests().flatMap(({ data }) => data.quests).find((quest) => quest.id === id)!;
+  const [dogs, crates] = def.objectives;
+  const objective = { id: 'k2.wachhaus', text: 'Zum Wachhaus', x: 1182, z: -1122 };
+  state.mutable.systems.story = { ...createStorySlice(), active: true, chapter: 'k2', beat: 'k2_4', objective };
+  era.current = '1793-02';
+  Object.assign(position, dogs!.where);
+  events.on('loot:place', (pickup) => { progression.place(pickup); });
+  quests.attachDebug(kq);
+  events.emit('quest:command', { op: 'start', id });
+  quests.frame(0.11);
+  expect(kq.quests?.lead()).toMatchObject({ quest: id, objective: dogs!.id });
+  expect(tracker.mock.lastCall?.[0][0]?.objectives).toEqual([
+    expect.objectContaining({ id: dogs!.id, count: 0, need: 4, lead: true }),
+  ]);
+
+  for (let i = 0; i < need(dogs!); i++) {
+    events.emit('enemy:killed', { id: `hounds-${i}`, kind: 'streuner', era: '1793-02', x: position.x, z: position.z, boss: false, by: 'light', group: dogs!.group!, quest: id, objective: dogs!.id });
+  }
+  quests.frame(0.11);
+  expect(kq.quests?.lead()).toMatchObject({ quest: id, objective: crates!.id });
+  expect(tracker.mock.lastCall?.[0][0]?.objectives).toContainEqual(
+    expect.objectContaining({ id: crates!.id, count: 0, need: 4, lead: true }),
+  );
+
+  Object.assign(position, { x: 1260, z: -945 });
+  quests.frame(0.11);
+  expect(kq.quests?.lead()).toMatchObject({ x: objective.x, z: objective.z });
+  expect(tracker.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ id }));
+});
+
 it('warns once before the February hunt and groups the two missed past-era quests at July', () => {
   const { events, state, toast } = setup();
   const ids = ['q.k2.bodenbrett', 'q.k2.lichter'];
@@ -413,7 +450,34 @@ describe('actionable quest markers', () => {
     expect(hud.waymark.set.mock.lastCall?.[0]).toBeNull();
   });
 
-  it('keeps already read and wrong-era objectives out of the July and 1796 leads', () => {
+  it('names a side quest’s last step in another era instead of leaving a blank row', () => {
+    const { state, era, events } = setup();
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('document', { querySelector: () => null });
+    const tracker = vi.spyOn(Tracker.prototype, 'render');
+    const story = createStorySlice();
+    story.chapter = 'k4';
+    story.beat = 'k4_8';
+    state.mutable.systems.story = story;
+    const slice = state.slice('quests', createQuestSlice);
+    const id = 'q.k4.zeichen';
+    const row = () => tracker.mock.lastCall?.[0].find((quest) => quest.id === id);
+    const open = () => row()?.objectives.filter((o) => !o.done).map((o) => o.text) ?? [];
+    era.current = '1796';
+    slice.tracked = [id];
+    slice.quests[id] = { state: 'active', counts: { eins: 1, zwei: 1, krumen: 9 }, t: 0 };
+    events.emit('objective:set', { text: null });
+    quests.frame(0.11);
+    // stone 3 is still open in 1796: the present-day stone waits out of sight
+    expect(open()).toEqual([expect.stringContaining('Stein 3')]);
+    slice.quests[id]!.counts.drei = 1;
+    events.emit('objective:set', { text: null });
+    quests.frame(0.11);
+    // only the present-day stone is left: the row says so in 1796 too
+    expect(open()).toEqual(['Den Karlsberger Hof heute von der Straße aus betrachten']);
+  });
+
+  it('keeps already read objectives out of the July leads', () => {
     const { state, era, events, hud } = setup();
     vi.stubGlobal('window', {});
     vi.stubGlobal('document', { querySelector: () => null });
@@ -444,25 +508,6 @@ describe('actionable quest markers', () => {
       expect(seen('Strohkarren')).toBe(false);
       expect(hud).not.toMatchObject({ questLead: { label: expect.stringContaining('Strohkarren') } });
     }
-
-    const trenches = 'q.k4.graeben';
-    story.chapter = 'k4';
-    story.beat = 'k4_8';
-    era.current = '1796';
-    slice.tracked = [trenches];
-    slice.quests = { [trenches]: { state: 'active', counts: { west: 5, nord: 5, sued: 4 }, t: 0 } };
-    render();
-    expect(seen('Rinne im Reliefmodus')).toBe(false);
-    slice.quests[trenches]!.counts.sued = 5;
-    render();
-    expect(seen('Rinne im Reliefmodus')).toBe(false);
-    era.current = 'today';
-    events.emit('era:change', { from: '1796', to: 'today' });
-    render();
-    expect(seen('Rinne im Reliefmodus')).toBe(true);
-    state.mutable.inventory.clues.push('clue.k4.graben_heute');
-    render();
-    expect(seen('Rinne im Reliefmodus')).toBe(false);
   });
 
   it('follows the living objective enemy for each shipped kill objective, then the nearest survivor', () => {

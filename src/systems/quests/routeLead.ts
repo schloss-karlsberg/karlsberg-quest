@@ -152,7 +152,7 @@ export class QuestRoute {
   }
 
   next(from: Point, goal: Point, scope: string, blocked: Blocked, edgeFree?: Edge,
-    canSearch = () => true, now = 0, prefer?: Blocked, blockingState = '', budget?: RouteSearchBudget, drift = 0): Point | null {
+    canSearch = () => true, now = 0, prefer?: Blocked, blockingState = '', budget?: RouteSearchBudget, drift = 0, indoors = false): Point | null {
     const liveGoal = goal;
     if (drift > 0) {
       if (this.movingGoal?.scope !== scope || distance(this.movingGoal.point, liveGoal) > drift) {
@@ -183,7 +183,7 @@ export class QuestRoute {
       // At the end of the old route, search again if the enemy slipped around a wall.
       if (distance(from, goal) < WAYPOINT_RADIUS && distance(goal, liveGoal) > 0.25) {
         this.movingGoal = null;
-        return this.next(from, liveGoal, scope, blocked, edgeFree, canSearch, now, prefer, blockingState, budget);
+        return this.next(from, liveGoal, scope, blocked, edgeFree, canSearch, now, prefer, blockingState, budget, 0, indoors);
       }
     }
     const isGoal = (point: Point) => point.x === goal.x && point.z === goal.z;
@@ -214,6 +214,12 @@ export class QuestRoute {
         }
       }
       const ahead = this.path[this.cursor + 1];
+      if (indoors && d <= WAYPOINT_RADIUS && ahead && visible(ahead)) {
+        this.path[this.cursor++] = { x: from.x, z: from.z };
+        this.checkedAt = null;
+        this.approach = null;
+        return isGoal(ahead) ? arrive() : ahead;
+      }
       if (d <= 0.18 || (leg.progress >= distance(before, current) && leg.deviation < WAYPOINT_RADIUS)) {
         this.cursor++;
         this.checkedAt = null;
@@ -344,7 +350,7 @@ export function questNavigation(
   const blockingState = `${space}/${door?.traversal?.index}/${door?.traversal?.from}/${world.collider.routeRevision}/${world.collider.overlay?.routeRevision}`;
   const legScope = door && !door.outdoorApproach ? `${era}/door/${door.traversal?.index}/${door.traversal?.from}` : door ? era : scope;
   const next = route.next(from, door ?? goal, legScope, blocked, questGrade(height), canSearch, now, prefer, blockingState, budget,
-    goal.liveEnemy && !door ? LIVE_GOAL_DRIFT : 0);
+    goal.liveEnemy && !door ? LIVE_GOAL_DRIFT : 0, space >= 0 && !door?.outdoorApproach);
   const point = next ?? door ?? goal;
   const groundLeg = !door || door.outdoorApproach;
   const waypointLabel = groundLeg && route.labelAsWaypoint(goal, scope, next ?? door ?? null);

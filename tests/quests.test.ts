@@ -14,7 +14,7 @@ import type { EnemyGroupState, FlagValue, QuestDef, QuestFile } from '../src/rpg
 import { remaining, upsertGroup } from '../src/systems/combat/rules';
 import type { MenagerieSlice } from '../src/systems/menagerie';
 import { giverPlacedIn, questsInPlay, sideQuestClosed } from '../src/systems/quests/data';
-import { QuestBook, type QuestDefIn, type QuestEnv, availableHolds, createQuestSlice, normaliseSlice, seededRng, spawnGroup, turninOf } from '../src/systems/quests/logic';
+import { QuestBook, type QuestDefIn, type QuestEnv, availableHolds, createQuestSlice, normaliseSlice, need, seededRng, spawnGroup, turninOf } from '../src/systems/quests/logic';
 import type { StoryFile } from '../src/systems/story/types';
 import k1Quests from '../content/quests/01-kapitel-1.quests.json';
 import k2Quests from '../content/quests/02-kapitel-2.quests.json';
@@ -168,6 +168,124 @@ it('pays the Raureif bonus once when an older save recorded the final hound firs
   b.reassert(combat);
   expect(b.count(id, 'streuner')).toBe(3);
   expect(of('xp:grant')).toEqual([{ amount: 40, reason: `quest:${id}:streuner` }]);
+});
+
+it('pays for the three trench packs in 1796 on the final Grusling', () => {
+  const { b, of } = book((k4Quests as QuestFile).quests, 'k4');
+  const id = 'q.k4.graeben';
+  b.complete('q.k4.steinplatz', true);
+  expect(b.offerAvailable('k4', '1796')).toContain(id);
+  for (const [index, objective] of ['west', 'nord', 'sued'].entries()) {
+    expect(of('enemy:spawn').filter((p) => p.quest === id).map((p) => p.objective))
+      .toEqual(['west', 'nord', 'sued'].slice(0, index + 1));
+    expect(b.openObjectives(b.def(id)!).map((o) => o.id)).toEqual([objective]);
+    for (let count = 0; count < 5; count++) kill(b, { quest: id, objective, kind: 'grusling', era: '1796' });
+  }
+  expect(b.state(id)).toBe('done');
+  expect(of('xp:grant')).toContainEqual(expect.objectContaining({ reason: `quest:${id}`, amount: 250 }));
+  expect(b.tracked()).not.toContain(id);
+});
+
+it('settles an old trench save waiting on the retired present-day step', () => {
+  const { b, of } = book((k4Quests as QuestFile).quests, 'k4');
+  const id = 'q.k4.graeben';
+  b.slice.quests[id] = { state: 'active', counts: { west: 5, nord: 5, sued: 5 }, t: 0 };
+  b.reassert();
+  b.reassert();
+  expect(b.state(id)).toBe('done');
+  expect(of('xp:grant').filter((p) => p.reason === `quest:${id}`)).toHaveLength(1);
+});
+
+it('finds a producer in the shipped content for every step that completes a campaign quest', () => {
+  // The walk below advances each step by hand. This checks the other half: whatever completes a
+  // step (a clue, a kill, a pickup, a talk, a story progress) exists somewhere the player can meet it.
+  const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as unknown;
+  const packs = ['kapitel-1', 'kapitel-2', 'kapitel-3', 'kapitel-4'].map((name) => read(`../content/packs/${name}.pack.json`) as { clues?: { id: string; where?: unknown }[] });
+  const stories = ['01-kapitel-1', '02-kapitel-2', '03-kapitel-3', '04-kapitel-4'].map((name) => read(`../content/story/${name}.story.json`));
+  const rooms = (read('../public/data/palace/rooms.json') as { rooms: { roomId: string }[] }).rooms.map((r) => r.roomId);
+  const placed = new Set(packs.flatMap((p) => p.clues ?? []).filter((c) => c.where).map((c) => c.id));
+  const granted = new Set<string>();
+  const enemies = new Set<string>();
+  const npcs = new Set<string>();
+  const progressed = new Set<string>();
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== 'object') return;
+    const a = node as Record<string, unknown>;
+    if ((a.do === 'grant' || a.do === 'give' || a.do === 'echo') && typeof a.clue === 'string') granted.add(a.clue);
+    if (a.do === 'enemy') for (const key of ['kind', 'group']) if (typeof a[key] === 'string') enemies.add(a[key] as string);
+    if (a.do === 'npc' && a.op === 'spawn' && typeof a.npc === 'string') npcs.add(a.npc);
+    if (a.do === 'quest' && typeof a.id === 'string' && typeof a.objective === 'string') progressed.add(`${a.id}.${a.objective}`);
+    Object.values(a).forEach(walk);
+  };
+  stories.forEach(walk);
+  const quests = [k1Quests, k2Quests, k3Quests, k4Quests].flatMap((raw) => (raw as QuestFile).quests);
+  for (const q of quests) for (const o of q.objectives) for (const s of o.spawn ?? []) {
+    enemies.add(s.kind);
+    if (s.group) enemies.add(s.group);
+  }
+  const problems: string[] = [];
+  for (const q of quests) for (const o of q.objectives) {
+    const label = `${q.id}.${o.id}`;
+    const spawnsHere = (o.spawn?.length ?? 0) > 0;
+    switch (o.type) {
+      case 'examine':
+      case 'echo':
+        if (!o.clue || (!placed.has(o.clue) && !granted.has(o.clue))) problems.push(`${label}: nothing gives ${o.clue}`);
+        break;
+      case 'kill':
+        if (!spawnsHere && !(o.group && enemies.has(o.group)) && !(o.enemy && enemies.has(o.enemy))) problems.push(`${label}: nothing spawns ${o.group ?? o.enemy}`);
+        break;
+      case 'collect':
+        if (!o.place?.length && !spawnsHere && !(o.drop && enemies.has(o.drop.enemy))) problems.push(`${label}: nothing places or drops ${o.item}`);
+        break;
+      case 'talk':
+      case 'escort':
+        if (!npcs.has(o.npc!)) problems.push(`${label}: nobody places ${o.npc}`);
+        break;
+      case 'manual':
+        if (!progressed.has(label)) problems.push(`${label}: no story action completes it`);
+        break;
+      case 'room':
+        if (!rooms.includes(o.room!)) problems.push(`${label}: no room ${o.room}`);
+        break;
+      case 'reach':
+        if (!o.where) problems.push(`${label}: no place to reach`);
+        break;
+      default:
+        break;
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
+it('opens and spawns every authored campaign quest step in prerequisite order', () => {
+  const problems: string[] = [];
+  for (const [index, raw] of [k1Quests, k2Quests, k3Quests, k4Quests].entries()) {
+    for (const q of (raw as QuestFile).quests) {
+      const { b, of } = book([q], `k${index + 1}`);
+      b.accept(q.id);
+      const def = b.def(q.id)!;
+      const visited = new Set<string>();
+      while (true) {
+        const available = b.openObjectives(def).filter((objective) => !visited.has(objective.id));
+        const open = available.find((objective) => objective.optional) ?? available[0];
+        if (!open) break;
+        visited.add(open.id);
+        const label = `${q.id}.${open.id}`;
+        if (!open.text_de.trim()) problems.push(`${label}: no tracker text`);
+        for (const [i, spawn] of (open.spawn ?? []).entries()) {
+          const group = spawnGroup(q, open, spawn, i);
+          if (!of('enemy:spawn').some((p) => p.group === group)) problems.push(`${label}: did not spawn ${group}`);
+        }
+        b.progress(q.id, open.id, need(open));
+      }
+      for (const objective of q.objectives) {
+        if (!visited.has(objective.id)) problems.push(`${q.id}.${objective.id}: never opened`);
+      }
+    }
+  }
+  expect(problems).toEqual([]);
 });
 
 it('recovers old trench kills in order when combat was saved before the quest events', () => {
@@ -459,6 +577,28 @@ describe('optional progress across chapter windows and saves', () => {
     expect(b.state(id)).toBe('offered');
   });
 
+  it('opens the Kisten fight before the crates and keeps it tracked through other offers', () => {
+    const { b, of } = book((k2Quests as QuestFile).quests, 'k2');
+    const id = 'q.k2.kisten';
+    b.complete('q.k2.spur', true);
+    b.offerAvailable('k2', '1793-02');
+    expect(b.accept(id)).toBe(true);
+    const open = () => b.openObjectives(b.def(id)!).map((o) => o.id);
+    expect(open()).toEqual(['hunde']);
+    b.handle('item:pickup', { item: 'item.k2.kiste', count: 1 });
+    expect(b.count(id, 'kisten')).toBe(0);
+    for (const other of ['q.k2.wachbuch', 'q.k2.bodenbrett', 'q.k2.lichter', 'q.k2.parforce']) b.accept(other);
+    expect(b.tracked()).toContain(id);
+    for (let index = 0; index < 4; index++) kill(b, { quest: id, objective: 'hunde', kind: 'streuner' });
+    expect(open()).toEqual(['kisten']);
+    for (let index = 0; index < 4; index++) b.handle('item:pickup', { item: 'item.k2.kiste', count: 1 });
+    expect(b.state(id)).toBe('ready');
+    expect(b.tracked()).toContain(id);
+    b.fail(id, 'chapter');
+    expect(b.tracked()).not.toContain(id);
+    expect(of('enemy:spawn').filter(({ group }) => group === 'k2.kisten')).toHaveLength(1);
+  });
+
   it('recovers the already-taken Bilderkiste in a replay save with reset objective counts', () => {
     const id = 'q.k2.kisten';
     const item = 'item.k2.kiste';
@@ -466,6 +606,7 @@ describe('optional progress across chapter windows and saves', () => {
     const state = createInitialState();
     b.accept(id);
     state.systems.quests = b.slice;
+    for (let index = 0; index < 4; index++) kill(b, { quest: id, objective: 'hunde', kind: 'streuner' });
     state.systems.progression = { ...createProgressionSlice(), taken: [`${id}.kisten.0`, 'another.quest.pickup'], inventory: { [item]: 1 } };
     const afterLoad = deserializeState(serializeState(state));
     b.slice = afterLoad.systems.quests!;
@@ -474,7 +615,6 @@ describe('optional progress across chapter windows and saves', () => {
     b.settleKnown(() => false);
     expect(b.count(id, 'kisten')).toBe(1);
     for (let index = 0; index < 3; index++) b.handle('item:pickup', { item, count: 1 });
-    for (let index = 0; index < 4; index++) kill(b, { quest: id, objective: 'hunde', kind: 'streuner' });
     expect(b.state(id)).toBe('ready');
   });
 

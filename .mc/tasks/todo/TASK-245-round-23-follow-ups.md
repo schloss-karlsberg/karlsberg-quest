@@ -158,3 +158,49 @@ and the next key press.
 - [x] Clear the 640 × 360 keyboard smoke gauge and ducat receipt immediately after the Festsaal
   choice: the tick feed steps aside on short desktop screens while a threat gauge is up.
 - [ ] Listen for Soll’s Rechenbrett aside during the Registratur visit with installed voice clips. The marker replay measures 12.25 s after examining it while Laub’s Registratur line finishes. The earlier order started the aside in 9.25 s by showing only 1.5 s of the preceding line in the same replay.
+
+
+## Round 26
+
+- [x] Stage the Kisten hounds before the crates and keep the accepted quest in the tracker.
+  The real combat and quest tests check the two pairs, their break, and progression through hand-in.
+- [x] Pay out the trench side quest after all three waves. The quest test walks the three kill counts and checks each spawn and the final award.
+- [x] Arm the fire on direct July jumps, allow the crouched escape and put the retry at the foot of the south stair. Covered by the story and fire runtime tests.
+- [x] Explain the Festsaal props in order, change the instruction when the choice unlocks and
+  place stair loot in the ground-floor vestibule. The real choice and loot tests cover this.
+- [x] Make Glutling self-bursts readable and suppress Laub’s praise when one bursts. The July story-runtime test distinguishes a burst from a player clear.
+- [x] Give the Strohmann two attacks before phase two, cover a late Garbe dodge, commit the Quaderwurf target and buffer the light follow-up. The boss-opening tests and the fifteen-seed table cover the timing.
+- [x] Pay at Jost’s handover, expire Laub’s line outside the Zwinger and require a fresh press for each horn note. The shipped story and hunt runtime tests cover the handoff.
+- [x] Truncate the room label and retire its toast when the visitor leaves. The desktop HUD
+  check covers 900 × 520 and the interiors test shows the announcement retiring on exit.
+- [x] Advance nearby indoor bends with a clear next leg, wait with the staff tip during threats,
+  and use sentence case for held controls on touch.
+- [x] Give the phone radio priority over the compass distance and stale pickup toast.
+  The short-phone browser case and notice clock tests cover the two conditions.
+- [ ] Hand-play Kisten at level 6 with the campaign kit to judge the margin for hurried play.
+  The fifteen-seed hesitant bot won every attempt with seven Balsam.
+- [ ] Hand-play Lehnstuhl and Kabinett in July.
+- [ ] Read the wake text after a fire catch on the escape route.
+- [ ] Hand-play Strohmann phases 2 and 3.
+- [ ] Play the first court chapter with two or three live quests at 640 × 360.
+- [ ] Check a talk or listen prompt against the deadline prompt.
+- [ ] Hand in Soll’s Baumagazin and accept the Pachtzettel offer.
+- [ ] Check a payout or level receipt against the touch buttons.
+
+### Round 26 review
+
+- [x] Show the Strohmann's knot closed when the first opening's cap is reached and let later
+  blows bounce visibly (the cap had turned them into silent zeros with the weak-point cue). The
+  recovery keeps its length: ending it early cost the hesitant marker bot 18 more HP.
+- [x] Name the Türgriff after Matthes' wall („Türgriff · aus Matthes’ Wand“), not „Hannes Saal“.
+- [x] Show a side quest's last step even when it lies in another era (Matthes' Zeichen in 1796
+  after stone 3 showed a bare title, the same blank row as Gräben).
+- [x] Audit that every completing clue, kill group, pickup, talk partner and story progress of
+  chapters 1-4 exists in the shipped content.
+- [x] Keep the Steinbrecher briefing's instruction (only „Hinter Ihnen“ goes).
+- [x] A press still held after a Wuchthieb starts the next charge instead of a stray Hieb.
+- [ ] Hand-play the Strohmann's first phase: the knot marker goes out mid-window at the cap, the
+  boss stays down for the rest of its recovery and blows bounce („Abgeprallt“); judge whether
+  that reads.
+- [ ] After a fire catch on the escape, Q returns to a fresh palace fire (clock 0, the south stair
+  smokes after about 18 s): check that the younger fire does not look odd.

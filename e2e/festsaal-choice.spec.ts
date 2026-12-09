@@ -22,9 +22,9 @@ type Any = any;
 const HALL = 'B01.2.og-festsaal';
 const SIZES = [{ width: 640, height: 360 }, { width: 1280, height: 720 }];
 const LABEL: Record<string, string> = {
-  tuergriff: 'Den Türgriff aus Hannes Hand nehmen',
-  dukat: 'Den Dukaten vom Fensterbrett nehmen',
-  uhr: 'Die Uhr mit dem Alabaster nehmen',
+  tuergriff: 'Türgriff · aus Matthes’ Wand',
+  dukat: 'Dukat · der Lohn',
+  uhr: 'Uhr · sie tickt weiter',
   nichts: 'Nichts nehmen. Hinaus.',
 };
 
@@ -111,7 +111,6 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     for (let i = 0; i < 60 && (k.story.state().dialogue || k.story.state().pendingLines); i++) k.step(30);
     k.setEra('1793-07');
     k.step(4);
-    k.ctx.events.emit('threat:configure', { kind: 'fire', active: true, seconds: 300 });
     k.ctx.state.mutable.flags['fire.hold'] = false;
     k.ctx.state.mutable.inventory.clues.push('clue.k3.fackel');
     // build the palace round the hall; the smoke of the fire below already hangs in it
@@ -150,6 +149,7 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     expect.soft(now.offered).toBeNull();
     expect.soft(now.prompt).toBe('');
     await expect.soft(page.locator('.kqs-card.kqs-show')).toHaveCount(0);
+    await expect.soft(page.locator('.kq-fx-gauge.smoke')).toBeVisible();
     await expect.soft(page.locator('.kq-subtitles .line').filter({ hasText: 'Rauch' })).toHaveCount(0);
     // The lens is clear of the character and the opening frames the room.
     expect.soft(now.camera.distance).toBeGreaterThan(0.9);
@@ -201,7 +201,7 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
   expect.soft(r.beat).toBe('k3_4');
   await expect.soft(page.getByTestId('gauge-k3.wahl')).toContainText('Hanne wartet', { timeout: 2_000 });
   // the tracker names the three things and the way out
-  await expect.soft(page.getByTestId('quest-tracker')).toContainText('Türgriff, Dukat oder Uhr', { timeout: 2_000 });
+  await expect.soft(page.getByTestId('quest-tracker')).toContainText('Ein Stück mitnehmen.', { timeout: 2_000 });
 
   // The actual Baumeister room label, lead text and question mark in the two short layouts.
   for (const [width, height, touch] of [[640, 360, false], [667, 375, true]] as const) {
@@ -218,7 +218,7 @@ test('the Festsaal choice: the room on entry, each thing, the gauge and the way 
     });
     await expectHudLayout(page, `Festsaal choice at ${width}×${height}`);
     const lead = page.locator('[data-quest="q.k3.festsaal"] [data-obj="wahl"].kqq-lead .kqq-tt');
-    await expect.soft(lead).toContainText('Sonst zur Treppentür.');
+    await expect.soft(lead).toContainText('Sonst zur Tür.');
     expect.soft(await lead.evaluate((el) => {
       const range = document.createRange();
       range.selectNodeContents(el);

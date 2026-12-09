@@ -153,8 +153,8 @@ function startAmbientFire(): void {
 function configureThreat(ctx: GameContext, c: ThreatConfig): void {
   const gentle = ctx.settings.state.gentleMode;
   if (c.kind === 'fire') {
-    if (c.active) fire.start(fireConfig(c, gentle));
-    else fire.stop();
+    if (!c.active) fire.stop();
+    else if (ctx.era.current === '1793-07') fire.start(fireConfig(c, gentle));
   } else if (c.kind === 'oblivion') {
     const base = c.seconds ?? 150;
     if (c.active) obl.start(gentle ? base * 1.5 : base);
@@ -281,7 +281,11 @@ export default defineSystem({
     ctx.events.on('era:change', ({ to }) => {
       if (to !== '1793-07') fire.stop();
       // The July arrival is still daylight. Later visits show the fire as scenery.
-      else if (!fire.active && !julyAfternoon(ctx)) startAmbientFire();
+      else {
+        const threat = ctx.state.state.systems.story?.threats.fire;
+        if (threat?.active) configureThreat(ctx, threat);
+        else if (!fire.active && !julyAfternoon(ctx)) startAmbientFire();
+      }
       if (to !== '1796') obl.stop();
     });
     ctx.events.on('clue:found', () => obl.remember(0.15));

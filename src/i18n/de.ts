@@ -139,7 +139,7 @@ export const de: Record<string, string> = {
   'action.cameraMode': 'Kamera: über die Schulter / Ich-Sicht',
   'action.photo': 'Fotomodus',
   'action.throw': 'Kastanie werfen (halten: zielen)',
-  'action.regroup.hold': 'Halten: zur Gruppe',
+  'action.regroup.hold': 'Epoche halten: zurück zur Gruppe',
   'action.lookLeft': 'Nach links sehen',
   'action.lookRight': 'Nach rechts sehen',
   'action.lookUp': 'Nach oben sehen',

@@ -1425,6 +1425,12 @@ test.describe('production phone layout', () => {
           k.step(2);
         });
         await view('long-radio-page', width, height);
+        if (width === 568) {
+          await expect(page.locator('.kq-compass')).toBeHidden();
+          const distance = page.getByTestId('waymark').locator('.kq-wm-dist');
+          await expect(distance).toHaveText(/\d+ m/);
+          await expect(distance).toBeHidden();
+        }
         const box = page.locator('.kqs-dlg-text');
         const first = await box.locator('.kqs-typed').textContent();
         expect(first).toContain('Augen. Gelb');

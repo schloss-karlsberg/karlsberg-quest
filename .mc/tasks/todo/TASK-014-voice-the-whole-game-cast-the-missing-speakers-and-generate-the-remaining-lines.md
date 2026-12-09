@@ -273,3 +273,7 @@ already cast speakers also need an owner `moss-run`.
 - [ ] Record the updated `skills.laub.relief.3` in the present-day relief mode. The DGM1 Codex entry supplies the description of the relief features.
 - [ ] The `q.k3.strohmann` offer's second line is now „Vorne hat er Arme aus Dreschflegeln. Bleiben Sie in Bewegung.“ (the weak spot stays in the voiced `laub.k3.x.strohmann`).
 - [ ] Review the existing `laub.k3.festsaal` clip in its new place (it now opens the Festsaal explanation). Its recorded words still match. `marlene.k3.morgen` is retired and needs no recording.
+
+### Round 26 recording
+
+- [ ] Record the revised Steinbrecher briefing `laub.k4.x.brecher` in the K4 story without its opening „Hinter Ihnen.“ (said at every angle now): „Der da ist aus der Hofmauer gemacht. Achten Sie auf die Fugen! Wo der Mörtel leuchtet.“ The old clip can be trimmed.

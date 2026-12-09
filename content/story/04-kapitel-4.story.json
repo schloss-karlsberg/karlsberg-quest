@@ -246,18 +246,6 @@
       "do": [{ "do": "quest", "op": "progress", "id": "q.k4.zeichen", "objective": "zwei" }]
     },
     {
-      "id": "settle-graben-heute",
-      "repeat": true,
-      "when": {
-        "all": [
-          { "quest": { "id": "q.k4.graeben", "state": "active" } },
-          { "have": { "clue": "clue.k4.graben_heute" } },
-          { "not": { "quest": { "id": "q.k4.graeben", "objective": "heute", "gte": 1 } } }
-        ]
-      },
-      "do": [{ "do": "quest", "op": "progress", "id": "q.k4.graeben", "objective": "heute" }]
-    },
-    {
       "id": "brecher-phase2",
       "when": { "event": "boss:phase", "match": { "kind": "steinbrecher", "phase": 2 } },
       "do": [{ "do": "flag", "set": { "k4.brecher.phase2": true } }]
@@ -273,7 +261,7 @@
           "id": "laub.k4.x.brecher",
           "until": { "any": [{ "flag": "k4.brecher.phase2" }, { "quest": { "id": "q.k4.steinplatz", "objective": "brecher" } }] },
           "speaker": "laub",
-          "text": "Hinter Ihnen. Der da ist aus der Hofmauer gemacht. Achten Sie auf die Fugen! Wo der Mörtel leuchtet.",
+          "text": "Der da ist aus der Hofmauer gemacht. Achten Sie auf die Fugen! Wo der Mörtel leuchtet.",
           "delay": 1.5
         }
       ]

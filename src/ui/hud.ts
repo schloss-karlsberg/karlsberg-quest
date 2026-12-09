@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { EYE_SVG, h, svg } from './dom';
 import { Waymark } from './waymark';
-import { touchPromptCopy } from '../player/touchMap';
+import { touchHoldPrompt, touchPromptCopy } from '../player/touchMap';
 
 const PX_PER_DEG = 3.2;
 /** Pixels kept free between the top-left column and the bottom-left zone (vitals). */
@@ -450,11 +450,12 @@ export class Hud {
     const cap = this.touchIcon
       ? (control ? h('span.kq-touch-key', { 'aria-hidden': 'true' }, svg(control.svg)) : null)
       : (top.key ? h('kbd', top.key) : null);
-    const name = control && !top.text.toLocaleLowerCase('de').includes(control.name.toLocaleLowerCase('de'))
+    const holdCopy = control ? touchHoldPrompt(top.text, control.name) : null;
+    const name = control && !holdCopy && !top.text.toLocaleLowerCase('de').includes(control.name.toLocaleLowerCase('de'))
       ? h('strong.kq-touch-name', `${control.name} · `)
       : null;
     // Touch shows no key cap: words written to follow one start the line („Halten – Lauschen“).
-    const copy = this.touchIcon && !name ? touchPromptCopy(top.text) : top.text;
+    const copy = holdCopy ?? (this.touchIcon && !name ? touchPromptCopy(top.text) : top.text);
     this.promptEl.replaceChildren(...(cap ? [cap] : []), h('span.kq-prompt-copy', [name, copy]));
     // A prompt that teaches a fighting control stays readable in the fight it is for (styles.css).
     this.promptEl.classList.toggle('kq-prompt--fight', top.fight);

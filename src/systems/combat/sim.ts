@@ -12,7 +12,7 @@ import { isCleared } from '../../rpg/enemy-groups';
 import { BASE_STATS } from '../../rpg/stats';
 import type { CombatSlice, DerivedStats, EnemyAttackDef, EnemyDef, EnemyGroupState, FlagValue } from '../../rpg/types';
 import { segmentCylinderEntry } from '../../world/collision';
-import { BAUMAGAZIN_WAVE, KUECHENHOF_LETTERS, callOf, eliteIndex, escortHost, escortsOf, hazardOf, isTrenchPack, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
+import { BAUMAGAZIN_WAVE, KUECHENHOF_LETTERS, callOf, eliteIndex, escortHost, escortsOf, hazardOf, isPairedPack, openingPackSize, packWorthy, trenchPackReady, waveOf } from './packs';
 import { BOSS_BOUNCE_AFTER, BOSS_OPENING, BOSS_OPENING_TAUGHT, BOSS_TURN, type BossView, bossCooldown, bossHitMul, bossOpeningTime, chooseBossAttack, pikeurSummonSlots, sealBolts, sparkRain, summonOf } from './bosses';
 import {
   AI,
@@ -124,6 +124,9 @@ export interface Enemy {
   exposed: number;
   openingDodged: boolean;
   lastBossAttack: string | null;
+  openingsThisPhase: number;
+  /** The Strohmann's first opening has dealt its share: the knot shows closed and blows bounce. */
+  knotClosed: boolean;
   armorBroken: number;
   poise: number;
   orbit: number;
@@ -781,7 +784,7 @@ export class CombatSim {
   private pyaw = 0;
   /** Local to the encounter. A retry or Continue before the first kill gives the warning again. */
   private baumagazinWaveAt: number | null = null;
-  private readonly trenchBreaks = new Map<string, { killed: number; until: number }>();
+  private readonly pairedPackBreaks = new Map<string, { killed: number; until: number }>();
   /** Last look for a wall between an idle enemy and the player, by enemy id (`inSight`). */
   private readonly sight = new Map<string, { at: number; ok: boolean }>();
   /**
@@ -1035,8 +1038,8 @@ export class CombatSim {
         this.rememberPackWounds(g);
     }
     if (!group || group === BAUMAGAZIN_WAVE) this.baumagazinWaveAt = null;
-    if (group) this.trenchBreaks.delete(group);
-    else this.trenchBreaks.clear();
+    if (group) this.pairedPackBreaks.delete(group);
+    else this.pairedPackBreaks.clear();
     for (const [id, list] of this.wounds) if (!group || id === group) for (const wound of list) delete wound.by;
     if (group) this.struckPacks.delete(group);
     else this.struckPacks.clear();
@@ -1125,21 +1128,21 @@ export class CombatSim {
           if (this.time < this.baumagazinWaveAt) continue;
         }
       }
-      if (isTrenchPack(g.group)) {
+      if (isPairedPack(g.group)) {
         const pair = g.killed % 2;
         available = Math.min(available, 2 - pair);
         if (!pair && g.killed > 0) {
-          let rest = this.trenchBreaks.get(g.group);
+          let rest = this.pairedPackBreaks.get(g.group);
           if (rest?.killed !== g.killed) {
             rest = { killed: g.killed, until: this.time + 4 };
-            this.trenchBreaks.set(g.group, rest);
+            this.pairedPackBreaks.set(g.group, rest);
           }
           if (this.time < rest.until) continue;
         }
       }
       let need = available - live.length;
       while (need > 0 && this.live().length < AI.maxActive) {
-        this.makeMember(g);
+        if (!this.makeMember(g, px, pz)) break;
         need--;
       }
       // mixed packs: the escorts step out with the group (once per materialisation)
@@ -1173,14 +1176,22 @@ export class CombatSim {
     }
   }
 
-  private makeMember(g: EnemyGroupState): Enemy | null {
+  private makeMember(g: EnemyGroupState, px: number, pz: number): Enemy | null {
     const def = enemyDef(g.kind);
     if (!def) return null;
     const n = this.seq.get(g.group) ?? 0;
-    this.seq.set(g.group, n + 1);
     const idx = g.killed + this.enemies.filter((e) => e.group === g.group && e.state !== 'dissolve').length;
     const floor = this.floorOf(g);
-    const at = clearSpot(this.world, g, memberSpot(g, idx), floor ?? this.world.heightAt(g.x, g.z));
+    let at = clearSpot(this.world, g, memberSpot(g, idx), floor ?? this.world.heightAt(g.x, g.z));
+    if (g.group === 'k2.kisten' && Math.hypot(at.x - px, at.z - pz) < 8) {
+      // The visitor may end the first wave at the hounds' home. Bring the next hound in
+      // along a visible lane instead of appearing beside them.
+      const forward = forwardOf(this.pyaw + (idx % 2 ? 0.3 : -0.3));
+      const entry = this.fogPoint(Math.atan2(forward.z, forward.x), 10, 0.5);
+      if (!entry || Math.hypot(entry.x - px, entry.z - pz) < 8) return null;
+      at = entry;
+    }
+    this.seq.set(g.group, n + 1);
     const elite = idx === eliteIndex(g);
     const e = this.makeEnemy(def, `${g.group}#${n}`, g.group, at.x, at.z, { boss: g.boss === true || def.boss === true, tier: g.tier ?? 1, leash: g.leash ?? AI.leash, home: { x: g.x, z: g.z }, quest: g.quest, objective: g.objective, elite, floor });
     if (e.boss) this.resetBossPhase(e);
@@ -1219,6 +1230,8 @@ export class CombatSim {
     e.exposed = 0;
     e.openingDodged = false;
     e.lastBossAttack = null;
+    e.openingsThisPhase = 0;
+    e.knotClosed = false;
   }
 
   /** An ambush: it comes out already aware of the player and closes in after a short notice. */
@@ -1273,6 +1286,8 @@ export class CombatSim {
       exposed: 0,
       openingDodged: false,
       lastBossAttack: null,
+      openingsThisPhase: 0,
+      knotClosed: false,
       armorBroken: 0,
       poise: 0,
       orbit: seed * Math.PI * 2,
@@ -1448,7 +1463,9 @@ export class CombatSim {
         p.sinceSwing = 0;
         if (p.queued) {
           p.queued = false;
-          this.startLight(inp);
+          // a press still held after a Wuchthieb becomes the next charge, not a stray Hieb
+          if (w.kind === 'heavy' && inp.attackDown) p.hold = 0;
+          else this.startLight(inp);
         }
       }
     } else p.sinceSwing += dt;
@@ -1469,11 +1486,12 @@ export class CombatSim {
       this.tryDodge(inp);
     }
     if (inp.bannPressed) this.tryBann(inp);
-    // attack: tap = Hieb, hold ≥ 0.45 s = Wuchthieb. A press during a light swing's last part queues
-    // the next Hieb; an earlier one (or one during a heavy swing or hit-stop) stays buffered
+    // A press during recovery queues the next Hieb. Earlier presses stay buffered through impact and hit-stop.
     if (attackPressed) {
       if (p.swing) {
-        if (p.swing.kind === 'light' && p.swing.dur - p.swing.t <= COMBO.buffer + 0.15) {
+        const { kind, t, dur } = p.swing;
+        const queue = kind === 'heavy' ? inp.attackPressed && dur - t > INPUT_BUFFER : dur - t <= COMBO.buffer + 0.15;
+        if (queue) {
           p.queued = true;
           p.bufAtk = 0;
         }
@@ -1756,13 +1774,28 @@ export class CombatSim {
     const banned = (e.stun > 0 || e.lastBann > -99) && !e.boss;
     // the flare's bonus: one blow per flare, and that blow wakes it (an Irrlicht stays down)
     const gebannt = e.stun > 0 && !e.boss && e.bannBonus;
-    const dmg = hitDamage(this.opt.stats, { kind: w.kind, combo: w.combo, charge: w.charge, gebannt, armor, counter, mul: mul * cleave, jitter: hash01(this.tick * 13 + e.seed * 1000) });
+    let dmg = hitDamage(this.opt.stats, { kind: w.kind, combo: w.combo, charge: w.charge, gebannt, armor, counter, mul: mul * cleave, jitter: hash01(this.tick * 13 + e.seed * 1000) });
     if (e.stun > 0 && !e.boss) {
       e.bannBonus = false;
       if (!e.def.needsBann) {
         e.stun = 0;
         if (e.state === 'gebannt') this.setState(e, 'stagger');
         e.stagger = Math.max(e.stagger, 0.25);
+      }
+    }
+    // A single opening cannot end the Strohmann's first lesson. Once half the phase is spent the
+    // knot shows closed (marker and boss band) and further blows glance off with the usual bounce
+    // cue, so a hit never lands silently for nothing. The recovery itself keeps its length.
+    if (e.kind === 'strohmann' && e.phase === 1 && e.openingsThisPhase < 2) {
+      const halfway = Math.ceil(e.maxHp * (1 + e.def.phases![0]!) / 2);
+      const room = Math.max(0, e.hp - halfway);
+      if (dmg >= room) {
+        dmg = room;
+        e.knotClosed = true;
+        if (room <= 0) {
+          armored = true;
+          weak = false;
+        }
       }
     }
     e.hp = applyDamage(e.kind, e.hp, e.maxHp, dmg);
@@ -1921,9 +1954,9 @@ export class CombatSim {
   /** Check the perfect dodge and associate nearby threats with the boss that committed to them. */
   private incomingWithin(inp: SimInput): boolean {
     let perfect = false;
-    const note = (left: number, boss?: Enemy) => {
+    const note = (left: number, boss?: Enemy, lead: number = BOSS_OPENING.dodgeLead) => {
       if (isPerfectDodge(left)) perfect = true;
-      if (boss?.boss && left >= 0 && left <= BOSS_OPENING.dodgeLead) boss.openingDodged = true;
+      if (boss?.boss && left >= 0 && left <= lead) boss.openingDodged = true;
     };
     for (const e of this.enemies) {
       if (e.state !== 'windup' || !e.attack) continue;
@@ -1940,7 +1973,7 @@ export class CombatSim {
           if (r && Math.hypot(r.x - inp.x, r.z - inp.z) <= r.r + 0.5) note(left, e);
         }
       } else if (e.boss && a.kind === 'melee' && inCone(e.x, e.z, e.heading, a.range + 0.5, e.kind === 'strohmann' ? 170 : 110, inp.x, inp.z, 0.5)) {
-        note(left, e);
+        note(left, e, a.id === 'garbe' ? 0.4 : BOSS_OPENING.dodgeLead);
       } else if (e.boss && a.kind === 'charge' && inCone(e.x, e.z, e.heading, a.range, 45, inp.x, inp.z, 0.5)) {
         note(left + Math.max(0, d - e.radius - 0.9) / 16, e);
       }
@@ -2116,7 +2149,7 @@ export class CombatSim {
     const p = this.p;
     if (p.dead || this.safe) return 0;
     const attacker = src && this.enemies.find((e) => e.boss && e.id === src.id && e.attack?.id === src.attack);
-    const dodged = this.dodgeInvulnerable;
+    const dodged = this.dodgeInvulnerable || (src?.attack === 'garbe' && attacker?.openingDodged === true);
     const lessonBlow = this.lessonHolds && !!src && src.id === this.lessonState.by;
     if (dodged || this.skillInvulnerable()) {
       if (lessonBlow) this.lessonState.rolled = true;
@@ -2217,6 +2250,8 @@ export class CombatSim {
 
   private exposeBoss(e: Enemy, minimum = 0): void {
     const seconds = Math.max(minimum, bossOpeningTime(e.phase, e.openingDodged));
+    e.openingsThisPhase++;
+    e.knotClosed = false;
     this.setState(e, 'recover');
     e.exposed = seconds;
     this.out.push({ type: 'bossOpening', e, seconds, extended: e.openingDodged });
@@ -2989,9 +3024,11 @@ export class CombatSim {
       // a block / a ball of frost lobbed at where you stand, with a landing ring: move!
       const life = e.kind === 'steinbrecher' ? 1.15 : 1.05;
       const r = a.id === 'frostkugel' ? 1.9 : 1.8;
-      const pr = this.addProjectile(e, a, e.x, e.y + (e.kind === 'steinbrecher' ? 3.2 : 1.4), e.z, (inp.x - e.x) / life, 4.5, (inp.z - e.z) / life, life, true, inp.x, inp.z, r);
+      // A late roll slips the point the Steinbrecher committed to during the throw.
+      const aim = e.kind === 'steinbrecher' ? e.aim : inp;
+      const pr = this.addProjectile(e, a, e.x, e.y + (e.kind === 'steinbrecher' ? 3.2 : 1.4), e.z, (aim.x - e.x) / life, 4.5, (aim.z - e.z) / life, life, true, aim.x, aim.z, r);
       pr.damage *= e.dmgMul;
-      pr.ring = this.addRing(e, inp.x, inp.z, r, life, 'landing');
+      pr.ring = this.addRing(e, aim.x, aim.z, r, life, 'landing');
       e.rings = e.rings.filter((id) => id !== pr.ring);
       return;
     }

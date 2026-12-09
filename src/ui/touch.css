@@ -2114,6 +2114,9 @@ html[data-kq-touch] .kqs-curtain {
   html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kq-hud :is(.kq-compass, .kq-bullet-time) {
     display: none;
   }
+  html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kq-hud :is(.kq-wm-dist, .kq-wm-label) {
+    visibility: hidden;
+  }
   /* The wide radio and the boss band share horizontal space at this width. */
   html[data-kq-touch] .kq-root:has(.kqs-dlg.kqs-show) .kq-hud .kq-dock-boss:has(.kqc-boss:not([style*='display: none'])) {
     top: max(96px, calc((12px + var(--kq-phone-dialogue-cap)) / var(--kq-t-hud-zoom)));

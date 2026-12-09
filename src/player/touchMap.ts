@@ -264,6 +264,11 @@ export function touchPromptCopy(text: string): string {
   return text.slice(0, start) + text.charAt(start).toLocaleUpperCase('de') + text.slice(start + 1);
 }
 
+export function touchHoldPrompt(text: string, control: string): string | null {
+  const match = /^(?:gedrückt )?halten(\s*[:–-]\s*.*)?$/i.exec(text);
+  return match ? `${control} halten${match[1] ?? ''}` : null;
+}
+
 export function touchName(action: Action): string | null {
   return TOUCH_NAMES[action] ?? null;
 }

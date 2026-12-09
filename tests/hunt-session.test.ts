@@ -545,8 +545,13 @@ it('hands the horn to the player: three held notes blow the hunt off, then the d
   expect(ctx.ui.cards.hold).toHaveBeenCalledWith('hunt-horn', true);
   expect(ctx.ui.cards.hold).toHaveBeenLastCalledWith('hunt-horn', false);
 
-  // one long hold: three notes
-  run(8, true);
+  // a held key only counts the first note until the player releases it
+  run(3.4, true);
+  expect(pack.blow()).toMatchObject({ done: 1, sounding: false });
+  for (let note = 1; note < 3; note++) {
+    run(0.7);
+    run(2.3, true);
+  }
   expect(blown).toEqual(['start1', 'broken1', 'start1', 'end1', 'start2', 'end2', 'start3', 'end3', 'done3']);
   expect(pack.blow()).toBeNull();
   expect(prompt).toHaveBeenLastCalledWith(null, undefined, 'hunt-horn');
@@ -598,7 +603,10 @@ it('asks for the horn again after a reload in the middle of the notes', async ()
   expect(pack.tableau()).toMatchObject({ kind: 'rest' });
   expect(state.state.flags['e.owner']).toBe('hunt-horn');
   blown.length = 0;
-  run(8, true);
+  for (let note = 0; note < 3; note++) {
+    run(2.3, true);
+    run(0.7);
+  }
   expect(blown.at(-1)).toBe('done3');
   run(4);
   expect(beat()).toBe('k4_14');

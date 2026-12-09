@@ -841,11 +841,42 @@
       ],
       "objectives": [
         {
+          "id": "hunde",
+          "type": "kill",
+          "enemy": "streuner",
+          "count": 4,
+          "group": "k2.kisten",
+          "text_de": "Streuner vertreiben",
+          "where": {
+            "x": 1313,
+            "z": -996,
+            "r": 22,
+            "era": "1793-02"
+          },
+          "spawn": [
+            {
+              "kind": "streuner",
+              "x": 1313,
+              "z": -996,
+              "era": "1793-02",
+              "count": 4,
+              "radius": 8,
+              "leash": 35,
+              "group": "k2.kisten",
+              "escorts": [],
+              "wave": []
+            }
+          ]
+        },
+        {
           "id": "kisten",
           "type": "collect",
           "item": "item.k2.kiste",
           "count": 4,
-          "text_de": "Bilderkisten im Orangeriehof aufheben",
+          "after": [
+            "hunde"
+          ],
+          "text_de": "Bilderkisten aufheben",
           "place": [
             {
               "x": 1304,
@@ -866,48 +897,6 @@
               "x": 1320,
               "z": -984,
               "era": "1793-02"
-            }
-          ]
-        },
-        {
-          "id": "hunde",
-          "type": "kill",
-          "enemy": "streuner",
-          "count": 4,
-          "group": "k2.kisten",
-          "text_de": "Die Streuner zwischen den Kisten verscheuchen",
-          "where": {
-            "x": 1313,
-            "z": -996,
-            "r": 22,
-            "era": "1793-02"
-          },
-          "spawn": [
-            {
-              "kind": "streuner",
-              "x": 1313,
-              "z": -996,
-              "era": "1793-02",
-              "count": 4,
-              "radius": 8,
-              "leash": 35,
-              "group": "k2.kisten",
-              "escorts": [
-                {
-                  "kind": "nebelling",
-                  "n": 1
-                },
-                {
-                  "kind": "rufer",
-                  "n": 1
-                }
-              ],
-              "wave": [
-                {
-                  "kind": "streuner",
-                  "n": 1
-                }
-              ]
             }
           ]
         }

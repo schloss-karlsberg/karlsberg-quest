@@ -382,4 +382,9 @@ it.each([
   game.enter(room);
   notices.tick(0.1);
   expect(hud.showToast).toHaveBeenCalledOnce();
+  hud.closeToast.mockClear();
+  game.player.teleport(x, z);
+  game.step();
+  notices.tick(0.1);
+  expect(hud.closeToast).toHaveBeenCalledOnce();
 });

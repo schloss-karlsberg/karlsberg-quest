@@ -98,7 +98,7 @@ describe('contentB: the shape of the chapters', () => {
         }));
       } else if (q.id === 'q.k4.graeben') {
         expect(q.kind).toBe('side');
-        expect(q.summary_de).toContain('Danach, heute, der Vergleich');
+        expect(q.objectives.map(({ id }) => id)).toEqual(['west', 'nord', 'sued']);
       } else {
         expect(q.offer.length, q.id).toBeGreaterThan(0);
       }

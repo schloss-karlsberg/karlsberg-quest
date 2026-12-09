@@ -888,7 +888,7 @@
       "kind": "side",
       "era": "1796",
       "title_de": "Gruslinge im Graben",
-      "summary_de": "In den Ausbruchgräben am Küchenhof wimmelt es: Krümel mit Zähnen, aus dem Mörtel, den keiner haben will. Danach, heute, der Vergleich mit dem Relief.",
+      "summary_de": "In den Ausbruchgräben am Küchenhof wimmelt es: Krümel mit Zähnen, aus dem Mörtel, den keiner haben will.",
       "giver": {
         "voice": "laub"
       },
@@ -987,23 +987,6 @@
               "radius": 3
             }
           ]
-        },
-        {
-          "id": "heute",
-          "type": "examine",
-          "text_de": "Heute die Rinne im Reliefmodus „VAT“ ansehen",
-          "clue": "clue.k4.graben_heute",
-          "after": [
-            "west",
-            "nord",
-            "sued"
-          ],
-          "where": {
-            "x": 1240,
-            "z": -1193,
-            "r": 20,
-            "era": "today"
-          }
         }
       ],
       "rewards": {

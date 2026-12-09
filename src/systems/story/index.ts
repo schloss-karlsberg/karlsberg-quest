@@ -1880,8 +1880,14 @@ class StoryRuntime {
     const oil = this.slice.meters['oil'];
     const oilAt = /oil|lantern/.test(p.id ?? '') && oil ? oil.value : null;
     const oilWarning = /^laub\.story\.oil\./.test(p.id ?? '');
-    if (!until && !bound && !bossLesson && hornSignal === undefined && visit === undefined) return undefined;
-    return () => (until?.() ?? false) || (visit !== undefined && this.eraVisit !== visit) ||
+    const kennel = p.id === 'laub.k4.zwingerhaus' ? this.ctx.content.clues.get('clue.k4.zwingerhaus')?.where : undefined;
+    const leftKennel = () => {
+      if (!kennel) return false;
+      const { x, z } = this.ctx.player.position;
+      return this.ctx.era.current !== kennel.era || Math.hypot(x - kennel.x, z - kennel.z) > (kennel.radius ?? 15) + 6;
+    };
+    if (!until && !bound && !bossLesson && !kennel && hornSignal === undefined && visit === undefined) return undefined;
+    return () => (until?.() ?? false) || leftKennel() || (visit !== undefined && this.eraVisit !== visit) ||
       (hornSignal !== undefined && hornSignal !== this.hornSignal) || (bound && this.ctx.era.current !== era) || (bossLesson === true && !this.ctx.combatBossActive?.()) || (oilWarning && !!this.ctx.combatBossActive?.()) || (oilAt !== null && !!oil && Math.abs(oil.value - oilAt) > 0.12);
   }
 

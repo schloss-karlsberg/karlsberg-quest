@@ -383,6 +383,8 @@ declare module '../core/events' {
       by: 'light' | 'heavy' | 'bann' | 'item' | 'env';
       quest?: string;
       objective?: string;
+      /** A safe landing for loot when the fight spans more than one storey. */
+      dropAt?: { x: number; y: number; z: number; room: string };
       /** A pack's escort (group `<pack>+escort`): XP, never a quest kill. */
       escort?: boolean;
     };

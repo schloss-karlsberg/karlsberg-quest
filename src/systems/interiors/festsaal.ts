@@ -42,9 +42,9 @@ import type { Door, IRoom, Win } from './types';
 export type FestsaalKey = 'tuergriff' | 'dukat' | 'uhr' | 'nichts';
 export const FESTSAAL_FLAG = 'festsaal.took';
 export const FESTSAAL_LABELS: Record<FestsaalKey, string> = {
-  tuergriff: 'Den Türgriff aus Hannes Hand nehmen',
-  dukat: 'Den Dukaten vom Fensterbrett nehmen',
-  uhr: 'Die Uhr mit dem Alabaster nehmen',
+  tuergriff: 'Türgriff · aus Matthes’ Wand',
+  dukat: 'Dukat · der Lohn',
+  uhr: 'Uhr · sie tickt weiter',
   nichts: 'Nichts nehmen. Hinaus.',
 };
 /** A thing is offered within this distance (m, horizontal) from any side a player can stand on. */

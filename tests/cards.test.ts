@@ -47,6 +47,33 @@ describe('CardDirector', () => {
     expect(d.claim('level', undefined, true)).toBe(true);
   });
 
+  it('drops a Bussole notice that was covered for its full lifetime on a short phone', () => {
+    const { d, toast } = rig();
+    let radio = true;
+    d.pickupsCovered = () => radio;
+    d.enqueueToast('Bussole erhalten', 4200, undefined, 'pickup');
+    for (let frame = 0; frame < 60; frame++) d.tick(0.1);
+    expect(toast()).toBeNull();
+    radio = false;
+    d.tick(0.1);
+    expect(toast()).toBeNull();
+  });
+
+  it('shows the full pickup notice when radio clears before its lifetime expires', () => {
+    const { d, toast } = rig();
+    let radio = true;
+    d.pickupsCovered = () => radio;
+    d.enqueueToast('Bussole erhalten', 4200, undefined, 'pickup');
+    d.tick(3);
+    expect(toast()).toBeNull();
+    radio = false;
+    d.tick(0.1);
+    for (let frame = 0; frame < 41; frame++) d.tick(0.1);
+    expect(toast()).toBe('Bussole erhalten');
+    d.tick(0.2);
+    expect(toast()).toBeNull();
+  });
+
   it('lets an overdue level follow the first of several ready payouts', () => {
     const { d } = rig();
     d.rewardWaiting = () => true;
