@@ -299,7 +299,6 @@
       "enter": [
         { "do": "look", "time": "night" },
         { "do": "flag", "set": { "story.laub": true, "story.compass": true } },
-        { "do": "say", "line": "marlene.k3.morgen", "delay": 1.5 },
         { "do": "sound", "sound": "compass", "caption": "[Die Bussole tickt]", "delay": 2 },
         { "do": "cue", "id": "bussole:tick", "data": { "hold": 3 }, "delay": 2 },
         { "do": "quest", "op": "start", "id": "q.k4.zettel", "onResume": true, "delay": 3 }

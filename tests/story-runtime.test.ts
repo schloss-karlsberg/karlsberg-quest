@@ -4822,7 +4822,7 @@ it('drops the Zwinger stance instruction when the player already has the right s
   expect(radio.shown()).not.toContain('laub.k4.finale_1');
 });
 
-it('gives the February return its own Marlene line and saves the fire remark for after July', async () => {
+it('gives the February return its own Marlene line and no fire remark before or after July', async () => {
   const initial = createInitialState();
   initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_0' };
   const game = await boot(initial, { withK3: true, reducedMotion: true });
@@ -4831,10 +4831,12 @@ it('gives the February return its own Marlene line and saves the fire remark for
   game.initQuests();
   game.events.emit('game:start', { resumed: true });
   for (let i = 0; i < 160; i++) game.tick(0.1);
+  expect(heard.join(' ')).toContain('Steinerne Macht');
   expect(heard.join(' ')).not.toContain('ein Feuer gelöscht');
+  // K4 opens at night with Marlene's note: she has gone home and does not speak in person
   game.dialogue().goto('k4', 'k4_0');
   for (let i = 0; i < 160; i++) game.tick(0.1);
-  expect(heard.join(' ')).toContain('ein Feuer gelöscht');
+  expect(heard.join(' ')).not.toContain('ein Feuer gelöscht');
 });
 
 it('introduces the Festsaal before starting the choice clock', async () => {

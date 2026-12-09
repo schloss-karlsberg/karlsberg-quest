@@ -798,17 +798,6 @@
   ],
   "dialogue": [
     {
-      "id": "marlene.k3.morgen",
-      "speaker": "marlene",
-      "text_de": "Du siehst aus, als hättest du ein Feuer gelöscht. Hast du heut Nacht geträumt? Du hast im Schlaf „Obacht“ gesagt.",
-      "trigger": {
-        "event": "story:beat",
-        "chapter": "k4",
-        "beat": "4.0"
-      },
-      "once": true
-    },
-    {
       "id": "marlene.k4.zettel",
       "speaker": "marlene",
       "text_de": "Bin heim. Hab dir Suppe hingestellt. Mein Schwager sagt, in Homburg stecken überall Steine vom Karlsberg drin, in halb der Altstadt. Er sagt auch, in seinem Keller. Er sagt viel. Gute Nacht. M.",

@@ -271,4 +271,4 @@ already cast speakers also need an owner `moss-run`.
 
 - [ ] Re-record `laub.k3.draussen` with the shorter garden warning from the July pack.
 - [ ] Record the updated `skills.laub.relief.3` in the present-day relief mode. The DGM1 Codex entry supplies the description of the relief features.
-- [ ] Review the existing `laub.k3.festsaal` and `marlene.k3.morgen` clips in their new places. Their recorded words still match.
+- [ ] Review the existing `laub.k3.festsaal` clip in its new place (it now opens the Festsaal explanation). Its recorded words still match. `marlene.k3.morgen` is retired and needs no recording.
