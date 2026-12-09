@@ -83,6 +83,7 @@ declare module '../core/events' {
       speaker: string;
       text: string;
       ms?: number;
+      startWithin?: number;
       fiction?: boolean;
       id?: string;
       /** 'now': first in the queue, unless the scene explicitly interrupts. */

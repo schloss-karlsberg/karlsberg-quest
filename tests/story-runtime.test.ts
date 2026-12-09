@@ -1230,6 +1230,18 @@ it.each((['keep', 'burn', 'museum'] as const).flatMap((ending) => [false, true].
   },
 );
 
+it('measures dialogue lag on an uninterrupted marker walk through the tour and Der Hof', { timeout: 90000 }, async () => {
+  const lines = await runMarkedCampaign(
+    () => boot(createInitialState(), { campaign: true, withChronik: true }),
+    () => { chronik.dispose(); quests.dispose(); walk.dispose(); story.dispose(); },
+    'keep', true,
+  );
+  const slowest = lines!.flatMap(({ start, emit, ...line }) => start === undefined ? [] : [{ ...line, lag: start - emit }])
+    .sort((a, b) => b.lag - a.lag).slice(0, 5);
+  console.info('Longest radio waits (game seconds)', slowest);
+  expect(slowest).toHaveLength(5);
+});
+
 it.each(['v0.6.0', 'v0.7.0', 'v0.8.0', 'v0.9.0', 'e8c26a4c'])(
   'Continues the first autosave captured from %s', async (release) => {
     const storage = new MemoryStorage();
@@ -2054,6 +2066,72 @@ it('drops a queued dodge lesson when the last enemy goes down', async () => {
   game.events.emit('photo:close', {});
   game.tick(0.25);
   expect(radio.shown()).not.toContain('laub.tut.dodge');
+});
+
+it('delivers the shipped gate instructions on a continuous approach and retires its running bark', async () => {
+  const initial = createInitialState();
+  initial.era = '1789';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k1', beat: 'k1_0b' };
+  const game = await boot(initial, { withCourt: true, withChronik: true, reducedMotion: true });
+  const radio = game.dialogue();
+  game.player.teleport(1001, -881);
+  radio.goto('k1', 'k1_0');
+  game.era.set('1789');
+  radio.flush();
+  radio.goto('k1', 'k1_0b');
+  game.era.set('1789');
+  radio.flush();
+  game.events.emit('game:start', { resumed: true });
+  let time = 0;
+  let admitted = Infinity;
+  const toasts: { text: string; time: number }[] = [];
+  const cards = new CardDirector({ inAction: false, showToast: (text) => toasts.push({ text, time }), holdToast: noop, closeToast: noop }, game.ctx.ui.modals);
+  cards.dialogueOpen = () => radio.state().dialogue !== null;
+  Object.assign(game.ctx.ui, { cards, toast: cards.enqueueToast.bind(cards) });
+  const lines: { id: string; emit: number; start?: number; end?: number; endedBy?: string }[] = [];
+  game.events.on('dialogue:say', ({ id }) => { if (id) lines.push({ id, emit: time }); });
+  game.events.on('court:admitted', () => { admitted = time; });
+  let current: typeof lines[number] | undefined;
+  const tick = () => {
+    time += 0.1;
+    Object.assign(game.ctx.loop, { time });
+    game.tick(0.1);
+    cards.tick(0.1);
+    const id = radio.state().dialogue?.id;
+    if (id === current?.id) return;
+    if (current) Object.assign(current, { end: time, endedBy: id ?? 'cleared' });
+    current = lines.findLast((line) => line.id === id);
+    if (current) current.start = time;
+  };
+  game.state.mutable.flags['disguise.coat'] = true;
+  game.state.mutable.flags['disguise.letter'] = true;
+  // Travel from the writing table, with a brief run at the outer edge of the guard's circle.
+  game.player.teleport(1150, -1170);
+  tick();
+  const gate = { x: 1191.5, z: -1112.5 };
+  while (Math.hypot(game.player.position.x - gate.x, game.player.position.z - gate.z) > 0.1) {
+    const { x, z } = game.player.position;
+    const distance = Math.hypot(x - gate.x, z - gate.z);
+    const speed = distance < 20 && distance > 18 ? 5 : 3.2;
+    game.player.stats.speed = speed;
+    const fraction = Math.min(1, speed * 0.1 / distance);
+    game.player.teleport(x + (gate.x - x) * fraction, z + (gate.z - z) * fraction);
+    tick();
+  }
+  game.player.stats.speed = 0;
+  game.holdListen(true);
+  for (let i = 0; i < 250; i++) tick();
+  expect(admitted, JSON.stringify({ lines, court: window.kq?.court?.state() })).toBeLessThan(time);
+  for (const id of ['laub.k1.gitterweg', 'laub.k1.musterung']) {
+    const line = lines.find((entry) => entry.id === id);
+    expect(line?.start, JSON.stringify(lines)).toBeLessThan(admitted);
+    expect(line!.start! - line!.emit, JSON.stringify(lines)).toBeLessThanOrEqual(6);
+    expect(line?.endedBy).not.toBe('wache.k1.rennen');
+  }
+  const bark = lines.find((entry) => entry.id === 'wache.k1.rennen')!;
+  expect(bark.start === undefined || bark.start - bark.emit <= 0.4, JSON.stringify(lines)).toBe(true);
+  const receipt = toasts.find(({ text }) => text === 'Eingelassen.');
+  expect(receipt && receipt.time - admitted, JSON.stringify({ lines, toasts, admitted })).toBeLessThanOrEqual(2);
 });
 
 it('drops queued inspection advice as soon as the guard admits the player', async () => {

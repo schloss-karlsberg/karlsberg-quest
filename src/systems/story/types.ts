@@ -288,6 +288,10 @@ export interface SayAction extends ActionBase {
   line?: string;
   /** Play this line only while the item is in the pack. */
   requiresItem?: string;
+  /** Routine chatter yields to instructions. */
+  routine?: boolean;
+  /** Latest first start, in game seconds after emission. */
+  startWithin?: number;
   /** Display time override (ms). */
   ms?: number;
   /**

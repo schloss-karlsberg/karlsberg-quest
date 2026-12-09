@@ -44,6 +44,7 @@ export interface QueuedLine {
   turninQuest?: string;
   /** Queue clock when queued (set by `push`). */
   queuedAt?: number;
+  startWithin?: number;
   /** Dropped if it has not started by this queue time. */
   staleAt?: number;
   /** Lines emitted together share a group (see above). */
@@ -66,7 +67,7 @@ export const MAX_QUEUE = 6;
 /** Seconds a low-priority line (bark, hint) may wait before it is dropped. */
 export const LOW_TTL = 14;
 /** Latest start for an optional memory comment, in game seconds. */
-const ASIDE_TTL = 10;
+const ASIDE_TTL = 8;
 const BACKLOG_LINES = 2;
 /** Seconds a line of a beat that has ended may still wait for its turn. */
 export const STALE_GRACE = 3;
@@ -264,12 +265,15 @@ export class LineQueue<T extends QueuedLine> {
 
   private fresh(q: T): boolean {
     if (q.expired?.() || this.expiredAside(q)) return false;
-    if (q.required || q.completesBeat || this.started(q)) return true;
-    if (q.payoutDeferred) return this.valid?.(q) ?? true;
+    if (q.completesBeat || q.awaited || q.required) return true;
+    if (q.startWithin !== undefined && !q.resuming && this.clock - (q.queuedAt ?? this.clock) > q.startWithin) return false;
+    if (this.valid?.(q) === false) return false;
+    if (this.started(q)) return true;
+    if (q.payoutDeferred) return true;
     if (q.staleAt !== undefined && this.clock > q.staleAt) return false;
     const waited = this.clock - (q.queuedAt ?? this.clock);
     if (q.priority === 'low' && waited > LOW_TTL) return false;
     if (q.lore ? waited > LORE_TTL : q.priority !== 'now' && q.beat !== null && !q.awaited && waited > NORMAL_TTL) return false;
-    return this.valid?.(q) ?? true;
+    return true;
   }
 }

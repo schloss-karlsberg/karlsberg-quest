@@ -145,6 +145,8 @@
         {
           "do": "say",
           "id": "wache.k1.rennen",
+          "routine": true,
+          "until": { "not": { "speed": { "gte": 4.8 } } },
           "speaker": "wache",
           "ms": 4200,
           "text": "Langsam! Hier rennt nur das Geld davon."
@@ -1670,6 +1672,7 @@
             {
               "do": "say",
               "id": "laub.k1.rock.genommen",
+              "startWithin": 0.8,
               "speaker": "laub",
               "delay": 1.2,
               "text": "Genommen. Im Dienst der Wissenschaft. Ich trage es ein, unter „geliehen, ohne zu fragen“."
@@ -1856,6 +1859,7 @@
         {
           "do": "say",
           "id": "laub.k1.erlaubnis",
+          "until": { "flag": "court.admitted" },
           "speaker": "laub",
           "delay": 0.4,
           "text": "Ohne ausdrückliche Erlaubnis des Herzogs kommt keiner hier herauf. Und jeder, der mitkommt, muss mit Namen drinstehen. Also schreiben wir Sie hinein."
@@ -1918,7 +1922,7 @@
         {
           "id": "k1_0c.annaeherung",
           "when": { "all": [
-            { "enter": { "x": 1191, "z": -1113, "r": 30, "era": "1789" } },
+            { "enter": { "x": 1191, "z": -1113, "r": 42, "era": "1789" } },
             { "not": { "flag": "court.admitted" } }
           ] },
           "sameEra": true,
@@ -1926,6 +1930,7 @@
             {
               "do": "say",
               "id": "laub.k1.gitterweg",
+              "interrupt": true,
               "speaker": "laub",
               "until": { "flag": "court.admitted" },
               "text": "Wir gehen hinein. Zu Fuß, wie alle. Am Gitter steht eine Wache, die sehr genau weiß, wer fahren darf und wer nicht."
@@ -1943,6 +1948,7 @@
             {
               "do": "say",
               "id": "laub.k1.musterung",
+              "interrupt": true,
               "speaker": "laub",
               "until": { "any": [{ "flag": "court.admitted" }, { "not": { "era": "1789" } }] },
               "text": "Jetzt ruhig. Stab weg, Laterne aus und stehen bleiben, wenn er schaut. Die Wache liest nicht. Sie schaut aufs Wachs."

@@ -357,9 +357,11 @@ seconds (three minutes for low-priority remarks) unless the line is marked `repe
 Enge rule after a catch or the Festsaal explanation.
 
 The radio trims optional history and ambient remarks first once more than two lines are waiting
-or an optional line has waited ten game seconds. Optional means a bark, a walk remark, a
+or an optional line has waited eight game seconds. Optional means a bark, a walk remark, a
 memory aside, a quest's history line or an unnamed low hint; a quest giver's turn-in line and
-every story line stay. Keep instructions and plot outside optional asides. At the end of February, use `wait` on closing lines and a bounded timer as a fallback
+every story line stay. Mark authored chatter with `routine` and give situational lines an `until` condition when
+their action is done. A short acknowledgement can set `startWithin` to skip its first showing
+if the slot is still held by then. Keep instructions and plot outside optional asides. At the end of February, use `wait` on closing lines and a bounded timer as a fallback
 before opening July. The July handoff clears the February queue.
 
 **Epilogue.** The endings pack's `epilog:line {block, ending?, flag?, value?}` lines are assembled

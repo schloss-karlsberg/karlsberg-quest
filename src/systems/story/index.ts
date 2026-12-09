@@ -1194,7 +1194,7 @@ class StoryRuntime {
           // a running joke: count how often it was told
           s.sayCount = { ...(s.sayCount ?? {}), [a.id]: (s.sayCount?.[a.id] ?? 0) + 1 };
         } else if (id && !(this.persistAfterReading(this.scope?.beat) && a.wait) && !s.said.includes(id)) s.said.push(id);
-        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat, turninQuest: a.turninQuest, awaited: a.wait === true && id !== undefined ? true : undefined });
+        ctx.events.emit('dialogue:say', { speaker, text, ms: a.ms, id, priority: a.routine ? 'low' : undefined, startWithin: a.startWithin, fiction: a.echo ? true : undefined, until: a.until, phoneDown: a.phoneDown, interrupt: a.interrupt, repeatable: a.repeat, turninQuest: a.turninQuest, awaited: a.wait === true && id !== undefined ? true : undefined });
         return;
       }
       case 'objective': {
@@ -1814,7 +1814,8 @@ class StoryRuntime {
       aside: line?.aside,
       optional,
       // Plot dialogue without a place or an explicit expiry can be heard while walking on.
-      required: !optional && !where && !expired,
+      required: !optional && !where && !expired && p.startWithin === undefined,
+      startWithin: p.startWithin,
       awaited: p.awaited,
       deferStart: p.afterClueCard !== undefined || line?.trigger.event === 'clue:found',
       afterClueCard: p.afterClueCard,
@@ -1825,8 +1826,8 @@ class StoryRuntime {
       beat: stones || p.keep ? null : sc ? sc.beat : this.slice.beat,
       completesBeat: stones || undefined,
       where,
-      priority: p.interrupt ? 'now' : p.priority ?? (low ? 'low' : 'normal'),
-      interrupt: p.interrupt,
+      priority: bark ? 'low' : p.interrupt ? 'now' : p.priority ?? (low ? 'low' : 'normal'),
+      interrupt: p.interrupt && !optional,
       repeatable: p.repeatable,
       authored: !!sc && !bark,
       group: sc?.dialogueGroup ?? ++this.lineGroup,

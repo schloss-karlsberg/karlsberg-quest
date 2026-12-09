@@ -2338,6 +2338,10 @@ longer than the old 210-second test cap and arrived.
 | July garden | 74.8 | 79.8 |
 | Zwinger | 133.2 | 142.0 |
 
+Laub gives the Musterung instructions on the approach and at the gate. The running guard only
+calls while the player is still running. The coat and gate acknowledgements can wait for a free
+slot for up to two game seconds after the action.
+
 Die Enge marks the pack’s boundary with a steady amber outline: a 0.7 m ribbon and a 0.3 m
 upright curb draped over the slope every half metre (`src/systems/hunt/standBoundary.ts`),
 pulled slightly towards the camera so grass does not hide it; it reads from 10 m outside at

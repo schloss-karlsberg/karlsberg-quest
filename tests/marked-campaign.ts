@@ -41,7 +41,7 @@ const dt = 0.25;
  * Movement between markers and the remaining feature inputs are modeled at their event
  * boundaries. The collision-backed tests exercise detailed terrain, stairs and doors.
  */
-export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispose: () => void, ending: EndingId) {
+export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispose: () => void, ending: EndingId, measureFirstHour = false) {
   let game = await boot();
   let { ctx, state, events, player, era, save, modalLayer } = game;
   const defs = new Map<string, QuestDef>(loadBundledQuests().filter(({ data }) => !data.test)
@@ -53,6 +53,9 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   });
   const groups = new Map<string, GameEvents['enemy:spawn']>();
   const firstBeats: string[] = [];
+  const radioLines: { id: string; beat: string; emit: number; start?: number; end?: number; endedBy?: string }[] = [];
+  let activeLine: typeof radioLines[number] | undefined;
+  let time = 0;
   const quarryHandoffEras = new Set<string>();
   const heard = new Set<string>();
   const cues: GameEvents['story:cue'][] = [];
@@ -66,6 +69,9 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   const tracker = vi.spyOn(Tracker.prototype, 'render');
   let choose = game.dialogue();
   function bind() {
+    if (measureFirstHour) game.events.on('dialogue:say', ({ id }) => {
+      if (id) radioLines.push({ id, beat: state.state.systems.story?.beat ?? '', emit: time });
+    });
     ({ ctx, state, events, player, era, save, modalLayer } = game);
     at = player.position;
     marker = vi.mocked(ctx.ui.hud.setMarker);
@@ -230,6 +236,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
   try {
     choose.start('Mara');
     for (let step = 0; step < 24000 && !state.state.systems.story?.finished; step++) {
+      time += dt;
       game.tick(dt);
       quests.frame(dt);
       story.frame(dt);
@@ -237,6 +244,19 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       const s = state.state.systems.story!;
       const { chapter, beat } = s;
       const key = `${chapter}/${beat}`;
+      if (measureFirstHour) {
+        const id = choose.state().dialogue?.id;
+        if (id !== activeLine?.id) {
+          if (activeLine) Object.assign(activeLine, { end: time, endedBy: id ?? 'cleared' });
+          activeLine = radioLines.findLast((line) => line.id === id);
+          if (activeLine) activeLine.start ??= time;
+        }
+        if (chapter === 'k2') {
+          const firstHour = storiesInPlay(loadBundledStories(), ctx.params).slice(0, 2);
+          expect(firstBeats.filter((entry) => entry !== key)).toEqual(firstHour.flatMap((file) => file.beats.map((b) => `${file.chapter}/${b.id}`)));
+          return radioLines;
+        }
+      }
       const lead = window.kq?.quests?.lead();
       const target = ctx.ui.hud.waymark.target;
       const questProgress = s.active ? Object.entries(state.state.systems.quests?.quests ?? {})
@@ -249,7 +269,7 @@ export async function runMarkedCampaign(boot: () => Promise<CampaignGame>, dispo
       const transient = echo ? 'echo' : overlay ? 'overlay' : speech ? 'speech' : null;
       const boundary = JSON.stringify([key, era.current, s.objective?.id, s.room, questProgress,
         echo ?? transient, player.stance, configuredPack()?.mode]);
-      if (!continued.has(boundary) && !save.held && !player.frozen && (echo || holdTicks === 0)) {
+      if (!measureFirstHour && !continued.has(boundary) && !save.held && !player.frozen && (echo || holdTicks === 0)) {
         continued.add(boundary);
         continuedBeats.add(key);
         continuedEras.add(era.current);
