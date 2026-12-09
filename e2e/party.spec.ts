@@ -377,6 +377,16 @@ test.describe('landscape phone', () => {
     expect(await events(page, 'credits:done')).toEqual([]);
     await expect(credits).toBeVisible();
     expect(await track.evaluate((el) => el.style.transform)).not.toBe(transform);
+    // a touch player's way on while the camera way holds the game: the on-screen skip button
+    await expect(skip).toBeVisible();
+    expect((await skip.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await skip.tap();
+    await step(page, 2);
+    expect(await events(page, 'credits:done')).toEqual([{ skipped: true }]);
+    await expect(credits).toHaveCount(0);
+    expect(await page.evaluate(() => ({ playing: window.kq!.cinematic!.playing(), owner: window.kq!.ctx.cinematic.cameraOwner, frozen: window.kq!.ctx.player.frozen })))
+      .toEqual({ playing: null, owner: null, frozen: false });
+    await expect(page.getByTestId('touch-pause')).toBeVisible();
   });
 
   test('OS reduced motion keeps the credits still, swipe scrolls, and tap dismisses', async ({ page }) => {

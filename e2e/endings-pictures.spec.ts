@@ -394,6 +394,12 @@ for (const id of ['museum', 'burn', 'keep'] as const) {
     expect(after.far).toBeGreaterThan(3);
     expect(after.walked).toBeGreaterThan(0.3);
     expect(after).toMatchObject({ finished: true, attr: false });
+    // the character is drawn again and the game is the player's (the staged scene and the picture hid / froze it)
+    await page.evaluate(() => window.kq!.screenshotReady(1));
+    expect(await page.evaluate(() => {
+      const k = window.kq!;
+      return { avatar: (k as Any).avatar?.state().visible, frozen: k.ctx.player.frozen, lookLocked: k.ctx.player.lookLocked, owner: k.ctx.cinematic.cameraOwner, stage: document.documentElement.hasAttribute('data-kq-stage') };
+    }), `${id}: free play after „Frei erkunden“`).toEqual({ avatar: true, frozen: false, lookLocked: false, owner: null, stage: false });
     if (whole) await frame(page, info, `${id}-credits-4-free-play`);
     const reducedStill = REDUCED_STILL[id];
     if (reducedStill) {
