@@ -81,6 +81,7 @@ export class Waymark {
   private chipRects: DOMRect[] = [];
   private panelRects: DOMRect[] = [];
   private panelsAt = -Infinity;
+  private frameAt = -Infinity;
   private panelsW = 0;
   private panelsH = 0;
   private box: { dx: number; dy: number; w: number; h: number; zoom: number } | null = null;
@@ -89,7 +90,10 @@ export class Waymark {
   /** Chips and HUD panels the mark keeps clear of, re-measured four times a second or on resize. */
   private labelPanels(): { chips: DOMRect[]; panels: DOMRect[]; fresh: boolean } {
     const now = typeof performance !== 'undefined' ? performance.now() : 0;
-    const fresh = now - this.panelsAt >= 250 || window.innerWidth !== this.panelsW || window.innerHeight !== this.panelsH;
+    // Frames on request (and a returning tab) arrive far apart: measure again after any long gap.
+    const fresh = now - this.panelsAt >= 250 || now - this.frameAt > 100 ||
+      window.innerWidth !== this.panelsW || window.innerHeight !== this.panelsH;
+    this.frameAt = now;
     if (fresh) {
       this.panelsAt = now;
       this.panelsW = window.innerWidth;

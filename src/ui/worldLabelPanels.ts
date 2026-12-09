@@ -1,6 +1,6 @@
 /** Screen-space chips have priority over labels projected into the world. */
 export function worldLabelPanels(extra?: string): DOMRect[] {
-  return visibleHudRects(['.kqs-wait', '.kqs-gauge', '.kq-court-meter:not(.kq-court-off)', extra].filter(Boolean).join(', '));
+  return visibleHudRects(['.kqs-wait', '.kqs-gauge', '.kq-court-meter:not(.kq-court-off)', '.kqq-banner', extra].filter(Boolean).join(', '));
 }
 
 export function visibleHudRects(selector: string): DOMRect[] {

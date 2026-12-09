@@ -46,12 +46,15 @@ export class GiverGlyphs {
   private panels: DOMRect[] = [];
   private panelsKey = '';
   private panelsAt = -Infinity;
+  private frameAt = -Infinity;
 
   /** HUD panels the glyphs keep clear of, re-measured four times a second or on resize. */
   private hudPanels(w: number, hgt: number, touch: boolean): DOMRect[] {
     const now = performance.now();
     const key = `${w}x${hgt}|${touch}`;
-    if (key === this.panelsKey && now - this.panelsAt < 250) return this.panels;
+    const gap = now - this.frameAt;
+    this.frameAt = now;
+    if (key === this.panelsKey && now - this.panelsAt < 250 && gap <= 100) return this.panels;
     this.panelsKey = key;
     this.panelsAt = now;
     this.panels = worldLabelPanels('.kq-dock-feed > * > *, .kq-minimap, .kq-fx-gauge:not(.off)');
