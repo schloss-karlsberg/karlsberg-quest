@@ -890,6 +890,29 @@ it('clears the February return confirmation when continuing the same checkpoint'
   expect(shifted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: 'today', reason: 'return' }));
 });
 
+it('arms the return confirmation when the held key matures on the kennel hand-in tick', async () => {
+  const initial = createInitialState();
+  initial.era = '1793-07';
+  initial.systems.story = { ...createStorySlice(), active: true, chapter: 'k3', beat: 'k3_8' };
+  initial.systems.quests = { ...createQuestSlice(), tracked: ['q.k3.hunde', 'q.k3.kabinett'], quests: {
+    'q.k3.hunde': { state: 'ready', counts: { streuner: 3, zwinger: 1, jost: 1 }, t: 0 },
+    'q.k3.kabinett': { state: 'active', counts: {}, t: 0 },
+  } };
+  const game = await boot(initial);
+  game.initQuests();
+  game.events.emit('game:start', { resumed: true });
+  const shifted = vi.fn();
+  game.events.on('shift:request', shifted);
+  game.holdShift(true);
+  for (let frame = 0; frame < 70; frame++) game.tick();
+  game.events.emit('quest:turnin', { id: 'q.k3.hunde', npc: 'jost' });
+  expect(game.state.state.systems.quests?.quests['q.k3.hunde']?.state).toBe('done');
+  game.tick(0.1);
+  expect(game.state.state.systems.story?.beat).toBe('k3_8b');
+  expect(shifted).not.toHaveBeenCalled();
+  expect(game.ctx.ui.hud.promptShown()?.text).toContain('Erneut halten');
+});
+
 it('can leave the kennel beat immediately with one hold when there is no unfinished side quest', async () => {
   const initial = createInitialState();
   initial.era = '1793-07';

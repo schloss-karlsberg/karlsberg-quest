@@ -2208,7 +2208,7 @@ class StoryRuntime {
       ctx.world.forest.invalidate();
       this.overlays.fade(0, 0.8);
     }
-    this.updateShiftKey(dt);
+    const returnHeld = this.updateShiftKey(dt);
     this.updateHome();
     this.updateAfterword();
     // Refresh prompts with input-specific labels when Touch-Steuerung switches.
@@ -2221,6 +2221,7 @@ class StoryRuntime {
     this.tickMeters(dt);
     this.updateInlineChoice(env);
     this.engine.tick(dt, env);
+    if (returnHeld) this.finishReturnHold();
     this.syncFinaleStandPrompt();
     // After the tick: systems that update later in this frame already see the beat it moved to.
     ctx.ui.cards.climax = this.slice.active && this.engine.beat()?.climax === true;
@@ -2436,7 +2437,7 @@ class StoryRuntime {
   }
 
   /** Tap at an authored anchor to cross. Hold in the past to return to the spring. */
-  private updateShiftKey(dt: number): void {
+  private updateShiftKey(dt: number): true | void {
     const ctx = this.ctx;
     const pressed = ctx.input.wasPressed('shift');
     if (pressed) this.qHoldBlocked = false;
@@ -2523,20 +2524,29 @@ class StoryRuntime {
       this.qHold += dt;
       if (this.qHold > 1.2) {
         this.qHold = 0;
-        if (deadline.length && !confirmation) {
-          this.returnConfirm = { beat: this.slice.beat!, quests: questIds, until: this.time + 10, visibleFor: 0 };
-          this.qNeedsRelease = true;
-          this.syncReturnPrompt(deadline);
-          return;
-        }
-        this.returnConfirm = null;
-        // WP-04: the 'return' reason brings you home to the Quelle when the shift is done
-        this.requestShift('today', 'return');
+        return true;
       }
     } else {
       this.qHold = 0;
       this.qHoldBlocked = false;
     }
+  }
+
+  private finishReturnHold(): void {
+    // The hand-in can move us into a chapter-end beat on the same tick the hold matures.
+    // Read the resulting beat and its quests before committing the shift.
+    if (this.shiftBlocked() || this.ctx.era.current === 'today') return;
+    const deadline = this.returnDeadline();
+    const quests = deadline.map((q) => q.id).join(',');
+    const confirmation = this.returnConfirm;
+    if (deadline.length && (confirmation?.beat !== this.slice.beat || confirmation?.quests !== quests)) {
+      this.returnConfirm = { beat: this.slice.beat!, quests, until: this.time + 10, visibleFor: 0 };
+      this.qNeedsRelease = true;
+      this.syncReturnPrompt(deadline);
+      return;
+    }
+    this.returnConfirm = null;
+    this.requestShift('today', 'return');
   }
 
   frame(dt: number): void {
