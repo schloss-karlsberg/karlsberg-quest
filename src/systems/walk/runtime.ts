@@ -14,8 +14,18 @@ import { MEMBER_SPEEDS, assignSlots, followSlots, gatherSlots, laneSlots, pushOu
 import { arriveAtTarget, createWalker, earlyArrival, headingOf, restoreWalker, serializeWalker, snapAhead, stepWalker, type WalkEvent, type Walker } from './walker';
 import type { GatherOp, GroupRelocation, GroupSave, Route, WalkRequest, WalkSlice } from './types';
 
-/** Clips the walk system asks for (a subset of the people API's PersonClip). */
-export type BodyClip = 'idle' | 'walk' | 'run';
+/**
+ * Clips the walk system asks for (a subset of the people API's PersonClip): the locomotion clips
+ * follow the speed, `wave` is a one-shot (the group photo pose, TASK-243).
+ */
+export type BodyClip = 'idle' | 'walk' | 'run' | 'wave';
+
+/** A world point (m). */
+export interface Point3 {
+  x: number;
+  y: number;
+  z: number;
+}
 
 /** One figure as the walk system sees it. Yaw is a heading (0 faces −z), like `Walker.yaw`. */
 export interface Body {
@@ -23,6 +33,8 @@ export interface Body {
   face(yaw: number, snap?: boolean): void;
   setSpeed(mps: number): void;
   play(clip: BodyClip): void;
+  /** Turn the head toward a world point; null looks ahead again. */
+  look?(p: Point3 | null): void;
   setVisible(on: boolean): void;
   dispose(): void;
 }
@@ -50,6 +62,8 @@ export interface WalkWorld {
   player(): { x: number; z: number };
   era(): string;
   reducedMotion?(): boolean;
+  /** Where the phone's lens is while the phone is up (default: the player's eye). */
+  lens?(): Point3;
 }
 
 export interface WalkBus {
@@ -145,6 +159,32 @@ export const SNAP_DIST = 60;
 /** Bodies farther than this from the player are hidden. */
 export const VIS_DIST = 220;
 
+/**
+ * The group photo pose (TASK-243). While the phone is up (`photo:open` until `photo:close`), every
+ * still figure of a gather that faces the player looks into the lens and waves now and then, each
+ * on its own seeded clock, so they never wave in unison. Reduced motion keeps the look and drops
+ * the waves. Seconds and metres.
+ */
+export const POSE = {
+  /** Farther from the player, a figure keeps still (people animation freezes beyond 40 m). */
+  dist: 40,
+  /** A figure still walking into its slot (m/s) poses once it stands. */
+  still: 0.05,
+  /**
+   * The first wave after first[0] + first[1] · h s, h in [0, 1) seeded per figure: spread over
+   * about one period, so the opening is no more in unison than the rest (a live check with 0.3–1.5 s
+   * had all fifteen waving together for a second).
+   */
+  first: [0.2, 4.5],
+  /** Then one every every[0] + every[1] · h s; the wave itself lasts about 1.7–2.1 s, so about a third wave at a time. */
+  every: [4, 3],
+  /** The lens over the player's ground when the world gives no lens position. */
+  eye: 1.6,
+} as const;
+
+/** A seeded fraction in [0, 1) for a figure's k-th wave. */
+const frac = (seed: number, k: number): number => hash(`${seed}#${k}`) / 4294967296;
+
 interface NpcRt {
   id: string;
   spec: string;
@@ -157,6 +197,8 @@ interface NpcRt {
   clip: BodyClip | null;
   visible: boolean;
   crowdCircle?: CrowdCircle;
+  /** Posing for the group photo: the next wave (game time) and the waves so far. */
+  pose?: { next: number; waves: number };
 }
 
 type Mode = 'follow' | 'gather' | 'hold';
@@ -213,6 +255,8 @@ export class WalkRuntime {
   /** Npcs in an open conversation (their walk pauses). */
   private readonly talking = new Set<string>();
   private activeSpeaker: string | null = null;
+  /** The phone is up (`photo:open` until `photo:close`): a group facing the player poses. */
+  private lensUp = false;
   private active = true;
   /** ms spent in the last update / sync (stats). */
   updateMs = 0;
@@ -232,6 +276,8 @@ export class WalkRuntime {
       this.activeSpeaker = speaker;
     }) as (p: never) => void);
     ev.on('player:teleport', (() => (this.jumped = true)) as (p: never) => void);
+    ev.on('photo:open', () => (this.lensUp = true));
+    ev.on('photo:close', () => (this.lensUp = false));
     ev.on('travel:arrived', () => {
       if (!this.era || !this.jumped) return;
       // The travel autosave runs under the curtain. Save the jump for the next tick so the
@@ -846,30 +892,68 @@ export class WalkRuntime {
     n.body.setSpeed(n.speed);
   }
 
-  /** Bodies follow the runtime: ground height, heading, speed, clip, distance culling. */
+  /** Bodies follow the runtime: ground height, heading, speed, clip, distance culling, the photo pose. */
   sync(): void {
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     const p = this.o.world.player();
     const inEra = this.era;
+    const reduced = this.o.world.reducedMotion?.() ?? false;
+    let lens: Point3 | null = null;
     for (const n of this.npcs.values()) {
       const b = n.body;
       if (!b) continue;
       const vis = inEra && Math.hypot(n.x - p.x, n.z - p.z) < VIS_DIST;
       this.setVisible(n, vis);
-      if (!vis) continue;
+      if (!vis) {
+        this.pose(n, b, null, reduced);
+        continue;
+      }
       if (this.isTalking(n.id)) {
-        // in a conversation the npc system turns the body (face / lookAt / talk): hands off
+        // in a conversation the npc system turns the body (face / lookAt / talk): hands off, and
+        // the pose ends without a look of ours (the conversation's own end looks ahead again)
+        delete n.pose;
         b.setSpeed(0);
         continue;
       }
-      this.placeBody(n, this.o.world.reducedMotion?.());
+      this.placeBody(n, reduced);
       const clip: BodyClip = n.speed < 0.1 ? 'idle' : n.speed > 2.2 ? 'run' : 'walk';
       if (clip !== n.clip) {
         n.clip = clip;
         b.play(clip);
       }
+      const posing = this.lensUp && n.speed <= POSE.still && Math.hypot(n.x - p.x, n.z - p.z) < POSE.dist && this.inPhotoGroup(n.id);
+      if (posing) lens ??= this.o.world.lens?.() ?? { x: p.x, y: this.o.world.heightAt(p.x, p.z) + POSE.eye, z: p.z };
+      this.pose(n, b, posing ? lens : null, reduced);
     }
     if (t0) this.syncMs = performance.now() - t0;
+  }
+
+  /** The npc leads, centres or stands in a gather that faces the player (the group photo). */
+  private inPhotoGroup(npc: string): boolean {
+    for (const g of this.groups.values()) {
+      if (g.mode === 'gather' && g.face === 'player' && (g.leader === npc || g.around === npc || g.members.includes(npc))) return true;
+    }
+    return false;
+  }
+
+  /**
+   * The group photo pose (POSE): with a lens, look into it and wave on the figure's own clock
+   * (looking only with reduced motion); without one, a pose that was on looks ahead again. A wave
+   * under way plays out by itself.
+   */
+  private pose(n: NpcRt, b: Body, lens: Point3 | null, reduced: boolean): void {
+    if (!lens) {
+      if (!n.pose) return;
+      delete n.pose;
+      b.look?.(null);
+      return;
+    }
+    n.pose ??= { next: this.now + POSE.first[0] + POSE.first[1] * frac(n.seed, 0), waves: 0 };
+    b.look?.(lens);
+    if (reduced || this.now < n.pose.next) return;
+    b.play('wave');
+    n.pose.waves++;
+    n.pose.next = this.now + POSE.every[0] + POSE.every[1] * frac(n.seed, n.pose.waves);
   }
 
   // ---- save ----------------------------------------------------------------------------------

@@ -30,7 +30,8 @@ export function peopleSpecs(api: PeopleApiLike): string[] | null {
  * does its own distance LOD; we move `root` and turn with `face` (never root.rotation, never
  * lookAt: they would fight the person's own smooth turn). `play('walk' | 'run' | 'idle')` is left
  * out on purpose: locomotion follows the speed, and the npc system plays talk / idle in a
- * conversation.
+ * conversation. `play('wave')` is the one-shot of the group photo pose, and `look` turns the head
+ * (TASK-243).
  */
 export function personBody(api: PeopleApiLike, o: BodySpawn): Body {
   const opts: PersonSpawnOpts = { x: o.x, z: o.z, y: o.y, yaw: o.yaw, look: 'solid', tier: o.tier, seed: o.seed, name: o.npc };
@@ -52,7 +53,10 @@ export function personBody(api: PeopleApiLike, o: BodySpawn): Body {
       speed = v;
       p.setSpeed(v);
     },
-    play: (_clip: BodyClip) => {},
+    play: (clip: BodyClip) => {
+      if (clip === 'wave') p.play('wave', { fade: 0.3 });
+    },
+    look: (at) => p.lookAt(at),
     setVisible: (on) => p.setVisible(on),
     dispose: () => p.dispose(),
   };

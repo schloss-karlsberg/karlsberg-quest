@@ -11,7 +11,7 @@ import { GameStateStore, createInitialState } from '../src/core/state';
 import barks from '../src/systems/barks';
 import { createStorySlice } from '../src/systems/story/engine';
 import { PEOPLE_MISSING, walkBodies, type PeopleApiLike } from '../src/systems/walk/bodies';
-import { WalkRuntime, memberLooks, specFor, type Body, type BodyFactory, type BodySpawn, type WalkBus } from '../src/systems/walk/runtime';
+import { POSE, WalkRuntime, memberLooks, specFor, type Body, type BodyFactory, type BodySpawn, type Point3, type WalkBus } from '../src/systems/walk/runtime';
 import type { TrunksNear } from '../src/systems/walk/group';
 import { buildRoute } from '../src/systems/walk/route';
 import { stopClearings } from '../src/systems/walk/index';
@@ -40,6 +40,8 @@ interface FakeBody extends Body {
   visible: boolean;
   disposed: boolean;
   clips: string[];
+  /** Every head look, in order (null: ahead again). */
+  looks: (Point3 | null)[];
 }
 
 function setup(slice: WalkSlice = { walkers: [], groups: [] }, factory?: BodyFactory, trunksNear?: TrunksNear) {
@@ -71,6 +73,7 @@ function setup(slice: WalkSlice = { walkers: [], groups: [] }, factory?: BodyFac
         visible: true,
         disposed: false,
         clips: [],
+        looks: [],
         setPos(x, y, z) {
           b.pos = [x, y, z];
         },
@@ -80,6 +83,9 @@ function setup(slice: WalkSlice = { walkers: [], groups: [] }, factory?: BodyFac
         setSpeed() {},
         play(c) {
           b.clips.push(c);
+        },
+        look(p) {
+          b.looks.push(p && { x: p.x, y: p.y, z: p.z });
         },
         setVisible(on) {
           b.visible = on;
@@ -782,6 +788,171 @@ describe('walk system', () => {
     expect(guide.face.length).toBeGreaterThan(0);
     s.req({ op: 'despawn', group: 'fuehrung' });
     expect(spawned.every((p) => p.disposed)).toBe(true);
+  });
+});
+
+describe('the group photo pose (TASK-243)', () => {
+  /** The group gathered facing the player at the car park (t2b), the player 6 m behind the guide's walk. */
+  function photoGroup(reducedMotion = false) {
+    const s = setup();
+    s.world.reducedMotion = reducedMotion;
+    s.req({ op: 'walk', npc: 'imhoff', route: ROUTE.id, to: 'parkplatz' });
+    s.req({ op: 'group', group: 'fuehrung', leader: 'imhoff', members: MEMBERS });
+    s.step(20);
+    const L = s.rt.npcs.get('imhoff')!;
+    const back = s.rt.walkers.get('imhoff')!.yaw;
+    s.player.x = L.x + Math.sin(back) * 6;
+    s.player.z = L.z + Math.cos(back) * 6;
+    s.req({ op: 'gather', group: 'fuehrung', around: 'imhoff', face: 'player' });
+    s.step(15);
+    return s;
+  }
+  const waves = (b: FakeBody) => b.clips.filter((c) => c === 'wave').length;
+  const lastLook = (b: FakeBody) => b.looks.at(-1);
+  // no lens from the world: the player's eye, 1.6 m over the fake ground at 300 m
+  const eye = (s: ReturnType<typeof setup>) => ({ x: s.player.x, y: 300 + POSE.eye, z: s.player.z });
+
+  it('looks into the lens while the phone is up and waves on each figure\'s own clock, never all at once', () => {
+    const s = photoGroup();
+    expect(s.bodies).toHaveLength(MEMBERS.length + 1);
+    s.step(5);
+    expect(s.bodies.every((b) => waves(b) === 0 && b.looks.length === 0)).toBe(true);
+    s.bus.emit('photo:open', {});
+    const started = new Map<FakeBody, number[]>(s.bodies.map((b) => [b, []]));
+    let t = 0;
+    let most = 0;
+    s.step(12, undefined, () => {
+      t += DT;
+      for (const b of s.bodies) {
+        const at = started.get(b)!;
+        if (waves(b) > at.length) at.push(t);
+      }
+      // a wave lasts about two seconds
+      most = Math.max(most, s.bodies.filter((b) => started.get(b)!.some((at) => t - at < 2)).length);
+    });
+    for (const b of s.bodies) expect(lastLook(b)).toEqual(eye(s));
+    const firsts = s.bodies.map((b) => started.get(b)![0]!);
+    for (const f of firsts) {
+      expect(f).toBeGreaterThanOrEqual(POSE.first[0]);
+      expect(f).toBeLessThanOrEqual(POSE.first[0] + POSE.first[1] + 2 * DT);
+    }
+    expect(new Set(firsts.map((f) => Math.round(f * 10))).size).toBeGreaterThanOrEqual(5);
+    for (const b of s.bodies) {
+      const at = started.get(b)!;
+      expect(at.length).toBeGreaterThanOrEqual(2);
+      for (let i = 1; i < at.length; i++) {
+        expect(at[i]! - at[i - 1]!).toBeGreaterThanOrEqual(POSE.every[0] - 2 * DT);
+        expect(at[i]! - at[i - 1]!).toBeLessThanOrEqual(POSE.every[0] + POSE.every[1] + 2 * DT);
+      }
+    }
+    expect(most).toBeGreaterThan(0);
+    expect(most).toBeLessThan(s.bodies.length);
+  });
+
+  it('ends when the phone goes down; a conversation takes the guide\'s head and gives it back', () => {
+    const s = photoGroup();
+    s.bus.emit('photo:open', {});
+    s.step(6);
+    const count = s.bodies.map(waves);
+    expect(count.every((c) => c > 0)).toBe(true);
+    s.bus.emit('photo:close', {});
+    s.step(1);
+    expect(s.bodies.every((b) => lastLook(b) === null)).toBe(true);
+    s.step(10);
+    expect(s.bodies.map(waves)).toEqual(count);
+    // phone up again while the visitor talks to Gerold: the npc system turns his head, the walk does not
+    s.bus.emit('photo:open', {});
+    s.bus.emit('npc:conversation', { npc: 'imhoff', open: true });
+    const guide = s.bodies.find((b) => b.spawn.npc === 'imhoff')!;
+    const guideLooks = guide.looks.length;
+    const guideWaves = waves(guide);
+    s.step(8);
+    expect(guide.looks.length).toBe(guideLooks);
+    expect(waves(guide)).toBe(guideWaves);
+    expect(s.bodies.filter((b) => b !== guide).every((b) => lastLook(b) !== null)).toBe(true);
+    s.bus.emit('npc:conversation', { npc: 'imhoff', open: false });
+    s.step(0.5);
+    expect(lastLook(guide)).toEqual(eye(s));
+  });
+
+  it('only a gather facing the player poses, and only figures standing still within reach', () => {
+    // a stop's ordinary gather faces the guide
+    const s = setup();
+    s.req({ op: 'walk', npc: 'imhoff', route: ROUTE.id, to: 'parkplatz' });
+    s.req({ op: 'group', group: 'fuehrung', leader: 'imhoff', members: MEMBERS });
+    s.step(20);
+    s.req({ op: 'gather', group: 'fuehrung', around: 'imhoff' });
+    s.step(5);
+    s.bus.emit('photo:open', {});
+    s.step(8);
+    expect(s.bodies.every((b) => waves(b) === 0 && b.looks.length === 0)).toBe(true);
+
+    // the photo group from 66 m (walked off a metre a tick: no jump): nobody poses
+    const far = photoGroup();
+    const L = far.rt.npcs.get('imhoff')!;
+    const away = Math.atan2(far.player.x - L.x, far.player.z - L.z);
+    const walk = (m: number) => {
+      for (let i = 0; i < Math.abs(m); i++) {
+        far.player.x += Math.sign(m) * Math.sin(away);
+        far.player.z += Math.sign(m) * Math.cos(away);
+        far.step(DT);
+      }
+    };
+    walk(60);
+    far.bus.emit('photo:open', {});
+    far.step(8);
+    expect(far.bodies.every((b) => waves(b) === 0 && b.looks.length === 0)).toBe(true);
+    // back to about 38 m from Gerold: the near ones pose, the far side of the arc keeps still
+    walk(-28);
+    far.step(8);
+    for (const b of far.bodies) {
+      const n = far.rt.npcs.get(b.spawn.npc)!;
+      expect(b.looks.length > 0).toBe(Math.hypot(n.x - far.player.x, n.z - far.player.z) < POSE.dist);
+    }
+    expect(far.bodies.some((b) => b.looks.length > 0)).toBe(true);
+
+    // the group moves off: the pose ends, nobody waves on the way
+    const off = photoGroup();
+    off.bus.emit('photo:open', {});
+    off.step(3);
+    off.req({ op: 'release', group: 'fuehrung' });
+    off.req({ op: 'walk', npc: 'imhoff', route: 'p-fuehrung', to: 'abzweig' });
+    off.step(1);
+    const count = off.bodies.map(waves);
+    off.step(10);
+    expect(off.bodies.map(waves)).toEqual(count);
+    expect(off.bodies.every((b) => b.looks.length === 0 || lastLook(b) === null)).toBe(true);
+  });
+
+  it('reduced motion: the group looks into the lens without waving', () => {
+    const s = photoGroup(true);
+    s.bus.emit('photo:open', {});
+    s.step(12);
+    expect(s.bodies.every((b) => waves(b) === 0)).toBe(true);
+    for (const b of s.bodies) expect(lastLook(b)).toEqual(eye(s));
+  });
+
+  it('a people body plays the wave and turns its head; the locomotion clips stay with the speed', () => {
+    const calls: unknown[][] = [];
+    const person = {
+      root: { position: { set: () => {} } },
+      face: () => {},
+      setSpeed: () => {},
+      setVisible: () => {},
+      dispose: () => {},
+      play: (...a: unknown[]) => calls.push(['play', ...a]),
+      lookAt: (p: unknown) => calls.push(['lookAt', p]),
+    };
+    const api = { specs: () => ['guide'], spawn: () => person } as unknown as PeopleApiLike;
+    const body = walkBodies(() => api)({ npc: 'imhoff', spec: 'guide', x: 0, y: 0, z: 0, yaw: 0, tier: 'hero', seed: 1 })!;
+    body.play('walk');
+    body.play('idle');
+    body.play('run');
+    expect(calls).toEqual([]);
+    body.play('wave');
+    body.look?.({ x: 1, y: 2, z: 3 });
+    body.look?.(null);
+    expect(calls).toEqual([['play', 'wave', { fade: 0.3 }], ['lookAt', { x: 1, y: 2, z: 3 }], ['lookAt', null]]);
   });
 });
 

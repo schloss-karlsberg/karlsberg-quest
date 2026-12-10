@@ -11,7 +11,9 @@
  *                'group:resumed' {group, leader}, 'walk:bark' {npc, id} (the barks system speaks
  *                lines with `trigger: {event: 'walk:bark', id}`).
  * Listens:       'npc:conversation' (a walker the player talks to stands, its group too; no bark
- *                while any conversation is open), 'player:teleport' (snap), 'save:loaded'.
+ *                while any conversation is open), 'player:teleport' (snap), 'save:loaded',
+ *                'photo:open' / 'photo:close' (a gather facing the player looks into the lens and
+ *                waves now and then: the group photo pose, runtime.ts POSE).
  * Bodies:        `ctx.people` (kq-characters' people API) is required; without it no bodies spawn
  *                (one console.error), the walk logic, events and slice run on bodiless (bodies.ts).
  * Finding:       find.ts: the guide on the compass when far / out of sight, one call-out per stray
@@ -45,8 +47,8 @@ export interface WalkHooks {
   /** Guide + 14 members at the car park, follow, walk to `to` (default 'abzweig') with the leash. */
   demo(opts?: { to?: string; speed?: number; r?: number }): void;
   stats(): { bodies: number; visible: number; ms: number; updateMs: number; syncMs: number; people: boolean; peopleApi: boolean };
-  /** Every npc the walk system holds (position, speed, visible). */
-  list(): { npc: string; spec: string; x: number; z: number; yaw: number; speed: number; visible: boolean }[];
+  /** Every npc the walk system holds (position, speed, visible; posing for the group photo and its waves so far). */
+  list(): { npc: string; spec: string; x: number; z: number; yaw: number; speed: number; visible: boolean; posing: boolean; waves: number }[];
   /** Walker state of an npc. */
   walker(npc: string): { route: string; to: string; s: number; targetS: number; waiting: boolean; arrived: boolean; x: number; z: number } | null;
   request(r: unknown): void;
@@ -144,6 +146,8 @@ class WalkSystem {
         player: () => ctx.player.position,
         era: () => ctx.era.current,
         reducedMotion: () => ctx.settings.state.reducedMotion,
+        // the phone's lens: the camera sits at the phone while it is up (the group photo pose)
+        lens: () => ctx.camera.position,
       },
     });
     ctx.tourCrowd.visitors = () => this.rt.tourVisitors();
@@ -251,7 +255,7 @@ class WalkSystem {
         const s = rt.stats();
         return { ...s, ms: s.updateMs + this.frameMs, people: !!peopleOf(this.ctx), peopleApi: !!peopleOf(this.ctx) };
       },
-      list: () => [...rt.npcs.values()].map((n) => ({ npc: n.id, spec: n.spec, x: n.x, z: n.z, yaw: n.yaw, speed: n.speed, visible: n.visible })),
+      list: () => [...rt.npcs.values()].map((n) => ({ npc: n.id, spec: n.spec, x: n.x, z: n.z, yaw: n.yaw, speed: n.speed, visible: n.visible, posing: !!n.pose, waves: n.pose?.waves ?? 0 })),
       walker: (npc) => {
         const w = rt.walkers.get(npc);
         return w ? { route: w.route, to: w.to, s: w.s, targetS: w.targetS, waiting: w.waiting, arrived: w.arrived, x: w.x, z: w.z } : null;

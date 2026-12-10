@@ -246,8 +246,13 @@ Leftovers from the review of round twenty (TASK-241).
 - **Group photo (R21-5).** The gathered group forms its half circle towards the visitor and Gerold
   turns to them. Three stars need the group seen from the front (the lens within 80° of Gerold's
   facing) and at least 60 % of the visitors in the frame; otherwise the shot keeps two stars and
-  the card says „Für drei Sterne: von vorn, mit der ganzen Gruppe im Bild.“ A small pose (a wave)
-  was not added: the walk bodies have no clip for it yet.
+  the card says „Für drei Sterne: von vorn, mit der ganzen Gruppe im Bild.“ Since round twenty-two
+  (TASK-243) the group poses: while the phone is up, every still figure of the gathered group
+  (Gerold included) within 40 m looks into the lens and waves now and then, each on a seeded clock
+  (the first wave after 0.2–4.7 s, then every 4–7 s; a wave lasts about two seconds, so about a
+  third wave at a time and never all at once). Reduced motion keeps the look and drops the waves.
+  The pose ends when the phone goes down, the group walks on or a conversation takes the body
+  (`POSE` in `src/systems/walk/runtime.ts`).
 - **Station-1 shimmer (R21-6).** The palace's own silhouette, see station 1 above.
 - **Layout at 842 × 596 (R21-7).** The photo result card keeps its place while that is free; when
   the dialogue card, a touch control, the minimap, the vitals, the tracker or the prompt covers
