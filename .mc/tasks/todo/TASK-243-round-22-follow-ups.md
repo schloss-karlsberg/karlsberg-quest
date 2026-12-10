@@ -149,7 +149,7 @@ takes the body. Reduced motion keeps the look and drops the waves, like the warm
 - [x] 3. Unit tests (`tests/walk-system.test.ts`): a pose only with the phone up and only for a gather facing the player; staggered first waves; repeats; the pose ends on close, release and a conversation; reduced motion looks without waving; no pose beyond 40 m.
 - [x] 4. E2E (`e2e/walk.spec.ts`): `story.goto('tour', 't2b')`, stand in front of the group, open the viewfinder; visitors wave (`kq.people` shot `wave`) and turn their heads; a screenshot through the viewfinder; the shot still scores `tour.gruppe`; phone down, heads forward.
 - [x] 5. Docs: tour README (R21-5 note), `docs/ACTION-RPG.md` §14 row, `docs/PRD.md` changelog row.
-- [ ] 6. Four gates, the e2e specs below, after screenshots.
+- [x] 6. Four gates, the e2e specs below, after screenshots.
 
 **Test plan:** `pnpm exec vitest run tests/walk-system.test.ts`; `pnpm typecheck`, `pnpm test`,
 `pnpm validate`, `pnpm build`; `pnpm exec playwright test e2e/walk.spec.ts --workers=1`, then
@@ -202,3 +202,8 @@ waves too. Is a wave every 3.5–6 s per figure the right rhythm? Decided: Gerol
   (`photo.spec.ts:106` photo card after E at the car-park board, no story running;
   `tour-slice.spec.ts:462` dialogue card position after a viewport change) repeat when run alone.
   Neither runs a gather facing the player, so the pose is never active in them.
+- 2026-12-10: the two other e2e failures fail the same way on an unmodified `main` (f6f85431) on
+  this machine (a scratch worktree, same build steps), so they are local, not from this branch.
+  After screenshot `test-results/contribute/TASK-243/after-1.jpg` (same view as before-1, app
+  browser pane). Step 6 done: gates and specs green apart from the environment failures above;
+  the hosted "Gates" and "End-to-end tests" runs decide.
