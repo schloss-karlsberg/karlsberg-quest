@@ -4,7 +4,7 @@ aliases:
 - TASK-243
 title: Round 22 follow-ups
 slug: round-22-follow-ups
-status: in-progress
+status: todo
 priority: 2
 owner: ''
 projects: []
@@ -17,7 +17,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-12-08
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 # Round 22 follow-ups
@@ -25,7 +25,8 @@ updated: 2026-12-09
 - [ ] Review stealth tension. The current design feels all or nothing: crouched and dark avoids
   detection even while fighting beside a patrol. Seven hounds at the kennel pose little suspense. Repeat the five patrol
   approaches in TASK-242 when testing a change.
-- [ ] Give the tour group a pose for the group photo and verify it through the viewfinder.
+- [x] Give the tour group a pose for the group photo and verify it through the viewfinder.
+  The group looks into the lens and waves now and then while the phone is up (PR #259).
 - [ ] Review Marlene's portrait in the ending.
 - [ ] Record and check the replacement February and July radio takes. The authored wording
   changed for the patrol reaction, the carriage approach and the warning about lantern light.
@@ -170,6 +171,7 @@ waves too. Is a wave every 3.5–6 s per figure the right rhythm? Decided: Gerol
 
 ## Progress
 - Branch: `fix/task-243-round-22`
+- PR: https://github.com/schloss-karlsberg/karlsberg-quest/pull/259
 - 2026-12-09: before screenshot `test-results/contribute/TASK-243/before-1.jpg` (the viewfinder at
   `t2b` at 2×, taken in the app's browser pane on the real GPU: `scripts/dev/shot.mjs` timed out
   under SwiftShader on this machine, also with `?manual&q=low`).
@@ -207,3 +209,5 @@ waves too. Is a wave every 3.5–6 s per figure the right rhythm? Decided: Gerol
   After screenshot `test-results/contribute/TASK-243/after-1.jpg` (same view as before-1, app
   browser pane). Step 6 done: gates and specs green apart from the environment failures above;
   the hosted "Gates" and "End-to-end tests" runs decide.
+- 2026-12-10: shipped as PR #259. This item is ticked; the task goes back to `todo` because the
+  other items on this list (hand-play checks and the stealth review) stay open.
