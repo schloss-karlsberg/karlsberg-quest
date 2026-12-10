@@ -186,6 +186,15 @@ test('the group photo (t2b): through the viewfinder the group looks into the len
     return { beat: k.state().systems.story?.beat, figures: list.length, moving: list.filter((n) => n.speed > 0.05).length, posing: list.filter((n) => n.posing).length };
   });
   expect(gathered).toEqual({ beat: 't2b', figures: 15, moving: 0, posing: 0 });
+  // a person stays invisible until its mesh is in: wait for all fifteen (null while loading)
+  await expect
+    .poll(() => page.evaluate(() => {
+      const k = window.kq!;
+      k.step(1);
+      const people = k.people!.list();
+      return people.length >= 15 && people.every((p) => p.ready === true && p.visible);
+    }), { timeout: ciScale(120_000) })
+    .toBe(true);
   // the head turn of each visible figure (rad); the bodies already face the visitor, so looking
   // into the lens is a small turn, mostly pitch (up for the child, down for Gerold)
   const heads = () => page.evaluate(() => window.kq!.people!.list().filter((p) => p.visible).map((p) => Math.round((Math.abs(p.head.yaw) + Math.abs(p.head.pitch)) * 1000) / 1000));

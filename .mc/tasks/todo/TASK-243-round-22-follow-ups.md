@@ -189,3 +189,16 @@ waves too. Is a wave every 3.5–6 s per figure the right rhythm? Decided: Gerol
   mostly pitch): it now measures yaw plus pitch. Screenshot `test-results/walk/group-photo-pose.png`.
 - 2026-12-09: step 5 done - tour README (the R21-5 note), a `docs/ACTION-RPG.md` §14 row and a
   `docs/PRD.md` changelog row.
+- 2026-12-10: gates on this Windows machine (Node 22): `pnpm typecheck`, `pnpm validate` and
+  `pnpm build` green. `pnpm test`: 12 tests in 9 files outside this change fail here only (`C:\C:\`
+  paths from `URL.pathname`, CRLF against LF output, `\` path separators, EPERM on symlinks, and
+  timeouts under the full parallel load; `campaign-wayfinding-k3-fire` and `e2e-select` pass alone).
+  `tests/walk-system.test.ts` passes. CI's Linux "Gates" run is the authority for the unit suite.
+- 2026-12-10: e2e, one worker. `walk.spec.ts`: the pose case failed once in the full spec run (all
+  15 waves scheduled, but no person visible yet: the meshes were still loading on this slow
+  machine); it now waits until every person is ready and visible, and passes. `walk (d)` (perf, 16
+  bodies at three tiers) hit its 14-minute timeout here; the other five passed.
+  `photo.spec.ts` 9 of 10 and `tour-slice.spec.ts` 2 of 3 pass; the two failures
+  (`photo.spec.ts:106` photo card after E at the car-park board, no story running;
+  `tour-slice.spec.ts:462` dialogue card position after a viewport change) repeat when run alone.
+  Neither runs a gather facing the player, so the pose is never active in them.
