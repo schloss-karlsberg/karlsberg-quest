@@ -1,6 +1,8 @@
 {
   "policy": "Art assets: CC0 1.0 (public domain) only, downloaded from the official sites (polyhaven.com, ambientcg.com, kenney.nl, quaternius.com, poly.pizza with the CC0 filter; the CC0 MakeHuman core assets via the MPFB2 extension). Own models (TASK-003, TASK-004) are CC0 own work built in this repository (art/); their source is the .blend there. Every file below public/assets/ is listed here with its source. Voices in public/voice/ use MOSS-TTS-v1.5 (Apache-2.0 model), with one entry per voice below. Synthetic output is CC0-1.0. Real-person output requires public consent, a named credit and permission limited to Karlsberg Quest. ElevenLabs output is prohibited. See docs/ART-DIRECTION.md §8.",
   "procedural": [
+    {"name": "Hahn im Kompassring (Studiovorspann)", "author": "Karlsberg Quest", "licence": "CC0-1.0", "source": "src/ui/studio.ts"},
+    {"name": "Kompassrose im Titelmenü", "author": "Karlsberg Quest", "licence": "CC0-1.0", "source": "src/ui/title.css"},
     {"name": "Bänke und Sandstein am Schlossplateau (FIKTION)", "author": "Karlsberg Quest", "licence": "CC0-1.0", "source": "src/systems/scenery/palace-plateau.ts"},
     {"name": "Herbststräucher und trockene Blütenstände (FIKTION)", "author": "Karlsberg Quest", "licence": "CC0-1.0", "source": "src/systems/scenery/castle-understory.ts"}
   ],

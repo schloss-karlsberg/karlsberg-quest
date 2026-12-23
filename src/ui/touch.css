@@ -1344,17 +1344,6 @@ html[data-kq-touch] .kq-title {
     align-items: safe center;
     padding: calc(8px + var(--kq-safe-t)) var(--kq-safe-r) calc(8px + var(--kq-safe-b)) calc(16px + var(--kq-safe-l));
   }
-  html .kq-title-page {
-    width: min(560px, 82vw);
-    padding: 14px 22px 12px 48px;
-  }
-  html .kq-title-page h1 {
-    font-size: 34px;
-  }
-  html .kq-title-page .note {
-    font-size: 16px;
-    margin: 0 0 8px;
-  }
   html .kq-title-page .actions {
     flex-direction: row;
     flex-wrap: wrap;
@@ -1370,8 +1359,6 @@ html[data-kq-touch] .kq-title {
     flex-wrap: wrap;
     gap: 8px 10px;
   }
-  /* 8 px between the buttons and the 44 px link row: with no gap the two rows of tap targets touched,
-     and the card's -1.2° tilt made their boxes overlap (§8.3) */
   html .kq-title-links {
     margin-top: 8px;
   }
