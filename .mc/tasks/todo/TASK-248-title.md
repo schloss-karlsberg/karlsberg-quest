@@ -1,0 +1,25 @@
+---
+id: TASK-248
+aliases: [TASK-248]
+title: Studio intro and title menu
+slug: title
+status: in-progress
+priority: 3
+tags: [ui]
+created: 2026-12-23
+updated: 2026-12-23
+---
+
+# Studio intro and title menu
+
+Give the game a distinctive opening and credit Henhouse Games.
+
+## Plan
+
+- [ ] Draw an original rooster emblem and show a skippable German studio credit during startup.
+- [ ] Frame the live landscape with a gilded title, clearer actions and compact help.
+- [ ] Check keyboard, touch, reduced motion and saves. Update docs and run gates.
+
+## Progress
+
+Branch: feat/task-248-title
