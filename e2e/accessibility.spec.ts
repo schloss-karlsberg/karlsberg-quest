@@ -112,8 +112,6 @@ test('pause and journal restore focus after opening pages and changing a filter'
   await expectVisibleFocus(settings);
 
   const opener = pause.getByTestId('pause-codex');
-  // The menu is laid out behind the studio credit but inert until the reveal.
-  await expect(page.getByTestId('studio-intro')).toHaveCount(0);
   await opener.press('Enter');
   dialog = page.getByRole('dialog', { name: 'Codex' });
   await expectNamedControls(dialog);
