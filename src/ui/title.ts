@@ -2,6 +2,7 @@ import type { SaveManager } from '../core/save';
 import { t } from '../i18n';
 import { h } from './dom';
 import type { BootLoader } from './loader';
+import { showStudio } from './studio';
 import { newsUnseen, versionLabel } from './news';
 
 type TitleStart = 'new' | 'continue' | 'extra';
@@ -37,7 +38,7 @@ export interface TitleAction {
 }
 export const titleHooks: TitleHooks = {};
 
-/** Title screen: a paper menu over the slowly drifting world. */
+/** Title screen: a compass and menu over the slowly drifting world. */
 export class TitleScreen {
   readonly el: HTMLElement;
   private readonly page: HTMLElement;
@@ -65,12 +66,14 @@ export class TitleScreen {
     this.newsBadge = h('span.kq-news-badge', { 'aria-label': t('news.unseen'), title: t('news.unseen') });
     const newsBtn = h('button.kq-link.kq-news-link', { 'data-testid': 'title-news', onclick: () => cb.onNews?.() }, [h('span', t('title.news')), this.newsBadge]);
     this.refreshNews();
-    this.page = h('div.kq-title-page.kq-paper', [
-      h('h1', t('game.title')),
+    const [name, subtitle] = t('game.title').split(' ');
+    this.page = h('div.kq-title-page', [
+      h('div.kq-rose', { 'aria-hidden': 'true' }),
+      h('h1', { 'aria-label': t('game.title') }, [name, ' ', h('span', subtitle)]),
       h('p.note', t('title.headphones')),
       this.saveStatus,
       h('div.actions', [this.continueRow, this.newBtn, this.extrasEl, this.settingsBtn]),
-      h('p.controls', t('title.hint')),
+      h('details.controls', [h('summary', t('pause.controls')), h('p', t('title.hint'))]),
       h('div.kq-title-links', [newsBtn, h('button.kq-link', { onclick: () => cb.onLicences() }, t('title.licences'))]),
       h('p.kq-title-version', { 'data-testid': 'title-version' }, versionLabel()),
     ]);
@@ -79,7 +82,11 @@ export class TitleScreen {
 
   /** Move the first-paint loader only once the title is connected, keeping its viewport position. */
   adoptLoader(): void {
-    if (this.loader) this.el.append(this.loader.el);
+    if (!this.loader) return;
+    this.el.append(this.loader.el);
+    showStudio(this.el, this.page, () => {
+      if (!this.newBtn.disabled) this.focusStart();
+    });
   }
 
   /** Show or hide the „neu“ badge on „Neuigkeiten“ (newest notes not opened yet). */
@@ -104,8 +111,12 @@ export class TitleScreen {
     this.saveStatus.classList.toggle('kq-hidden', !unreadable && !storageUnavailable);
     this.settingsBtn.classList.toggle('kq-hidden', !titleHooks.openSettings);
     this.renderExtras(autosave);
-    if (!this.el.inert && (document.activeElement === document.body || this.el.contains(document.activeElement))) {
-      (canContinue ? this.startBtn : this.newBtn).focus();
+    this.focusStart();
+  }
+
+  private focusStart(): void {
+    if (!this.page.inert && !this.el.inert && (document.activeElement === document.body || this.el.contains(document.activeElement))) {
+      (this.startBtn.disabled ? this.newBtn : this.startBtn).focus();
     }
   }
 

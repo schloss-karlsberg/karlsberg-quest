@@ -233,6 +233,12 @@ for (const view of [
 
         bundle.release();
         await expect(page.getByTestId('title').getByTestId('title-loading')).toBeVisible();
+        const intro = page.getByTestId('studio-intro');
+        await expect(intro).toBeFocused();
+        await expect(intro.locator('.kq-studio-mark')).toHaveCSS('animation-name', 'none');
+        if (view.mobile) await intro.tap();
+        else await page.keyboard.press('Escape');
+        await expect(intro).toHaveCount(0);
         await expect(needle).toHaveCSS('animation-name', 'none');
         expect(await dial.boundingBox()).toEqual(before);
         await expect(page.getByTestId('title-new')).toBeDisabled();

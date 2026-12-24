@@ -279,7 +279,7 @@ test('compact HUD and paper pages fit campaign text and asymmetric safe areas', 
     pause: modal('Pause', `<div class="kq-menu">${button('Weiterspielen')}<div class="kq-pause-destinations">${['Aufgabenbuch', 'Karte', 'Ausrüstung und Talente', 'Album'].map(button).join('')}</div>${button('Einstellungen')}</div>`, 'kq-pause'),
     settings: modal('Einstellungen', `<div class="kq-settings"><nav class="kq-set-nav"><button class="kq-chip">Steuerung</button><button class="kq-chip">Grafik</button></nav><div class="kq-form"><label for="quality">Grafikqualität</label><select id="quality"><option>Niedrig</option></select></div></div>`),
     ending: modal('Was bleibt?', `<div class="kqs-end-choices">${['Ins Museum geben', 'Verbrennen', 'Behalten'].map((text) => `<button class="kqs-end-choice">${text}</button>`).join('')}</div>`, 'kqs-ending'),
-    title: `<div class="kq-title"><div class="kq-title-page kq-paper"><h1>Karlsberg Quest</h1><p class="note">Mit Kopfhörern spielen</p><div class="actions">${button('Weiterspielen')}${button('Neues Spiel')}${button('Einstellungen')}</div><div class="kq-title-links"><button class="kq-link">Neuigkeiten</button></div></div></div>`,
+    title: `<div class="kq-title"><div class="kq-title-page"><div class="kq-rose"></div><h1>Karlsberg <span>Quest</span></h1><p class="note">Mit Kopfhörern spielen</p><div class="actions">${button('Weiterspielen')}${button('Neues Spiel')}${button('Einstellungen')}</div><div class="kq-title-links"><button class="kq-link">Neuigkeiten</button></div></div></div>`,
     credits: `<div class="kq-party-strip"><ul class="kq-party-track"><li>Karlsberg Quest</li></ul></div><div class="kq-party-bar"><button class="kq-party-skip">Überspringen</button></div>`,
   };
   const vitals = '<div class="kq-dock kq-dock-vitals"><div class="kqc-vitals"><div class="kqc-row"><span class="lbl">Lebenskraft</span><span class="num">100 / 100</span></div><div class="kqc-track"></div></div></div>';
@@ -297,7 +297,7 @@ test('compact HUD and paper pages fit campaign text and asymmetric safe areas', 
     <canvas class="kq-minimap"></canvas>
   `);
   const css = [
-    'ui/styles.css', 'ui/hud-restyle.css', 'ui/touch.css',
+    'ui/title.css', 'ui/styles.css', 'ui/hud-restyle.css', 'ui/touch.css',
     'systems/quests/quests.css', 'systems/story/story.css', 'systems/npc/npc.css',
     'systems/minimap/minimap.css', 'systems/party/party.css', 'systems/progression/progression.css',
   ].map((path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')).join('\n');

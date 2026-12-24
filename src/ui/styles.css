@@ -1,3 +1,4 @@
+@import './title.css';
 /* Karlsberg Quest — field-book UI. Fonts: SIL OFL 1.1, self-hosted in public/fonts. */
 @font-face {
   font-family: 'IM Fell English';
@@ -162,72 +163,6 @@ body {
   color: var(--accent);
 }
 /* ---------- title ---------- */
-.kq-title {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  padding-left: max(5vw, 32px);
-  background:
-    radial-gradient(ellipse at 70% 40%, transparent 0 35%, rgba(10, 8, 6, 0.55) 80%),
-    linear-gradient(90deg, rgba(10, 8, 6, 0.75), rgba(10, 8, 6, 0.1) 55%, transparent);
-  z-index: 20;
-}
-.kq-title-page {
-  position: relative;
-  width: min(520px, 92vw);
-  padding: 46px 44px 34px 84px;
-  border-radius: 4px 10px 10px 4px;
-  transform: rotate(-1.2deg);
-}
-.kq-title-page h1 {
-  font-family: var(--sc);
-  font-weight: 400;
-  font-size: 52px;
-  line-height: 1;
-  margin: 0 0 4px;
-  letter-spacing: 0.01em;
-}
-.kq-title-page .note {
-  font-family: var(--hand);
-  font-size: 22px;
-  color: var(--accent);
-  transform: rotate(-2deg);
-  margin: 4px 0 22px;
-}
-.kq-title-page .actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-.kq-title-page .actions small {
-  display: block;
-  margin-top: 4px;
-}
-.kq-title-page .controls {
-  margin-top: 18px;
-  font-size: 13px;
-  color: var(--ink-soft);
-  line-height: 1.4;
-}
-/* Keep the action positions when the boot loader disappears. */
-.kq-title:has(> .kq-loader) {
-  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-  align-items: safe center;
-  overflow-y: auto;
-}
-.kq-title > .kq-loader {
-  --loader-brass: #765221;
-  --loader-needle: var(--accent);
-  color: var(--ink-soft);
-}
-.kq-title .kq-loader-display {
-  background: linear-gradient(165deg, var(--paper), var(--paper-2));
-  border-color: var(--paper-edge);
-  box-shadow: 0 4px 16px #14110d55;
-}
 .kq-root > .kq-loader--game,
 .kq-loader--context {
   top: 54px;
