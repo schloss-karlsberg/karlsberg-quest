@@ -21,6 +21,8 @@ test('release notes open at the top on a short viewport', async ({ page }) => {
   await page.goto('./?nosave&fresh&q=low&nowarm');
   const opener = page.getByTestId('title-news');
   await expect(opener).toBeVisible({ timeout: 90_000 });
+  // The menu is laid out behind the studio credit but inert until the reveal.
+  await expect(page.getByTestId('studio-intro')).toHaveCount(0);
   await opener.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Neuigkeiten' });
   await expect(dialog).toBeFocused();
@@ -110,6 +112,8 @@ test('pause and journal restore focus after opening pages and changing a filter'
   await expectVisibleFocus(settings);
 
   const opener = pause.getByTestId('pause-codex');
+  // The menu is laid out behind the studio credit but inert until the reveal.
+  await expect(page.getByTestId('studio-intro')).toHaveCount(0);
   await opener.press('Enter');
   dialog = page.getByRole('dialog', { name: 'Codex' });
   await expectNamedControls(dialog);
