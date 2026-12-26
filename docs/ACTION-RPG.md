@@ -1466,7 +1466,7 @@ arrived. Both final clues are recorded before the chapter can end.
 player does it. Handing in `q.k4.stellen` pays the horn and ends `k4_13`; Jost and the resting
 hounds stay. Once the conversation is closed, the prompt „E halten – Horn blasen“ owns E (Jost and
 clues wait, as at the kennel gate), three rings under the middle of the view count the notes, and
-each note has a caption („[Horn: lang – Ton 2 von 3]“). The horn is the synthesised natural horn the
+each note has a caption („[Horn: lang – Ton 2 von 3]“). The horn is the natural horn the
 hunt already uses; it sounds while the key is down.
 
 - A note counts after **2.2 s**; a breath of **0.6 s** follows. A key kept down blows all three
@@ -2356,6 +2356,20 @@ to stand still while a Streuner swings; after that it is answered like a nose gr
 required Zwinger Streuner encounter ground is exempt, and no other required fight lies within
 20 m of a patrol nose, so on the shipped routes the fight warning comes only from a fight that
 is dragged into a patrol. The kennel release and the 1796 lie-down keep their own rules.
+
+The closed kennel gate (July, `k3_8`) has a tell of its own, and it asks nothing of the player.
+One hound stands at the bars. Within 14 m the barking stops for 4 s and it sniffs („[Schnüffeln
+am Gitter]“); within 8 m of the gate, at least 2 s later, it growls („[Knurren hinter dem
+Gitter]“), then the pack breaks loose again. Each approach is told once; more than 20 m away
+arms it again. The wording differs from the patrols' cues, there is no alert, chip or chase, and
+„Riegel ziehen“ and the release work at every moment of it (`KENNEL_TELL` in
+`src/systems/hunt/modes.ts`).
+
+All hunt hounds bark, howl, growl and sniff with generated clips (`src/audio/clips.ts`,
+`public/sfx/hounds/`), pitched per hound. The spectral pack keeps its ghostly echo; the living
+hounds of the kennel sound dry. The synthesised voices step in until the clips are decoded, and
+when they cannot be loaded.
+
 `PATROL_SNIFF.enabled` (`src/systems/hunt/sniff.ts`) switches the nose and the fight warning off.
 
 | Sneak patrol | Nose | Side beat (x/z) |

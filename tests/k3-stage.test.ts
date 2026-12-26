@@ -4,7 +4,7 @@ import { pickColumns } from '../src/systems/fx/k3-blaze';
 import { AFTERNOON, C0_AFTER, COURT, DUSK, FIRE, STROH_CART, STROH_CART_SHOVE, cartAt, court, pathLength, strohCartRoll, walkerAt } from '../src/systems/fx/k3-crowd';
 import { FLIGHT, courtWindows, igniteOrder, nearestWindow, toCourt, torchArc } from '../src/systems/fx/k3-torch';
 import { gateFrame, leafAngle } from '../src/systems/hunt/kennelGate';
-import { KENNEL_DOOR_S, KENNEL_PASS, type KennelMode, kennelRoute, makeMode } from '../src/systems/hunt/modes';
+import { KENNEL_DOOR_S, KENNEL_PASS, KENNEL_TELL, type KennelMode, kennelRoute, makeMode } from '../src/systems/hunt/modes';
 import type { PlayerSense } from '../src/systems/hunt/perception';
 import { type PackOptions, PackSim, type SimWorld } from '../src/systems/hunt/sim';
 import type { ShellOpening } from '../src/systems/interiors/types';
@@ -207,6 +207,77 @@ describe('the Zwinger breakout (hunt kennel)', () => {
       expect(min).toBeGreaterThanOrEqual(2.8);
       expect(min).toBeLessThanOrEqual(6);
     }
+  });
+});
+
+describe('the tell at the closed kennel gate', () => {
+  const gate = { x: 1252, z: -1579 };
+  const world: SimWorld = {
+    heightAt: () => 300,
+    surfaceAt: () => 'meadow',
+    coverAt: () => 0,
+    bounds: () => ({ x0: -3000, z0: -3000, x1: 3000, z1: 3000 }),
+    trailBreakAt: () => null,
+  } as SimWorld;
+  const at = (d: number): PlayerSense => ({
+    x: gate.x + d, y: 300, z: gate.z, stance: 'stand', noise: 1, visibility: 1, lanternLit: true, speed: 4, flying: false,
+  });
+  const setup = () => {
+    const sim = new PackSim(world, null, {
+      x: 1222, z: -1572, radius: 12, intensity: 0.4, hounds: 7, pikeur: false, seed: 53, sight: 14, beacon: 65,
+      gentle: false, rauhnacht: false, mode: 'kennel', target: { x: 1220, z: -1572 }, via: [gate, { x: 1272, z: -1604 }],
+    } as PackOptions, at(40), null, makeMode);
+    /** Runs `seconds` with the player `d` m from the gate; returns the hounds' voices in order. */
+    const run = (d: number, seconds: number): string[] => {
+      const out: string[] = [];
+      for (let i = 0; i < seconds * 60; i++) {
+        for (const e of sim.update(1 / 60, at(d))) {
+          if (e.type === 'kennel-tell') out.push(e.kind);
+          else if (e.type === 'bay') out.push('bay');
+        }
+      }
+      return out;
+    };
+    return { sim, ctl: sim.ctl as KennelMode, run };
+  };
+
+  it('hushes the pack, sniffs on the approach and growls at the latch, once per approach', () => {
+    const { run } = setup();
+    const far = run(30, 6);
+    expect(far).toContain('bay');
+    expect(far).not.toContain('sniff');
+    expect(run(12, 3)).toEqual(['sniff']); // the barking has stopped
+    expect(run(6, 1)).toEqual(['growl']);
+    const lingering = run(6, 20);
+    expect(lingering).toContain('bay'); // and breaks loose again
+    expect(lingering).not.toContain('sniff');
+    expect(lingering).not.toContain('growl');
+    run(30, 1);
+    expect(run(12, 3)).toContain('sniff');
+  });
+
+  it('comes from the bars, and a player who runs straight to the latch still hears both apart', () => {
+    const { sim, ctl, run } = setup();
+    run(30, KENNEL_TELL.settle + 0.5);
+    expect(Math.hypot(ctl.watcher!.x - gate.x, ctl.watcher!.z - gate.z)).toBeLessThan(4.5);
+    expect(run(6, KENNEL_TELL.growlAfter - 0.2)).toEqual(['sniff']);
+    expect(run(6, 0.5)).toEqual(['growl']);
+    expect(sim.caught).toBeNull();
+  });
+
+  it('never punishes: a noisy, lit player at the latch raises no alert, and the release works mid-tell', () => {
+    const { sim, ctl, run } = setup();
+    run(30, 3);
+    const alert = sim.alert;
+    run(6, 1);
+    expect(sim.alert).toBe(alert);
+    expect(sim.state).toBe('searching');
+    ctl.release(at(6));
+    expect(ctl.phase).toBe('out');
+    expect(ctl.watcher).toBeNull();
+    expect(run(6, 25)).not.toContain('growl');
+    expect(ctl.phase).toBe('gone');
+    expect(sim.caught).toBeNull();
   });
 });
 

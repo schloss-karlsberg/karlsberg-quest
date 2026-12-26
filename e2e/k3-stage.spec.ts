@@ -118,6 +118,28 @@ test('K3 on stage: Ehrenhof, torch, fire from outside, Zwinger', async ({ page }
   expect(gate.prompt).toBe(true);
   expect(gate.open).toBe(false);
   await shot(page, 'zwinger-gate');
+  // the hound at the bars: a sniff, then a growl, with captions; the latch stays offered and the
+  // patrol chip never shows
+  const tell = async (kind: 'sniffed' | 'growled', caption: string) => {
+    const seen = await page.evaluate((want) => {
+      const k = window.kq as Any;
+      for (let i = 0; i < 60 && k.hunt.kennel().tell !== want; i++) k.step(5);
+      k.step(2);
+      const chip = document.querySelector<HTMLElement>('.kq-court-meter[data-cue]');
+      return { ...k.hunt.kennel(), text: document.querySelector('.kq-subtitles')?.textContent ?? '', cue: chip?.dataset.cue ?? 'hidden', state: k.hunt.state().state };
+    }, kind);
+    console.log(`[k3stage] tell ${JSON.stringify(seen)}`);
+    expect(seen.tell).toBe(kind);
+    expect(seen.text).toContain(caption);
+    expect(seen.prompt).toBe(true);
+    expect(seen.open).toBe(false);
+    expect(seen.cue).toBe('hidden');
+    expect(seen.state).toBe('searching');
+  };
+  await tell('sniffed', '[Schnüffeln am Gitter]');
+  await shot(page, 'zwinger-sniff');
+  await tell('growled', '[Knurren hinter dem Gitter]');
+  await shot(page, 'zwinger-growl');
   await page.evaluate(() => {
     const k = window.kq as Any;
     k.press('KeyE', 1);

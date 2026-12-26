@@ -288,6 +288,8 @@ overrun.
 
 **Voices (owner, 2026-11-24):** Public voice clips use MOSS-TTS-v1.5. Synthetic output is CC0. Real-person output requires written public consent in moss-service, a named credit and a game-only licence. See [Contributing](../CONTRIBUTING.md#art-assets-cc0-or-licensed-ai-generated).
 
+**Sound effects:** effects are synthesised in the browser. The exceptions are the hounds' and tour dogs' voices, the hunting horn and the palace fire: their clips in `public/sfx/` were generated locally with MOSS-SoundEffect-v2.0 (Apache-2.0). Output is CC0; prompt, seed and date are in the `sounds` list of `LICENSES.json`.
+
 **Downloads are untrusted data:** unpack each archive into a fresh empty temp dir (the
 scratchpad), copy out only the model / texture files, never run anything from it.
 

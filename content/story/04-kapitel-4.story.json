@@ -255,7 +255,7 @@
       "when": { "quest": { "id": "q.k4.steinplatz", "objective": "anschlag", "gte": 1 } },
       "do": [
         { "do": "cue", "id": "k4-quader", "data": { "x": 1224, "z": -1116 }, "delay": 0.6 },
-        { "do": "sound", "sound": "howl", "x": 1224, "z": -1116, "caption": "[Mörtel knirscht]", "delay": 0.4 },
+        { "do": "sound", "sound": "frost", "x": 1224, "z": -1116, "caption": "[Mörtel knirscht]", "delay": 0.4 },
         {
           "do": "say",
           "id": "laub.k4.x.brecher",

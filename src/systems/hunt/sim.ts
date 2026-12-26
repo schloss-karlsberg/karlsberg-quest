@@ -194,6 +194,8 @@ export type SimEvent =
   | { type: 'horn'; signal: HornSignal; x: number; z: number; pursued?: true }
   | { type: 'bay'; idx: number; kind: 'howl' | 'bark' | 'growl' }
   | { type: 'sniff'; idx: number; duration: number; teach: boolean }
+  /** kennel: the hound at the closed bars sniffs at the player, then growls. A mood, never a threat. */
+  | { type: 'kennel-tell'; idx: number; kind: 'sniff' | 'growl' }
   | { type: 'caught'; by: number; soft?: boolean }
   | { type: 'drive-retreat' }
   | { type: 'stand-warning'; idx: number }

@@ -136,6 +136,10 @@ export const AREA_RULES: readonly AreaRule[] = [
   { paths: ['src/assets/manifests/**', 'public/assets/models/**', 'public/assets/textures/**', 'public/assets/hdri/**'], run: models, why: 'models and textures' },
   { paths: ['public/assets/LICENSES.json'], run: ['art', 'story'], why: 'licence credits page' },
   { paths: ['public/voice/**'], run: ['voice', 'tour-slice', 'quests'], why: 'voice clips' },
+  { paths: ['public/sfx/hounds/**'], run: ['hunt', 'k3-stage'], why: 'hound voices' },
+  { paths: ['public/sfx/dogs/**'], run: ['tour-slice'], why: 'tour dogs' },
+  { paths: ['public/sfx/fire/**'], run: ['fx', 'k3-stage'], why: 'fire' },
+  { paths: ['public/sfx/horn/**'], run: ['hunt', 'hunt-ext', 'story'], why: 'horn' },
 
   // --- Feature systems ---------------------------------------------------------------------------
   { paths: ['src/systems/ambience/**'], run: ['fx', 'skills'], why: 'ambience' },

@@ -158,7 +158,7 @@ export const de: Record<string, string> = {
   'licences.fonts': 'Schriften: IM Fell English (Igino Marini) und Caveat (The Caveat Project Authors), SIL Open Font License 1.1.',
   'licences.fonts.texts': 'Lizenztexte:',
   'licences.files': 'Dateien:',
-  'licences.audio': 'Geräusche und Musik werden im Browser erzeugt (Web Audio), keine fremden Aufnahmen.',
+  'licences.audio': 'Geräusche und Musik werden im Browser erzeugt (Web Audio), keine fremden Aufnahmen. Hundelaute, Jagdhorn und Schlossbrand sind synthetisch, lokal erzeugt mit MOSS-SoundEffect-v2.0 (Apache-2.0); Ausgabe CC0.',
   'licences.trademarks': 'Marken gehören ihren Inhabern. Dieses unabhängige Fanprojekt steht in keiner Verbindung zur Stadt Homburg, zum WaldPark Schloss Karlsberg oder zu einer Brauerei und wird von ihnen nicht unterstützt.',
   'licences.code': 'Programmcode: Karlsberg Quest, MIT-Lizenz (Karlsberg-Quest-Mitwirkende).',
 

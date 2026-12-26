@@ -84,6 +84,9 @@ addStrings('de', {
   'hunt.bite.last': '[Zähne im Mantel – du stolperst] Noch ein Biss, dann haben sie dich.',
   'hunt.stand': '[Die Meute stellt dich – der Kreis schließt sich]',
   'hunt.stand.break': '[Sie lassen dich nicht durch]',
+  // not the patrols' „[Schnüffeln]“ / „[Knurren]“: those ask the player to stop, these do not
+  'hunt.kennel.sniff': '[Schnüffeln am Gitter]',
+  'hunt.kennel.growl': '[Knurren hinter dem Gitter]',
   'hunt.kennel.open': '[Gittertüren schlagen auf]',
   'hunt.noise': '[Ein Hund hebt den Kopf und trabt zum Geräusch]',
   'hunt.kennel.prompt': 'Riegel ziehen',
