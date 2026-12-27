@@ -141,6 +141,7 @@ export const AREA_RULES: readonly AreaRule[] = [
   { paths: ['src/systems/ambience/**'], run: ['fx', 'skills'], why: 'ambience' },
   { paths: ['src/systems/animals/**', 'src/systems/fauna/**'], run: ['animals', 'tour-slice', 'party', 'photo', 'cinematic', 'hunt-ext'], why: 'animals' },
   { paths: ['src/systems/barks/**'], run: ['npc', 'tour-slice', 'walk'], why: 'barks' },
+  { paths: ['src/systems/say/**'], run: ['voice', 'skills'], why: 'the „Etwas sagen“ key' },
   { paths: ['src/systems/bleiche/**'], run: ['chapter-k1-quelle', 'quelle', 'chapter-k1'], why: 'Bleiche' },
   // characters/rig.ts also drives the enemy rigs (combat/rigged.ts), court props and the scenery.
   {

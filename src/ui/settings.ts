@@ -2,7 +2,7 @@ import type { Settings, SettingsStore } from '../core/save';
 import { t } from '../i18n';
 import { type Action, REBINDABLE, bindKey, diffBindings, effectiveBindings } from '../player/input';
 import { GRAPHICS_LEVELS } from '../render/quality';
-import { clear, h } from './dom';
+import { clear, h, isTouchUi } from './dom';
 import { tabStops } from './focus';
 
 /**
@@ -241,7 +241,7 @@ function keyBindings(settings: SettingsStore): HTMLElement {
     clear(body);
     refreshLabels.length = 0;
     const eff = effectiveBindings(settings.state.bindings ?? {});
-    for (const a of REBINDABLE) {
+    for (const a of REBINDABLE.filter((action) => action !== 'say' || !isTouchUi())) {
       const keys = h('td.keys');
       for (const code of eff[a]) {
         const label = h('span', keyLabel(code));

@@ -103,6 +103,7 @@ cuts ferns and grass, and chestnuts can be thrown from the first one picked up (
 | **Bannlicht** (lantern flare) | **RMB** or **G** | Cone; stuns spectral enemies, makes Irrlichter hittable, scatters the pack |
 | **Schnellgegenstand** (quick-use) | **H** | Kräuterbalsam by default. Choose the item in the Ausrüstung section. |
 | **Kastanie werfen** (§7.1) | **F**: hold shows the arc and the landing ring, letting go throws; a tap throws at once | Needs a chestnut in the pack. Touch: the „Kastanie“ button in the thumb arc, shown with the count while there are chestnuts. |
+| **Etwas sagen** | **J** (desktop only, no touch button) | A fun extra: the player character repeats one of his recorded lines, shuffled. Silent during dialogue, scenes, menus, photo mode and at memorial places; story speech cuts it off (`src/systems/say/`). |
 | **Fähigkeiten** (abilities, §4.2): Ausfall · Erdstoß · Wirbel | **T** · **Z** (Y on a US layout) · **U** | Unlocked at levels 2 · 4 · 6; one row of free keys; a HUD slot each with a cooldown ring |
 | Talk / examine / pick up / listen (hold) | **E** | Accept / turn in quests in the conversation |
 | **Das Horn blasen** (Chapter 5, at the Zwinger) | **hold E** (touch: hold Aktion) | Three long notes, 2.2 s each. One long hold blows all three; a note let go early breaks off and is blown again (§11.4) |

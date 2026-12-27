@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-27 | **„Etwas sagen“ (J, desktop only).** A fun extra for demos: the player character repeats one of seven recorded tour lines, shuffled, each once before any repeats. It never talks over dialogue or a scene, story speech cuts it off, and it changes no story state or save. |
 | unreleased | 2026-12-15 | **1.0 stays German-only (D-013).** English localisation moves from M9 to 1.1 ([TASK-247](../.mc/tasks/todo/TASK-247-english-localisation-1-1.md)); the rating self-check draft is [`release/rating.md`](release/rating.md) and the press kit is [`press/README.md`](press/README.md). |
 | unreleased | 2026-12-14 | **Mist right after Laub's introduction.** The guided first fight starts with no pause after Laub's introduction in 1789 (0.4 s earlier); his „Achtung“ comes with the mist. The rest of the wait after the time shift is the spoken introduction itself. |
 | unreleased | 2026-12-09 | **Group photo pose.** While the phone is up at the car park photo, the tour group looks into the lens and waves now and then, each visitor on their own rhythm, so about a third wave at a time and never all at once. Reduced motion keeps the look without waves. The pose ends when the phone goes down or the group walks on. |
