@@ -146,17 +146,13 @@
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-kq-reduced-motion]) .kq-title::before { animation: title-dust 9s -3s infinite ease-in-out; }
   html:not([data-kq-reduced-motion]) .kq-title::after { animation: title-dust 13s -9s infinite ease-in-out; }
-  html:not([data-kq-reduced-motion]) .kq-studio-mark { animation: studio-in .25s ease-out both; }
-  html:not([data-kq-reduced-motion]) .kq-studio { animation: studio-out .25s .95s both; }
+  html:not([data-kq-reduced-motion]) .kq-studio.painted { animation: studio-out .25s 1s both; }
   html:not([data-kq-reduced-motion]) .kq-title:not(:has(.kq-studio)) .kq-rose { animation: compass-settle 1.6s ease-out; }
 }
 @keyframes title-dust {
   0% { opacity: 0; transform: translate(-2vw, 8vh); }
   45% { opacity: .9; }
   100% { opacity: 0; transform: translate(3vw, -12vh); }
-}
-@keyframes studio-in {
-  from { opacity: 0; transform: scale(.88); }
 }
 @keyframes studio-out { to { opacity: 0; } }
 @keyframes compass-settle { from { transform: rotate(-50deg); } }

@@ -218,11 +218,11 @@ for (const view of [
         await page.emulateMedia({ reducedMotion: 'reduce' });
       }
 
-      // Hold the studio credit's 1.2 s auto-dismiss, so a slow runner can inspect and skip it.
+      // Hold both of the studio credit's auto-dismiss timers, so a slow runner can inspect and skip it.
       await page.addInitScript(() => {
         const real = window.setTimeout.bind(window);
         window.setTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]) =>
-          real(fn, ms === 1200 ? 600_000 : ms, ...args)) as typeof window.setTimeout;
+          real(fn, ms === 1250 || ms === 3000 ? 600_000 : ms, ...args)) as typeof window.setTimeout;
       });
 
       try {
