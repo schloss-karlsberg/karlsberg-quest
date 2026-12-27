@@ -216,7 +216,8 @@ describe('input contract', () => {
     }
     expect(SHARED_KEYS).toContainEqual(['interact', 'attack']);
     expect(SHARED_KEYS).toContainEqual(['up', 'dodge']);
-    expect(Object.values(DEFAULT_BINDINGS).flat()).not.toContain('KeyJ');
+    // J was the journal's key; only the „Etwas sagen“ extra has it now
+    expect(Object.entries(DEFAULT_BINDINGS).filter(([, codes]) => codes.includes('KeyJ')).map(([a]) => a)).toEqual(['say']);
     expect(DEFAULT_BINDINGS.lockOn).toContain('Tab');
   });
 });

@@ -747,7 +747,8 @@ describe('lock-on targeting', () => {
   });
   it('lock-on keys: Tab and the middle mouse button, rebindable', () => {
     expect(DEFAULT_BINDINGS.lockOn).toEqual(['Tab', 'Mouse1']);
-    expect(Object.values(DEFAULT_BINDINGS).flat()).not.toContain('KeyJ');
+    // J was the journal's key; only the „Etwas sagen“ extra has it now
+    expect(Object.entries(DEFAULT_BINDINGS).filter(([, codes]) => codes.includes('KeyJ')).map(([a]) => a)).toEqual(['say']);
     expect(REBINDABLE).toContain('lockOn');
     expect(REBINDABLE).toContain('cameraMode');
   });

@@ -2222,6 +2222,17 @@ pause the logic.
   `restore()`. Tests: `tests/walk-{route,walker,group,system}.test.ts`, `e2e/walk.spec.ts` (demo
   arrival, leash, snap + warp, perf with 16 bodies at high / low, screenshots `test-results/walk/`).
 
+### say (`src/systems/say/`) – the „Etwas sagen“ key
+
+- Action `say` (**J**, rebindable, desktop only: no touch button, hidden from the key lists in touch
+  mode). `lines.ts` lists the recorded `player` lines it may repeat; `ShuffleBag` plays each once
+  before any repeats.
+- Separate from the story: its own `VoiceClips` / `Voice` on the voice bus and a `hud.subtitle`
+  caption. It emits nothing and writes no state.
+- `sayBlocked` (pure) covers touch, pause, menus, story dialogue (`storySpeech.busy`), any other
+  voice (`audio.voices`), scenes, echoes, conversations, photo mode and memorial places. The same
+  rules stop a running line, and `dialogue:say` stops it at once.
+
 ### notes (`src/systems/notes/`) – F8 notes, local telemetry; keyboard turning
 
 - **F8** (window keydown, not an `Action`: no clash with the bindings; F3 is the perf HUD, F5 the

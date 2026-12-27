@@ -37,6 +37,11 @@ function append(el: Node, kids: unknown[]): void {
   }
 }
 
+/** Touch controls are up (src/ui/touch.ts): desktop-only keys are not listed. */
+export function isTouchUi(): boolean {
+  return typeof document !== 'undefined' && document.documentElement?.hasAttribute?.('data-kq-touch') === true;
+}
+
 export function clear(el: HTMLElement): void {
   while (el.firstChild) el.removeChild(el.firstChild);
 }

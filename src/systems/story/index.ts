@@ -497,6 +497,7 @@ class StoryRuntime {
         return !!line && line.priority !== 'low';
       },
       get payoutReady() { return story.presenter.payoutReady; },
+      get busy() { return story.presenter.busy; },
       get currentId() { return story.presenter.current?.id; },
       get reading() { return this.active && story.presenter.reading; },
       get holdsBarks() { return story.holdsBarks(); },

@@ -47,6 +47,7 @@ parts are labelled as fiction in the Codex.
 | Crouch (sneak) | C |
 | Interact / talk | E |
 | Smartphone camera (in the present) | N |
+| Say something (a recorded line, just for fun; desktop only) | J |
 | First / third person | F5 · mouse wheel to zoom |
 | Turn without the mouse | ← / → |
 
