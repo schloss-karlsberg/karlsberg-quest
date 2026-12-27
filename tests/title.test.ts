@@ -13,10 +13,11 @@ import { type TitleAction, TitleScreen, titleHooks } from '../src/ui/title';
 
 let extraActions: (() => TitleAction[]) | undefined;
 const clicks = new Map<string, () => void | Promise<void>>();
+let titleKeydown: (event: unknown) => void;
 const elements = new Map<string, { disabled: boolean; textContent: string; classes: Set<string> }>();
 
 vi.mock('../src/ui/dom', () => ({
-  h: (selector: string, props?: { onclick?: () => void | Promise<void>; disabled?: boolean; 'data-testid'?: string }, text?: string) => {
+  h: (selector: string, props?: { onclick?: () => void | Promise<void>; onkeydown?: (event: unknown) => void; disabled?: boolean; 'data-testid'?: string }, text?: string) => {
     const classes = new Set(selector.split('.').slice(1));
     const el = {
       disabled: props?.disabled ?? false,
@@ -31,6 +32,7 @@ vi.mock('../src/ui/dom', () => ({
       replaceChildren() {},
     };
     const id = props?.['data-testid'];
+    if (id === 'title') titleKeydown = props!.onkeydown!;
     if (id) {
       elements.set(id, el);
       if (props?.onclick) clicks.set(id, props.onclick);
@@ -481,5 +483,22 @@ describe('title actions', () => {
     titleHooks.beforeNewGame = async () => true;
     await clicks.get('title-new')!();
     expect(onStart).toHaveBeenCalledExactlyOnceWith('new');
+  });
+});
+
+describe('held activation keys', () => {
+  function press(key: string, repeat: boolean, onButton = true) {
+    const preventDefault = vi.fn();
+    titleKeydown({ key, repeat, preventDefault, target: { closest: () => (onButton ? {} : null) } });
+    return preventDefault.mock.calls.length > 0;
+  }
+
+  it('ignores auto-repeat on title buttons only', () => {
+    setup(true);
+    expect(press('Enter', true)).toBe(true);
+    expect(press(' ', true)).toBe(true);
+    expect(press('Enter', false)).toBe(false);
+    expect(press('ArrowRight', true)).toBe(false);
+    expect(press(' ', true, false)).toBe(false); // text inputs keep repeating
   });
 });

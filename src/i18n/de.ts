@@ -4,6 +4,8 @@
  */
 export const de: Record<string, string> = {
   'game.title': 'Karlsberg Quest',
+  'title.presents': 'präsentiert',
+  'title.skip': 'Überspringen',
   'title.continue': 'Weiter',
   'title.newGame': 'Neues Spiel',
   'save.unavailable': 'Der Spielstand ist nicht verfügbar. Der Browserspeicher ist voll oder gesperrt.',
