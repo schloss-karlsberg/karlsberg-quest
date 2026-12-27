@@ -104,10 +104,15 @@ export function footstep(am: AudioManager, dest: AudioNode | null, surface: stri
     case 'water':
       noiseBurst(am, dest, { freq: 700 * r, q: 0.6, duration: 0.35, gain: 0.25 * loud, type: 'lowpass', attack: 0.03 });
       break;
-    case 'forest':
-      noiseBurst(am, dest, { freq: 1400 * r, q: 0.7, duration: 0.2, gain: 0.13 * loud });
-      if (Math.random() < 0.12) noiseBurst(am, dest, { freq: 3200, q: 4, duration: 0.03, gain: 0.25, when: 0.05 }); // twig
+    case 'forest': {
+      // Leaf litter: a soft, dry rustle from three wide layers. No resonant „twig“: it was heard as
+      // a stray chirp every couple of seconds.
+      const v = 0.9 + Math.random() * 0.2;
+      noiseBurst(am, dest, { freq: 500 * v, q: 0, duration: 0.11, gain: 0.095 * loud, type: 'lowpass', attack: 0.015 });
+      noiseBurst(am, dest, { freq: 2200 * v, q: 0, duration: 0.16, gain: 0.065 * loud, type: 'lowpass', attack: 0.025 });
+      noiseBurst(am, dest, { freq: 1900 * v, q: 0.6, duration: 0.08, gain: 0.06 * loud, attack: 0.015, when: 0.03 + Math.random() * 0.035 });
       break;
+    }
     default:
       noiseBurst(am, dest, { freq: 520 * r, q: 0.9, duration: 0.13, gain: 0.15 * loud, type: 'lowpass' });
   }
