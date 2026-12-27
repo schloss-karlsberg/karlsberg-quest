@@ -37,7 +37,7 @@ export function showStudio(host: HTMLElement, menu: HTMLElement, onFinish: () =>
     menu.inert = false;
     onFinish();
   }
-  const timer = setTimeout(finish, 2600);
+  const timer = setTimeout(finish, 1200);
   credit.onclick = finish;
   credit.onkeydown = (event) => {
     if (event.key === 'Escape') {

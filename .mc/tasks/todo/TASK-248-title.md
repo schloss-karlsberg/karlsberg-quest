@@ -7,7 +7,7 @@ status: review
 priority: 3
 tags: [ui]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-27
 ---
 
 # Studio intro and title menu
@@ -27,3 +27,5 @@ Branch: feat/task-248-title
 PR: https://github.com/schloss-karlsberg/karlsberg-quest/pull/282
 
 Studio and menu implemented. Desktop and phone previews captured. Typecheck, validation and production build passed. See the PR for browser and unit results.
+
+Owner feedback (2026-12-27): the studio credit now lasts 1.2 s instead of 2.6 s (0.25 s fade in and out).

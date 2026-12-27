@@ -146,8 +146,8 @@
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-kq-reduced-motion]) .kq-title::before { animation: title-dust 9s -3s infinite ease-in-out; }
   html:not([data-kq-reduced-motion]) .kq-title::after { animation: title-dust 13s -9s infinite ease-in-out; }
-  html:not([data-kq-reduced-motion]) .kq-studio-mark { animation: studio-in .8s ease-out both; }
-  html:not([data-kq-reduced-motion]) .kq-studio { animation: studio-out .6s 2s both; }
+  html:not([data-kq-reduced-motion]) .kq-studio-mark { animation: studio-in .25s ease-out both; }
+  html:not([data-kq-reduced-motion]) .kq-studio { animation: studio-out .25s .95s both; }
   html:not([data-kq-reduced-motion]) .kq-title:not(:has(.kq-studio)) .kq-rose { animation: compass-settle 1.6s ease-out; }
 }
 @keyframes title-dust {
