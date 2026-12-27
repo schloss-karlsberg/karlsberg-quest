@@ -1,5 +1,91 @@
 # Changelog
 
+## [0.17.0](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.16.2...v0.17.0) (2026-12-27)
+
+
+### Features
+
+* **audio:** a real horn blast with its ring-out, and five pack howls ([c610cfb](https://github.com/schloss-karlsberg/karlsberg-quest/commit/c610cfb505116d6fa2011530f9433c737e886a1e))
+* **audio:** generated clips for the horn, the palace fire and the tour dogs ([8fbafd7](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8fbafd7f1916a50ece53b50d361b38206f38d49c))
+* **audio:** generated voices for the hunt's hounds ([699596f](https://github.com/schloss-karlsberg/karlsberg-quest/commit/699596f0832f2af6fe17d3b160c46f60e3adecd2))
+* **content:** cast and voice Jost, Soll, Hanne and the court (chapter 2) ([bd3ece9](https://github.com/schloss-karlsberg/karlsberg-quest/commit/bd3ece903e67705f5e2ef6c01aafe7c9e76b9ce7))
+* **content:** cast and voice Jost, Soll, Hanne and the court (chapter 2) ([9555ef4](https://github.com/schloss-karlsberg/karlsberg-quest/commit/9555ef44fd2a8e0e485a4ba9450acc2e05561cf1))
+* **content:** cast old Jost and the modern doubles, map two historical speakers (WIP) ([868758d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/868758d0ade51bfb016d05f844f1a186fddd216f))
+* **content:** control-neutral Laub lines, ending and epilogue rewrites, and their voices ([04d1197](https://github.com/schloss-karlsberg/karlsberg-quest/commit/04d119770e6a328966de3fc012f33bd8faabfa5d))
+* **content:** control-neutral Laub lines, ending and epilogue rewrites, and their voices ([8ac47bf](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8ac47bf80cbb23681630258e2824c3ab34886b69))
+* **content:** re-cast Soll and Liese and re-record their 64 lines ([3666bd0](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3666bd062c55519e42fd0a4d4f3418a50215a7df))
+* **content:** re-cast Soll and Liese and re-record their 64 lines ([a938a46](https://github.com/schloss-karlsberg/karlsberg-quest/commit/a938a46c36f007cc28607bb859f7ff7467e7dc44))
+* **content:** voice old Jost, the modern doubles and two mapped historical speakers ([1189dde](https://github.com/schloss-karlsberg/karlsberg-quest/commit/1189dde72159b66028c2ec0c7ae3307089ad851f))
+* **content:** voice old Jost, the modern doubles and two mapped historical speakers ([2ac4079](https://github.com/schloss-karlsberg/karlsberg-quest/commit/2ac407925736708680c2acd958c7a18ff875cfe0))
+* **content:** voice the demo path for Laub, Marlene and Imhoff ([029d38e](https://github.com/schloss-karlsberg/karlsberg-quest/commit/029d38ed4fc29e266536fadd4dacf2e2fdf2e5ec))
+* **content:** voice the demo path for Laub, Marlene and Imhoff ([a525ae3](https://github.com/schloss-karlsberg/karlsberg-quest/commit/a525ae3cb3096ca5adb3d263cf60cac6b8d44302))
+* **content:** voice the Hof, Flucht, Nacht and Steinbruch cast, barks and epilogue ([215a0b8](https://github.com/schloss-karlsberg/karlsberg-quest/commit/215a0b8ab5bd5dfd6fca175de33d44039b9428e9))
+* **content:** voice the Hof, Flucht, Nacht and Steinbruch cast, barks and epilogue ([45f95e3](https://github.com/schloss-karlsberg/karlsberg-quest/commit/45f95e30b20fff1aa34d334ae32a07f3c7335a2c))
+* **content:** voice the rest of Laub and Marlene ([c1068a5](https://github.com/schloss-karlsberg/karlsberg-quest/commit/c1068a53918e3daa28b223c4e584d2db80503309))
+* **content:** voice the rest of Laub and Marlene ([62d3934](https://github.com/schloss-karlsberg/karlsberg-quest/commit/62d3934d61f8680fe47e75509700f6b3030ff227))
+* **content:** voice the tour walk remarks and kastanie12, guard the demo path and Opus peaks ([60dd0ad](https://github.com/schloss-karlsberg/karlsberg-quest/commit/60dd0ad1b044c501fb861faaa05f233034a32ee4))
+* **content:** voice the tour walk remarks and kastanie12, guard the demo path and Opus peaks ([aa96efb](https://github.com/schloss-karlsberg/karlsberg-quest/commit/aa96efb8ffb4f3143fff036a9749c50c5c11b44c))
+* **story:** a tell at the kennel gate, and generated sounds for hounds, horn and fire ([#283](https://github.com/schloss-karlsberg/karlsberg-quest/issues/283)) ([1dca845](https://github.com/schloss-karlsberg/karlsberg-quest/commit/1dca84579b978ac7f1bf3b038dc317a76e9ea941))
+* **story:** credit the development team and the play testers ([48dfd44](https://github.com/schloss-karlsberg/karlsberg-quest/commit/48dfd449d5df67648ac5f49ba3fae60e56da16fa))
+* **story:** credit the development team and the play testers ([#284](https://github.com/schloss-karlsberg/karlsberg-quest/issues/284)) ([67785ad](https://github.com/schloss-karlsberg/karlsberg-quest/commit/67785adcd020c7b66437c024fc07294298d15f5f))
+* **story:** let the player character say a line on a key press ([6896cc4](https://github.com/schloss-karlsberg/karlsberg-quest/commit/6896cc4e8f9ad919c0d02a58343cf7efef763963))
+* **story:** let the player character say a line on a key press ([#286](https://github.com/schloss-karlsberg/karlsberg-quest/issues/286)) ([ceae69c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ceae69c50f22316b3170bdc3d837c759cae2b9ba))
+* **story:** let the tour group pose for the group photo ([fc1f389](https://github.com/schloss-karlsberg/karlsberg-quest/commit/fc1f3890f3468ac7f4fc2c19353e6b8cdb53b14d))
+* **story:** let the tour group pose for the group photo ([3b5a37b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3b5a37be4e59bcbd2e735b1c8feb3e507e18ff29))
+* **story:** the hounds sniff and growl at the closed kennel gate ([8eb9016](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8eb901620addcffb40364295422f88f4f2a86e07))
+* **ui:** open with a rooster emblem and compass title menu ([a831532](https://github.com/schloss-karlsberg/karlsberg-quest/commit/a831532f21d0e902508d99a55d3f59d505f8f26a))
+* **ui:** open with a studio intro and gilded title menu ([#282](https://github.com/schloss-karlsberg/karlsberg-quest/issues/282)) ([8787109](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8787109897767f6d9e7ce0e1894288a443fe4a66))
+* **ui:** shorten the studio intro ([2fa1be6](https://github.com/schloss-karlsberg/karlsberg-quest/commit/2fa1be69551972f440a3790ae3d52b674353ee1f))
+
+
+### Bug Fixes
+
+* **camera:** ease the fight pin so the lens does not jump ([d508e2d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/d508e2d93bf1699ba6ff6fc4d904d0faa5c9cc37))
+* **camera:** keep the character in frame when a wall cuts the fight boom short ([7cdf188](https://github.com/schloss-karlsberg/karlsberg-quest/commit/7cdf188d56ab662a4a67fd5dad01462a93f3d6c2))
+* **camera:** keep the player in frame in the first fight; clear the title card of the avatar ([3257058](https://github.com/schloss-karlsberg/karlsberg-quest/commit/3257058ff3aa4195093aa1853212c15a4d6e093b))
+* **content:** sync the fallback epilogue objects from the endings generator ([864ffc1](https://github.com/schloss-karlsberg/karlsberg-quest/commit/864ffc115e4bdbb924d9da7f44f5857c7ede6b0d))
+* **render:** roll off sunlit palace highlights so the Ehrenhof ground floor keeps its form ([c1c8c83](https://github.com/schloss-karlsberg/karlsberg-quest/commit/c1c8c83e4d0ec8925056ef39916fc8be616b45f7))
+* **render:** smoother era shift, bark preload, Bleiche pickup reach ([7b4cb0c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/7b4cb0c073df8044d14a75ac794a2821315cec93))
+* **render:** smoother era shift, bark preload, Bleiche pickup reach ([c9afdaa](https://github.com/schloss-karlsberg/karlsberg-quest/commit/c9afdaac63927623b36c29a0f9bae51eecaa0410))
+* **render:** stop the 1789 bloom from whiting out the Ehrenhof facade ([116e58c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/116e58c21bafed664b5fb4c02f094b92736a7e74))
+* **render:** stop the 1789 bloom from whiting out the Ehrenhof facade ([e02a832](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e02a8323ea728c6bfc4dea5faf63e8c99cae8fb8))
+* replace the chirping leaf-litter footstep with a soft rustle ([5ea16bc](https://github.com/schloss-karlsberg/karlsberg-quest/commit/5ea16bc167660ce71df9ce4420019c47e3608f5c))
+* replace the chirping leaf-litter footstep with a soft rustle ([#285](https://github.com/schloss-karlsberg/karlsberg-quest/issues/285)) ([d8d567d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/d8d567d9ef64a8f33b02668ae78280a4ae5c62a0))
+* **story:** end the deer stop while the camera stays open; clearer fight prompt ([11c13f2](https://github.com/schloss-karlsberg/karlsberg-quest/commit/11c13f205c775a94ee09fbf3b2d58cb35310b05f))
+* **story:** end the deer stop while the camera stays open; clearer fight prompt ([858e766](https://github.com/schloss-karlsberg/karlsberg-quest/commit/858e766cbe196e85d7ada4264553d30f84fcc41e))
+* **story:** keep bark clips in their own cache so they never evict beat clips ([8bd12c7](https://github.com/schloss-karlsberg/karlsberg-quest/commit/8bd12c72cf5b77d5cb93f496080847ca6134ddbc))
+* **story:** keep bark clips in their own cache so they never evict beat clips ([c6c2d93](https://github.com/schloss-karlsberg/karlsberg-quest/commit/c6c2d9391694848528e97d912a9d626d47efb982))
+* **story:** lift the kennel sniff and growl over the roar of the fire ([38651e1](https://github.com/schloss-karlsberg/karlsberg-quest/commit/38651e1bd6b2d3f6a3bd5cec53c54b53ab2dd785))
+* **story:** start the fog fight as Laub's introduction ends ([2a34c84](https://github.com/schloss-karlsberg/karlsberg-quest/commit/2a34c84b048977402c7e34c649ba30516b028833))
+* **story:** start the fog fight as Laub's introduction ends ([250e956](https://github.com/schloss-karlsberg/karlsberg-quest/commit/250e9566e0364ac5a7802612b7975ff46e33103e))
+* **story:** voice warm-up for the next beat, fight prompt above Laub's strip, shorter t16 pause ([88bbd13](https://github.com/schloss-karlsberg/karlsberg-quest/commit/88bbd13233117c9e328d253f17b8f70893853800))
+* **story:** warm the next beat's voice clips, lift the fight prompt over Laub's strip, cut the t16 wait to 5 s ([9d0f7fa](https://github.com/schloss-karlsberg/karlsberg-quest/commit/9d0f7fa6e7497f1bd363ca22e0267645defac8d1))
+* **ui:** cancel the second intro frame when the credit is skipped ([124aca5](https://github.com/schloss-karlsberg/karlsberg-quest/commit/124aca50ccacd492458180523ece870aecf9bf81))
+* **ui:** ignore held keys and even out phone buttons on the title ([26eaceb](https://github.com/schloss-karlsberg/karlsberg-quest/commit/26eaceb0a3c93590a33fe62ee91d4f8aefb346e2))
+* **ui:** time the studio intro from its first painted frame ([05b990d](https://github.com/schloss-karlsberg/karlsberg-quest/commit/05b990dd9b82f6f16c9df8f4c850cea342865231))
+* **ui:** turn the title backdrop so the avatar stands clear of the card ([6e7c935](https://github.com/schloss-karlsberg/karlsberg-quest/commit/6e7c935459405399182fbba044bcde7be6e42967))
+
+
+### Documentation
+
+* **camera:** describe the fight pin for short booms ([db016cc](https://github.com/schloss-karlsberg/karlsberg-quest/commit/db016cc9ee3aeb80e52091937bd7da0b51211a81))
+* **content:** correct the TASK-014 voice log totals ([adc273c](https://github.com/schloss-karlsberg/karlsberg-quest/commit/adc273c4921a25bd29f7874ce4807cb340ee2858))
+* **env:** claim a task with a draft pull request in the contribute skill ([abef4d2](https://github.com/schloss-karlsberg/karlsberg-quest/commit/abef4d28f25e09a5ecacb1c070be94044d794636))
+* **env:** claim a task with a draft pull request in the contribute skill ([851b8e6](https://github.com/schloss-karlsberg/karlsberg-quest/commit/851b8e6d33323345420e64100469b2d450272ba8))
+* **env:** one epic slice at a time and tighter claim matching ([9a5e0a9](https://github.com/schloss-karlsberg/karlsberg-quest/commit/9a5e0a911a69de45ccdbb700c08f47978aa2a5dc))
+* name the release notes and the Release-As commit in TASK-246 ([ec9ea14](https://github.com/schloss-karlsberg/karlsberg-quest/commit/ec9ea14915fcd02a572eda45ed8042db2b4aff44))
+* **party:** update the credits running time ([8945256](https://github.com/schloss-karlsberg/karlsberg-quest/commit/894525678f98ecd305501e1a6c2c6d6aa7e2d120))
+* plan the 21 Dec demo build and the 1 Jan release ([db836f6](https://github.com/schloss-karlsberg/karlsberg-quest/commit/db836f6364357ef7fedf498d97c525e5eac79b18))
+* record the demo rehearsal findings in TASK-246 ([2d17960](https://github.com/schloss-karlsberg/karlsberg-quest/commit/2d17960655de47ecf45dd0c7752cd64d17d47451))
+* record the demo rehearsal findings in TASK-246 ([b52e78b](https://github.com/schloss-karlsberg/karlsberg-quest/commit/b52e78b3f5dd413ebd3d057f8f4d87a9fc9b50f7))
+* **release:** defer English to 1.1, draft rating self-check and press kit ([a08e934](https://github.com/schloss-karlsberg/karlsberg-quest/commit/a08e9347e66315e6453787be0734259e5d85d712))
+* **release:** defer English to 1.1, draft rating self-check and press kit ([c640fac](https://github.com/schloss-karlsberg/karlsberg-quest/commit/c640facc0cb1467a16b3fccdcb19cba3eec2763a))
+* **release:** TASK-246 rehearsal 3, final automated dress rehearsal ([e3e33d4](https://github.com/schloss-karlsberg/karlsberg-quest/commit/e3e33d4d58f86b43fb3937486892454650ab437f))
+* **release:** TASK-246 rehearsal 3, final automated dress rehearsal ([f5cadb9](https://github.com/schloss-karlsberg/karlsberg-quest/commit/f5cadb95e79676edf0cbbe39b39fc503e03d96b1))
+* **render:** record reference-GPU palace and Festsaal fire timings, TASK-244 measurements ([b056203](https://github.com/schloss-karlsberg/karlsberg-quest/commit/b056203f06bc5c26ea4de5a610701e31b3d89e56))
+* **render:** reference-GPU palace and Festsaal fire timings (TASK-021), pipeline measurements (TASK-244) ([7dbe8f5](https://github.com/schloss-karlsberg/karlsberg-quest/commit/7dbe8f52d67f376db9ebe112aa4091434076d279))
+* **task:** plan the 21 Dec demo build and the 1 Jan release ([123b8d0](https://github.com/schloss-karlsberg/karlsberg-quest/commit/123b8d0db7aaf419c3e2eb9280be2cf38c53dc7e))
+
 ## [0.16.2](https://github.com/schloss-karlsberg/karlsberg-quest/compare/v0.16.1...v0.16.2) (2026-12-09)
 
 
