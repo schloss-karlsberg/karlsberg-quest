@@ -28,4 +28,4 @@ PR: https://github.com/schloss-karlsberg/karlsberg-quest/pull/282
 
 Studio and menu implemented. Desktop and phone previews captured. Typecheck, validation and production build passed. See the PR for browser and unit results.
 
-Owner feedback (2026-12-27): the studio credit now lasts 1.2 s instead of 2.6 s (0.25 s fade in and out).
+Owner feedback (2026-12-27): the studio credit is short (was 2.6 s). It shows opaque at once, holds 1 s from the first painted frame and fades out in 0.25 s, with a 3 s fallback when no frames arrive.

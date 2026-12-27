@@ -33,11 +33,21 @@ export function showStudio(host: HTMLElement, menu: HTMLElement, onFinish: () =>
 
   function finish() {
     clearTimeout(timer);
+    cancelAnimationFrame(frame);
     credit.remove();
     menu.inert = false;
     onFinish();
   }
-  const timer = setTimeout(finish, 1200);
+  // Loading can block the main thread right after this: count from the first painted frame.
+  // The first timer ends the intro anyway if no frame arrives (hidden tab).
+  let timer = setTimeout(finish, 3000);
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(() => {
+      clearTimeout(timer);
+      credit.classList.add('painted');
+      timer = setTimeout(finish, 1250);
+    });
+  });
   credit.onclick = finish;
   credit.onkeydown = (event) => {
     if (event.key === 'Escape') {
