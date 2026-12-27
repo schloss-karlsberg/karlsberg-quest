@@ -22,6 +22,7 @@ This is the single, living source of truth for the game. It lives in the repo, n
 
 | Version | Date | Change |
 | --- | --- | --- |
+| unreleased | 2026-12-27 | **Team in the credits.** The credits add Fabian Kittel to the development team, name Pascal Kittel and Saskia Reis for play testing and feedback, and say that the three developers built the game with AI agents. |
 | unreleased | 2026-12-23 | **A tell at the Zwinger gate.** One hound waits at the bars in July: as the player comes near, the barking stops and it sniffs, and at the latch it growls. It raises no alert, and the latch and the release stay available throughout. The hunt's hounds now bark, howl, growl and sniff with generated clips (MOSS-SoundEffect-v2.0, CC0 output) in place of the synthesised voices, which remain the fallback. So do Diane and Bijou on the tour, the distant howls of the story, the hunting horn and the roar of the palace fire. |
 | unreleased | 2026-12-23 | **Title screen (TASK-248).** A short (1.2 s), skippable Henhouse Games credit plays during startup. The compass and gold lettering frame the live forest. Desktop key hints expand under „Steuerung“. |
 | unreleased | 2026-12-15 | **1.0 stays German-only (D-013).** English localisation moves from M9 to 1.1 ([TASK-247](../.mc/tasks/todo/TASK-247-english-localisation-1-1.md)); the rating self-check draft is [`release/rating.md`](release/rating.md) and the press kit is [`press/README.md`](press/README.md). |
