@@ -42,6 +42,7 @@ export function showStudio(host: HTMLElement, menu: HTMLElement, onFinish: () =>
   // The first timer ends the intro anyway if no frame arrives (hidden tab).
   let timer = setTimeout(finish, 3000);
   let frame = requestAnimationFrame(() => {
+    // keep the inner id: a skip between the two frames has to cancel it
     frame = requestAnimationFrame(() => {
       clearTimeout(timer);
       credit.classList.add('painted');
