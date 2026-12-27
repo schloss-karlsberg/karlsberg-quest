@@ -9,6 +9,7 @@
 import type { KqHooks } from '../../debug/hooks';
 import './story.css';
 import './strings';
+import { soundClips } from '../../audio/clips';
 import { fastManualSteps } from '../../core/bullet';
 import type { GameContext } from '../../core/context';
 import { type Era, ERA_INFO, isEra } from '../../core/era';
@@ -37,7 +38,7 @@ import { migrateInterruptedHunt } from './migrate';
 import { ObjectiveView, dialogueGoal, objectivePoint } from './objectives';
 import { StoryOverlays, cardClockDt } from './overlays';
 import { keepsOnBeatExit, retireScheduled, takeDueActions, type Scheduled } from './schedule';
-import { playStorySoundAction } from './sfx';
+import { STORY_CLIPS, playStorySoundAction } from './sfx';
 import { acceptTourDeerPhoto, loadBundledStories, missingTourChestnuts, restoreTourDeerPhoto, storiesInPlay } from './stories';
 import { installTitleFlow } from './title/flow';
 import { partyDevVariant, skipsTourRoute } from './devstart';
@@ -399,6 +400,8 @@ class StoryRuntime {
         const clipIds = sayLineIds(b);
         if (b.id === 'k2_2') clipIds.push(FROST_CATCH_LINE);
         this.clips?.preload(clipIds.map((id) => ({ id })));
+        // and the generated sounds of the story's cues (once; the cue synthesises until they are in)
+        if (this.clips) void soundClips(this.ctx.audio).load(STORY_CLIPS);
         // A beat's first line can start the moment it opens, before a fetch begun then has decoded
         // (rehearsal 2: the first line of three tour beats murmured). Warm the next beat's clips now.
         const beats = this.engine.chapter()?.beats ?? [];

@@ -403,6 +403,8 @@ These are not negotiable; pull requests that break them cannot be merged.
   the output. Credit each file in `LICENSES.json` with the tool, model and version, date and licence;
   our own generated files are released as CC0. No likeness of a real living person without that
   person's consent; historical figures may be modelled from public-domain portraits.
+- Sound clips in `public/sfx/` are credited in the `sounds` list of `LICENSES.json` (model, prompt, seed,
+  date); generated output is CC0.
 - Voice clips in `public/voice/` use MOSS-TTS-v1.5 (OpenMOSS, Apache-2.0 model). Credit each voice in
   the `voices` list of `LICENSES.json`. Synthetic output is CC0. A real-person voice requires a
   named credit, written public consent in moss-service and an output licence limited to this game.

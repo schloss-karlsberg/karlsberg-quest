@@ -30,7 +30,7 @@ pnpm prepare-data   # rebuild public/data from the sister projects (read-only ac
 | `scripts/assets/` | `pnpm assets:pack` (glTF → meshopt GLB with WebP textures), `pnpm assets:tex` (texture → WebP) |
 | `src/render/perf.ts` | `PERF_BUDGET` (draw calls, triangles, CPU ms, frame ms), `PerfMonitor` (per-frame CPU/GPU time, calls, triangles; ring buffer), `frameStats` |
 | `src/render/quality.ts` | Graphics presets Niedrig/Mittel/Hoch (`QUALITY_PRESETS`: max pixel ratio 1 / 1 / 1.25, MSAA, terrain LOD scale, tree rings, shadow size / range / taps / `shadowEvery`, bloom, AO, grade extras), „Energiesparen“ on top (`POWER_SAVE`: pixel ratio ≤ 1, no AO, no water reflection; `pixelRatioFor(…, powerSave)`), first-run guess from the GPU name, `parseQualityParam` (`?q=low|med|high`), `isSoftwareGpu` (SwiftShader → low), `QualityManager` (`override` / `fallback` / `level`, applies the preset, `listeners`, auto-downgrade with `slowMsFor(capFps)`) |
-| `src/audio/` | `AudioManager` (buses master/music/sfx/voice/ambience, HRTF 3D sources), `synth.ts` (procedural wind, footsteps, horn, chirp, drone) |
+| `src/audio/` | `AudioManager` (buses master/music/sfx/voice/ambience, HRTF 3D sources), `synth.ts` (procedural wind, footsteps, horn, chirp, drone), `clips.ts` (generated clips from `public/sfx/`, Opus with AAC fallback: hounds, tour dogs, fire, one horn blast played at every pitch, with its ring-out; each loads once when a system asks for it, and the caller synthesises while it is missing) |
 | `src/ui/` | Field-book UI: HUD, modals (focus trap), title (load progress bar), pause, `settings.ts` (sectioned settings page + key remapping), licences; fonts (OFL) in `src/ui/fonts` |
 | `src/i18n/` | `t(key, params)`, German strings in `de.ts`, `addStrings()` for features |
 | `src/content/` | Content types, validator, `ContentDB` (all packs bundled via `import.meta.glob`) |
@@ -1081,6 +1081,8 @@ Round-4 (polish: set dressing) integration rules:
   story requests and Wegsteine. A numeric refill adds that fraction of a tank up to capacity.
   Hunt updates oil after combat, so the current boss state is available. Dialogue, cinematics,
   stage holds and boss fights pause the drain. Ambient captions and barks leave it running.
+- Hound voices: bark, howl, growl and sniff clips (`src/audio/clips.ts`), fetched when the first hunt
+  or tableau starts. `HuntAudio` plays its synthesised voice while a clip is missing.
 - Pack smoke and muzzle breath are CPU-aged instanced billboards. Publish breath only
   during its active lifetime, so a presentation that crosses expiry cannot send a
   negative base through the fractional fade power and upload a non-finite alpha.
@@ -1112,7 +1114,8 @@ Round-4 (polish: set dressing) integration rules:
   `stand` (K1 narrows: an arc behind, two hounds across the way out, the rider 40 m back; they
   engage within 14 m, never catch while you hold the ground (the strays are the fight), a break-out
   draws a lunge, > 22 m away = caught); `kennel` (K3 Zwinger: hounds pace behind the bars of
-  `target`; E at the Gittertüren (`kennelGate.ts`, in the KB-B23 yard wall at `via[0]`, prompt
+  `target`; one stands at the bars and, as the player nears, sniffs and growls (`KENNEL_TELL`, sim event
+  `kennel-tell`: sound, caption and arrow only, no alert); E at the Gittertüren (`kennelGate.ts`, in the KB-B23 yard wall at `via[0]`, prompt
   3–7.5 m outside, `flags['e.owner'] = 'hunt-gate'`) or story cue `hunt:release` opens them —
   the leaves swing out (they stay open: slice `kennelOpen`), the hounds, bunched at the bars, burst
   out along `via` bent 4.5 m past the player (`kennelRoute`, pure), drawn as real dogs

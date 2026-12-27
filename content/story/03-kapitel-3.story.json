@@ -207,7 +207,7 @@
       "id": "strohmann-steht",
       "when": { "quest": { "id": "q.k3.strohmann", "objective": "hof", "gte": 1 } },
       "do": [
-        { "do": "sound", "sound": "howl", "x": 1222, "z": -1114, "caption": "[Stroh knistert]" },
+        { "do": "sound", "sound": "frost", "x": 1222, "z": -1114, "caption": "[Stroh knistert]" },
         {
           "do": "say",
           "id": "laub.k3.x.strohmann",
