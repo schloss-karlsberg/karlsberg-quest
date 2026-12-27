@@ -1529,6 +1529,10 @@ html[data-kq-touch] .kqs-choice-btn {
   min-width: 44px;
   min-height: 44px;
 }
+/* The floor above outranks the title menu's common button width (title.css). */
+@media (min-height: 501px) {
+  html[data-kq-touch] .kq-title .kq-title-page .kq-btn { min-width: min(280px, 74vw); }
+}
 html[data-kq-touch] .kq-modal :is(button, select) {
   max-width: 100%;
 }

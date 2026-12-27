@@ -77,7 +77,11 @@ export class TitleScreen {
       h('div.kq-title-links', [newsBtn, h('button.kq-link', { onclick: () => cb.onLicences() }, t('title.licences'))]),
       h('p.kq-title-version', { 'data-testid': 'title-version' }, versionLabel()),
     ]);
-    this.el = h('div.kq-title', { 'data-testid': 'title' }, this.page);
+    // Holding the key that skipped the studio credit must not click the button focus lands on.
+    const onkeydown = (event: KeyboardEvent) => {
+      if (event.repeat && (event.key === 'Enter' || event.key === ' ') && (event.target as Element).closest('button, a, summary')) event.preventDefault();
+    };
+    this.el = h('div.kq-title', { 'data-testid': 'title', onkeydown }, this.page);
   }
 
   /** Move the first-paint loader only once the title is connected, keeping its viewport position. */
