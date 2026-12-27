@@ -82,6 +82,24 @@ export interface LicencesFile {
   libraries?: { name: string; licence: string; files: string[]; source: string }[];
   /** Voices whose clips may sit in public/voice/ (rules: scripts/voice/assetRules.ts). */
   voices?: VoiceCredit[];
+  /** Generated sound effects in public/sfx/ (tests/sound-clips.test.ts checks files and credits). */
+  sounds?: SoundCredit[];
+}
+
+/** One generated sound (LICENSES.json `sounds`): the model run and the files cut from it. */
+export interface SoundCredit {
+  name: string;
+  /** relative to public/ */
+  files: string[];
+  tool: string;
+  toolLicence: string;
+  outputLicence: 'CC0-1.0';
+  /** the text prompt of the run */
+  prompt: string;
+  seed: number;
+  generatedLocally: true;
+  /** ISO date of the run */
+  generated: string;
 }
 
 /** Output licence recorded for speaker-permission voices in LICENSES.json. */

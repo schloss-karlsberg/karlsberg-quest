@@ -93,6 +93,11 @@ export class AudioManager {
     return this.buses.get(b) ?? null;
   }
 
+  /** Voice sources sounding now (recordings, murmur syllables, echoes). */
+  get voices(): number {
+    return this.activeVoices;
+  }
+
   /** Count overlapping speech until each source ends or is stopped. */
   holdVoice(): () => void {
     this.activeVoices++;

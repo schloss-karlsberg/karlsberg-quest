@@ -1,8 +1,10 @@
 /**
- * Procedural sound for the fx system (Web Audio synthesis, no files): era-shift sweep with the
- * compass tone, scan ping, fire roar + crackle, collapse rumble, coughing, Steinfraß grains.
+ * Sound for the fx system: era-shift sweep with the compass tone, scan ping, fire roar + crackle,
+ * collapse rumble, coughing, Steinfraß grains. All synthesised (Web Audio), but for the fire: it
+ * loops a generated clip (`src/audio/clips.ts`) once that is loaded.
  */
 import type { AudioManager } from '../../audio/audio';
+import { soundClips } from '../../audio/clips';
 import { type Loop, noiseBurst } from '../../audio/synth';
 
 const noop: Loop = { setIntensity() {}, stop() {} };
@@ -151,7 +153,13 @@ export function scanPing(am: AudioManager, dest: AudioNode | null): void {
   }, 3000);
 }
 
-/** Fire roar: low rumbling noise with a breathing amplitude; intensity 0..1. */
+/** Level of the generated fire clip at full intensity (its file peaks at -3 dBFS). */
+const FIRE_CLIP_GAIN = 1.6;
+
+/**
+ * Fire roar; intensity 0..1. Low rumbling noise with a breathing amplitude, until the generated
+ * clip (roar and crackle in one) is decoded and takes over.
+ */
 export function fireRoar(am: AudioManager, dest: AudioNode | null): Loop {
   const ctx = am.ctx;
   const buf = am.noise();
@@ -179,23 +187,54 @@ export function fireRoar(am: AudioManager, dest: AudioNode | null): Loop {
   src.connect(lp).connect(bp).connect(amp).connect(gain).connect(dest);
   src.start(0, Math.random() * 3);
   lfo.start();
+  const clipLp = ctx.createBiquadFilter();
+  clipLp.type = 'lowpass';
+  clipLp.frequency.value = 2500;
+  clipLp.connect(gain);
+  let clip: AudioBufferSourceNode | null = null;
+  let stopped = false;
+  const clips = soundClips(am);
+  void clips.load(['fire']).then(() => {
+    const buffer = stopped ? null : clips.take('fire');
+    if (!buffer) return;
+    clip = ctx.createBufferSource();
+    clip.buffer = buffer;
+    clip.loop = true;
+    const level = ctx.createGain();
+    level.gain.value = 0;
+    level.gain.setTargetAtTime(FIRE_CLIP_GAIN, ctx.currentTime, 0.4);
+    clip.connect(level).connect(clipLp);
+    // every flame starts elsewhere in the clip and runs at its own speed, so that three do not beat
+    clip.playbackRate.value = 0.92 + Math.random() * 0.16;
+    clip.start(0, Math.random() * buffer.duration);
+    src.stop(ctx.currentTime + 2);
+    lfo.stop(ctx.currentTime + 2);
+    lg.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
+    amp.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
+  });
   return {
     setIntensity(v, ramp = 0.6) {
       gain.gain.setTargetAtTime(Math.max(0, v) * 0.9, ctx.currentTime, ramp / 3);
       lp.frequency.setTargetAtTime(260 + 700 * v, ctx.currentTime, ramp / 3);
+      clipLp.frequency.setTargetAtTime(2500 + 9500 * v, ctx.currentTime, ramp / 3);
     },
     stop(fade = 1) {
+      stopped = true;
       gain.gain.setTargetAtTime(0, ctx.currentTime, fade / 3);
       const end = ctx.currentTime + fade + 0.2;
-      src.stop(end);
-      lfo.stop(end);
+      if (clip) clip.stop(end);
+      else {
+        src.stop(end);
+        lfo.stop(end);
+      }
       setTimeout(() => gain.disconnect(), (fade + 0.5) * 1000);
     },
   };
 }
 
-/** A handful of crackles and pops (call a few times per second while burning). */
+/** A handful of crackles and pops (call a few times per second while burning; the fire clip has its own). */
 export function crackle(am: AudioManager, dest: AudioNode | null, amount: number): void {
+  if (soundClips(am).has('fire')) return;
   const n = 1 + Math.floor(Math.random() * 3 * amount);
   for (let i = 0; i < n; i++) {
     const big = Math.random() < 0.15;

@@ -29,6 +29,7 @@ export const deContent: Record<string, string> = {
   'ui.keys.lantern': 'Laterne an / aus. Licht hilft beim Lesen, aber es lockt die Meute.',
   'ui.keys.inventory': 'Ausrüstung & Talente öffnen',
   'ui.keys.measure': 'Messen: Strecke und Höhenprofil (ab Kapitel 3)',
+  'ui.keys.say': 'Etwas sagen',
   'ui.keys.pause': 'Pause: Aufgaben, Codex, Sammlungen, Ausrüstung & Talente, Karte, Album und Kapitel',
   'ui.keys.pause.key': '[Esc]',
 

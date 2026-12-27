@@ -218,6 +218,13 @@ for (const view of [
         await page.emulateMedia({ reducedMotion: 'reduce' });
       }
 
+      // Hold both of the studio credit's auto-dismiss timers, so a slow runner can inspect and skip it.
+      await page.addInitScript(() => {
+        const real = window.setTimeout.bind(window);
+        window.setTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]) =>
+          real(fn, ms === 1250 || ms === 3000 ? 600_000 : ms, ...args)) as typeof window.setTimeout;
+      });
+
       try {
         await page.goto('./?nosave&fresh', { waitUntil: 'commit' });
         const indicator = page.getByTestId('title-loading');
@@ -233,6 +240,12 @@ for (const view of [
 
         bundle.release();
         await expect(page.getByTestId('title').getByTestId('title-loading')).toBeVisible();
+        const intro = page.getByTestId('studio-intro');
+        await expect(intro).toBeFocused();
+        await expect(intro.locator('.kq-studio-mark')).toHaveCSS('animation-name', 'none');
+        if (view.mobile) await intro.tap();
+        else await page.keyboard.press('Escape');
+        await expect(intro).toHaveCount(0);
         await expect(needle).toHaveCSS('animation-name', 'none');
         expect(await dial.boundingBox()).toEqual(before);
         await expect(page.getByTestId('title-new')).toBeDisabled();

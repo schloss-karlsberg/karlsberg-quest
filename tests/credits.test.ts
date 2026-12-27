@@ -8,6 +8,9 @@ it('credits the approved contributors and closing line in a reusable format', ()
     expect.objectContaining({ name: 'Jan Eric Rippel', role: 'Inspiration für die Führung, Stimme des Spielers' }),
     expect.objectContaining({ name: 'Sebastian Heußer', role: 'Idee, Konzept und Entwicklung' }),
   ]));
+  expect(contributors.people.map(({ name }) => name)).toEqual([
+    'Jan Eric Rippel', 'Sebastian Heußer', 'Fabian Kittel', 'Nicola Kniest', 'Pascal Kittel', 'Saskia Reis',
+  ]);
   expect(contributors.closing).toBe('und alle, die noch kommen');
   for (const person of contributors.people) {
     expect(typeof person.name === 'string' && person.name.trim().length > 0).toBe(true);
@@ -51,6 +54,12 @@ it('assembles the real credits in reading order and lists the voice model once',
     'Danke fürs Spielen',
   ];
   expect(lines.filter((line) => order.includes(line))).toEqual(order);
+  expect(lines).toEqual(expect.arrayContaining([
+    'Fabian Kittel · Entwicklung: Klänge für Hunde, Jagdhorn und Feuer; die Szene am Zwingertor',
+    'Pascal Kittel · Testspiel und Feedback',
+    'Saskia Reis · Testspiel und Feedback',
+    'Agentische Entwicklung: Sebastian Heußer, Fabian Kittel und Nicola Kniest mit KI-Agenten',
+  ]));
   expect(lines.filter((line) => line.includes('MOSS-TTS'))).toEqual([
     'Synthetische Stimmen: MOSS-TTS-v1.5 (OpenMOSS) (Apache-2.0), Aufnahmen: CC0-1.0',
   ]);

@@ -23,6 +23,8 @@ export const SYSTEM_LOADERS: SystemLoader[] = [
   () => import('./animals'),
   () => import('./npc'),
   () => import('./barks'),
+  // the desktop key „Etwas sagen“: the player character repeats one of his lines, just for fun
+  () => import('./say'),
   () => import('./skills'),
   () => import('./tools'),
   () => import('./scenery'),

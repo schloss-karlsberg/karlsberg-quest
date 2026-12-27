@@ -103,6 +103,7 @@ cuts ferns and grass, and chestnuts can be thrown from the first one picked up (
 | **Bannlicht** (lantern flare) | **RMB** or **G** | Cone; stuns spectral enemies, makes Irrlichter hittable, scatters the pack |
 | **Schnellgegenstand** (quick-use) | **H** | Kräuterbalsam by default. Choose the item in the Ausrüstung section. |
 | **Kastanie werfen** (§7.1) | **F**: hold shows the arc and the landing ring, letting go throws; a tap throws at once | Needs a chestnut in the pack. Touch: the „Kastanie“ button in the thumb arc, shown with the count while there are chestnuts. |
+| **Etwas sagen** | **J** (desktop only, no touch button) | A fun extra: the player character repeats one of his recorded lines, shuffled. Silent during dialogue, scenes, menus, photo mode and at memorial places; story speech cuts it off (`src/systems/say/`). |
 | **Fähigkeiten** (abilities, §4.2): Ausfall · Erdstoß · Wirbel | **T** · **Z** (Y on a US layout) · **U** | Unlocked at levels 2 · 4 · 6; one row of free keys; a HUD slot each with a cooldown ring |
 | Talk / examine / pick up / listen (hold) | **E** | Accept / turn in quests in the conversation |
 | **Das Horn blasen** (Chapter 5, at the Zwinger) | **hold E** (touch: hold Aktion) | Three long notes, 2.2 s each. One long hold blows all three; a note let go early breaks off and is blown again (§11.4) |
@@ -1466,7 +1467,7 @@ arrived. Both final clues are recorded before the chapter can end.
 player does it. Handing in `q.k4.stellen` pays the horn and ends `k4_13`; Jost and the resting
 hounds stay. Once the conversation is closed, the prompt „E halten – Horn blasen“ owns E (Jost and
 clues wait, as at the kennel gate), three rings under the middle of the view count the notes, and
-each note has a caption („[Horn: lang – Ton 2 von 3]“). The horn is the synthesised natural horn the
+each note has a caption („[Horn: lang – Ton 2 von 3]“). The horn is the natural horn the
 hunt already uses; it sounds while the key is down.
 
 - A note counts after **2.2 s**; a breath of **0.6 s** follows. A key kept down blows all three
@@ -1574,6 +1575,7 @@ track looks at; ARCHITECTURE.md section for its system; commits end with the co-
 
 | Risk | Mitigation |
 | --- | --- |
+| The studio credit could block loading feedback or start a game on skip (TASK-248) | Keep the dial and errors above the credit (about 1.25 s from its first painted frame). The menu stays inert until timeout, click, tap, Enter, Space or Escape. Reduced motion keeps the credit static. Returning to the title skips it. |
 | The tour group stood stiff for the group photo: the walk bodies had no clip for a pose (round 22, TASK-243) | While the phone is up, a gather that faces the player looks into the lens and waves on seeded clocks (the first wave after 0.2–4.7 s, then every 4–7 s; about a third wave at a time). Reduced motion keeps the look and drops the waves. The pose ends when the phone goes down, the group moves off or a conversation takes the body. The photo judge scores positions, so the stars do not change. |
 | A direct July jump showed scenery fire without Rauch (round 26) | The climb, choice and escape all configure the threat. Smoke tracks individual room polygons and floor heights, plus proximity to burning rooms. On the 300-second schedule, the vestibule burns at ignition, the Prunktreppe smokes after 11.4 s, the south servants’ stair after 18.4 s and the south Durchfahrt after 20 s. The Festsaal holds the clock during the choice and shelters the visitor while inside the room. Crouching on the escape drains Rauch. |
 | The Festsaal implied that its locked props were ready to take (round 26) | The choice objective changes after the explanation. The prompts describe the commemorative handle, the ducat and the ticking clock. Stair loot stays in the ground-floor vestibule. |
@@ -2356,6 +2358,20 @@ to stand still while a Streuner swings; after that it is answered like a nose gr
 required Zwinger Streuner encounter ground is exempt, and no other required fight lies within
 20 m of a patrol nose, so on the shipped routes the fight warning comes only from a fight that
 is dragged into a patrol. The kennel release and the 1796 lie-down keep their own rules.
+
+The closed kennel gate (July, `k3_8`) has a tell of its own, and it asks nothing of the player.
+One hound stands at the bars. Within 14 m the barking stops for 4 s and it sniffs („[Schnüffeln
+am Gitter]“); within 8 m of the gate, at least 2 s later, it growls („[Knurren hinter dem
+Gitter]“), then the pack breaks loose again. Each approach is told once; more than 20 m away
+arms it again. The wording differs from the patrols' cues, there is no alert, chip or chase, and
+„Riegel ziehen“ and the release work at every moment of it (`KENNEL_TELL` in
+`src/systems/hunt/modes.ts`).
+
+All hunt hounds bark, howl, growl and sniff with generated clips (`src/audio/clips.ts`,
+`public/sfx/hounds/`), pitched per hound. The spectral pack keeps its ghostly echo; the living
+hounds of the kennel sound dry. The synthesised voices step in until the clips are decoded, and
+when they cannot be loaded.
+
 `PATROL_SNIFF.enabled` (`src/systems/hunt/sniff.ts`) switches the nose and the fight warning off.
 
 | Sneak patrol | Nose | Side beat (x/z) |

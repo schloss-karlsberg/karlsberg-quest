@@ -128,6 +128,20 @@ describe('audio activation and settings', () => {
   });
 });
 
+it('keeps leaf-litter steps free of resonant ticks', () => {
+  vi.useFakeTimers();
+  // The lowest draw is the one that used to add the narrow 3.2 kHz „twig“ burst.
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  const audio = new AudioManager();
+  audio.unlock();
+  const events = new EventBus();
+  footsteps.init({ audio, events, player: { stance: 'stand' } } as unknown as GameContext);
+  events.emit('player:step', { x: 0, z: 0, surface: 'forest', running: false });
+  const filters = (audio.ctx as unknown as Context).sources.map((source) => source.connections[0] as unknown as BiquadFilterNode);
+  expect(filters.length).toBeGreaterThan(0);
+  for (const filter of filters) expect(filter.Q.value).toBeLessThan(1);
+});
+
 it('plays softer steps in low stances and cleans up the wet and gravel cues after their tails', () => {
   vi.useFakeTimers();
   vi.spyOn(Math, 'random').mockImplementation(seededRng(54));

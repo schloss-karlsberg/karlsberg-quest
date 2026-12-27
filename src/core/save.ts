@@ -139,6 +139,7 @@ export class SettingsStore extends Store<Settings> {
     const version = bindingsVersion ?? 0;
     let bindings = version < 1 ? migrateSurveyBindings(savedBindings) : { ...savedBindings };
     if (version < 2) bindings = yieldNewDefaults(bindings);
+    bindings = yieldNewDefaults(bindings, ['say']);
     super({ ...base, ...settings, volume: { ...base.volume, ...settings.volume }, bindings });
     if (!persist) return;
     this.subscribe((s) => {

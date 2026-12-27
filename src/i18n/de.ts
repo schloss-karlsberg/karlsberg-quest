@@ -4,6 +4,8 @@
  */
 export const de: Record<string, string> = {
   'game.title': 'Karlsberg Quest',
+  'title.presents': 'präsentiert',
+  'title.skip': 'Überspringen',
   'title.continue': 'Weiter',
   'title.newGame': 'Neues Spiel',
   'save.unavailable': 'Der Spielstand ist nicht verfügbar. Der Browserspeicher ist voll oder gesperrt.',
@@ -17,7 +19,7 @@ export const de: Record<string, string> = {
   'loader.area': 'Umgebung wird geladen …',
   'loader.era': 'Epoche wird geladen …',
   'title.licences': 'Lizenzen & Quellen',
-  'title.hint': 'WASD: gehen · Maus: umsehen · E: sprechen und interagieren · C: schleichen · N: Fotomodus · M: Karte · Esc: Pause. Später: 1: Geisterblick · 2: Relief · 3: Messen · 4: Röntgenblick · 5: Planblatt.',
+  'title.hint': 'WASD: gehen · Maus: umsehen · E: sprechen und interagieren · C: schleichen · N: Fotomodus · M: Karte · J: etwas sagen · Esc: Pause. Später: 1: Geisterblick · 2: Relief · 3: Messen · 4: Röntgenblick · 5: Planblatt.',
   'title.headphones': 'Mit Kopfhörern spielen.',
   'title.news': 'Neuigkeiten',
   'title.version': 'Version {version} · Stand {build}',
@@ -139,6 +141,7 @@ export const de: Record<string, string> = {
   'action.cameraMode': 'Kamera: über die Schulter / Ich-Sicht',
   'action.photo': 'Fotomodus',
   'action.throw': 'Kastanie werfen (halten: zielen)',
+  'action.say': 'Etwas sagen',
   'action.regroup.hold': 'Epoche halten: zurück zur Gruppe',
   'action.lookLeft': 'Nach links sehen',
   'action.lookRight': 'Nach rechts sehen',
@@ -158,7 +161,7 @@ export const de: Record<string, string> = {
   'licences.fonts': 'Schriften: IM Fell English (Igino Marini) und Caveat (The Caveat Project Authors), SIL Open Font License 1.1.',
   'licences.fonts.texts': 'Lizenztexte:',
   'licences.files': 'Dateien:',
-  'licences.audio': 'Geräusche und Musik werden im Browser erzeugt (Web Audio), keine fremden Aufnahmen.',
+  'licences.audio': 'Geräusche und Musik werden im Browser erzeugt (Web Audio), keine fremden Aufnahmen. Hundelaute, Jagdhorn und Schlossbrand sind synthetisch, lokal erzeugt mit MOSS-SoundEffect-v2.0 (Apache-2.0); Ausgabe CC0.',
   'licences.trademarks': 'Marken gehören ihren Inhabern. Dieses unabhängige Fanprojekt steht in keiner Verbindung zur Stadt Homburg, zum WaldPark Schloss Karlsberg oder zu einer Brauerei und wird von ihnen nicht unterstützt.',
   'licences.code': 'Programmcode: Karlsberg Quest, MIT-Lizenz (Karlsberg-Quest-Mitwirkende).',
 

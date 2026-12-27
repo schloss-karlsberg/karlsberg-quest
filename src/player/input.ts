@@ -56,7 +56,9 @@ export type Action =
   /** Smartphone photo mode (src/systems/photo): N raises / lowers the phone (P is pause). */
   | 'photo'
   /** Throw a chestnut (src/systems/forage): hold to see the arc, let go to throw. */
-  | 'throw';
+  | 'throw'
+  /** Fun extra, desktop only (src/systems/say): the player character says one of his lines. */
+  | 'say';
 
 export const DEFAULT_BINDINGS: Record<Action, string[]> = {
   forward: ['KeyW', 'ArrowUp'],
@@ -101,6 +103,7 @@ export const DEFAULT_BINDINGS: Record<Action, string[]> = {
   cameraMode: ['F5'],
   photo: ['KeyN'],
   throw: ['KeyF'],
+  say: ['KeyJ'],
 };
 
 /**
@@ -117,7 +120,7 @@ export const SHARED_KEYS: [Action, Action][] = [
 export const REBINDABLE: Action[] = [
   'forward', 'back', 'left', 'right', 'sprint', 'crouch', 'prone', 'fly', 'up', 'down',
   'listen', 'lantern', 'shift', 'scan', 'scan0', 'map', 'measure', 'xray', 'plans',
-  'attack', 'bannlicht', 'dodge', 'quickUse', 'inventory', 'skill1', 'skill2', 'skill3', 'lockOn', 'cameraMode', 'photo', 'throw',
+  'attack', 'bannlicht', 'dodge', 'quickUse', 'inventory', 'skill1', 'skill2', 'skill3', 'lockOn', 'cameraMode', 'photo', 'throw', 'say',
   'lookLeft', 'lookRight', 'lookUp', 'lookDown',
 ];
 

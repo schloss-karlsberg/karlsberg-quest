@@ -17,7 +17,7 @@ milestone: ''
 depends_on: []
 due_date: ''
 created: 2026-12-08
-updated: 2026-12-10
+updated: 2026-12-23
 ---
 
 # Round 22 follow-ups
@@ -54,9 +54,12 @@ Streuner encounter keeps its required fight clear of the new noise warning.
   feels toothless.
 - [ ] A prone crawl (0.6 m/s) is never sniffed. Decide whether that slow way should stay safe.
 
-- [ ] Design a kennel-specific tell at the gate. The pen and its seven hounds use a scripted
+- [x] Design a kennel-specific tell at the gate. The pen and its seven hounds use a scripted
   release with no capture. A patrol warning there would punish approaching the required latch.
   A positional sniff or growl could add tension if it leaves the latch and release available.
+  Done: one hound at the bars sniffs as the player nears and growls at the latch (`KENNEL_TELL`).
+  It has its own captions, raises no alert and leaves the latch and release alone. The
+  hunt's hounds use generated voices (`src/audio/clips.ts`).
 - [ ] Hand-play the 1796 lie-down after the patrol change. The finale gathers a lit, prone player
   into a circle and prompts them to stay down. Any extra sniff would need a readable beat before
   gathering that preserves the required lit lantern, the one-key option and the resumed calm.

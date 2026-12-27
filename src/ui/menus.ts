@@ -3,7 +3,7 @@ import type { SettingsStore } from '../core/save';
 import type { AttributionItem } from '../data/types';
 import { t } from '../i18n';
 import { type Action, effectiveBindings } from '../player/input';
-import { h } from './dom';
+import { h, isTouchUi } from './dom';
 import type { ModalHandle, ModalManager } from './modal';
 import { openPausePage, pausePages } from './pause-pages';
 
@@ -72,6 +72,7 @@ const CONTROL_ROWS: ControlRow[] = [
   { id: 'lantern', actions: ['lantern'] },
   { id: 'inventory', actions: ['inventory'] },
   { id: 'measure', actions: ['measure'] },
+  { id: 'say', actions: ['say'] },
   { id: 'pause' },
 ];
 
@@ -95,9 +96,10 @@ function scanKeyLabels(codes: readonly string[], layout?: ReadonlyMap<string, st
   return [...forward, ...reverse];
 }
 
-export function controlKeyRows(overrides: Record<string, string[]>, layout?: ReadonlyMap<string, string>) {
+/** `touch`: leave out the desktop-only keys. */
+export function controlKeyRows(overrides: Record<string, string[]>, layout?: ReadonlyMap<string, string>, touch = false) {
   const bindings = effectiveBindings(overrides);
-  return CONTROL_ROWS.map(({ id, actions }) => {
+  return CONTROL_ROWS.filter(({ id }) => !touch || id !== 'say').map(({ id, actions }) => {
     const keys = actions?.map((action) => {
       const codes = bindings[action];
       const labels = action === 'scan'
@@ -112,7 +114,7 @@ export function controlKeyRows(overrides: Record<string, string[]>, layout?: Rea
 export function controlsBody(settings: SettingsStore): HTMLElement {
   const body = h('tbody');
   const render = () => body.replaceChildren(
-    ...controlKeyRows(settings.state.bindings).map(({ keys, description }) => h('tr', [h('td.k', keys), h('td', description)])),
+    ...controlKeyRows(settings.state.bindings, undefined, isTouchUi()).map(({ keys, description }) => h('tr', [h('td.k', keys), h('td', description)])),
   );
   render();
   refreshOnKeyboardLayout(render);

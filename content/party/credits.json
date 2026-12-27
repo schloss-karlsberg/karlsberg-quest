@@ -2,6 +2,7 @@
   "title": "Karlsberg Quest",
   "project": "Ein Projekt von Open-Kirrberg",
   "tools": [
+    "Agentische Entwicklung: Sebastian Heußer, Fabian Kittel und Nicola Kniest mit KI-Agenten",
     "Entwicklung: Vite, TypeScript und pnpm",
     "Tests: Vitest und Playwright",
     "3D-Produktion: Blender und glTF Transform",

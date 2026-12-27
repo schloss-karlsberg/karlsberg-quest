@@ -1,9 +1,11 @@
 /**
- * Story sound cues, all synthesised (Web Audio): a distant howl, horn signals of the hunt, the radio
- * crackle, the brass ring of the compass, and the tour's dogs and deer.
+ * Story sound cues: generated clips for the distant howl and the tour's dogs (STORY_CLIPS, with a
+ * synthesised one behind each), and synthesised (Web Audio) radio crackle, compass ring, deer etc.
+ * The horn signals play the horn of `src/audio/synth.ts`.
  * Scripted cues can also present a German sound caption through the HUD.
  */
 import type { AudioManager } from '../../audio/audio';
+import { type ClipName, playClip } from '../../audio/clips';
 import { hornCall, noiseBurst, windLoop } from '../../audio/synth';
 import type { GameContext } from '../../core/context';
 import { bearingDeg } from './objectives';
@@ -11,6 +13,8 @@ import type { SoundAction } from './types';
 
 export const STORY_SOUNDS = ['howl', 'horn', 'radio', 'beep', 'compass', 'frost', 'match', 'crowbar', 'wind', 'bark', 'deer-rustle'] as const;
 export type StorySound = (typeof STORY_SOUNDS)[number];
+/** The clips these cues play, loaded with the story. */
+export const STORY_CLIPS: readonly ClipName[] = ['howl', 'yap', 'woof', 'horn', 'horntail'];
 export type HornSignal = 'anblasen' | 'faehrte' | 'verloren' | 'sammeln';
 
 /** Play a scripted cue and present its caption even when the audio is muted or unavailable. */
@@ -61,6 +65,7 @@ export function playStorySound(am: AudioManager, kind: StorySound, dest: AudioNo
   const t = ctx.currentTime + 0.02;
   switch (kind) {
     case 'howl': {
+      if (playClip(am, 'howl', out, { gain: 0.5 })) return 2.6;
       // a single dog, far away: a sliding saw through a vowel formant, with a hall tail
       const o = ctx.createOscillator();
       o.type = 'sawtooth';
@@ -157,6 +162,12 @@ export function playStorySound(am: AudioManager, kind: StorySound, dest: AudioNo
     }
     case 'bark': {
       // Bijou yaps first, then Diane answers from the trail with a lower bark.
+      // The first call decides for all five: clips or synthesis, never a mix.
+      if (playClip(am, 'yap', out, { gain: 0.45 })) {
+        playClip(am, 'yap', out, { gain: 0.45, when: 0.34, rate: 1.05 });
+        for (const when of [0.95, 1.5, 2.1]) playClip(am, 'woof', out, { gain: 0.5, when });
+        return 2.6;
+      }
       for (const [when, pitch] of [[0.02, 420], [0.24, 390], [0.82, 255], [1.16, 240], [1.51, 225]] as const) {
         noiseBurst(am, out, { duration: 0.12, freq: pitch * 2.6, q: 2.4, gain: 0.23, when });
         const voice = osc(ctx, out, 'sawtooth', pitch, t + when, 0.14, 0.07);

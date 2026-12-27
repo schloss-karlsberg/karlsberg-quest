@@ -1157,6 +1157,24 @@ export class StandMode implements ModeController {
  */
 /** Seconds the kennel doors swing before the first hound comes through. */
 export const KENNEL_DOOR_S = 0.7;
+/**
+ * The tell at the closed gate: one hound stands at the bars. When the player comes near, the
+ * barking stops and it sniffs; at the latch it growls, then the pack breaks loose again. Distances
+ * (m) are from the gate, times in seconds. It never touches the alert, the latch or the release.
+ */
+export const KENNEL_TELL = {
+  sniffAt: 14,
+  growlAt: 8,
+  /** Farther away than this the next approach is told again. */
+  rearmAt: 20,
+  /** From the staging on: the story's „[Bellen hinter den Gittern]“ is heard first. */
+  settle: 2,
+  /** From the sniff to the earliest growl. */
+  growlAfter: 2,
+  /** The pack holds its breath after the sniff / the growl. */
+  hushSniff: 4,
+  hushGrowl: 1.8,
+} as const;
 /** Lateral distance (m) at which the released pack passes a player near the gate. */
 export const KENNEL_PASS = 4.5;
 
@@ -1210,6 +1228,8 @@ export class KennelMode implements ModeController {
   phase: 'pen' | 'out' | 'gone' = 'pen';
   t = 0;
   private barkT = 0.5;
+  tell: 'armed' | 'sniffed' | 'growled' = 'armed';
+  private tellT = 0;
   private readonly route: XZ[];
   private readonly wp = new Map<Agent, number>();
 
@@ -1223,7 +1243,7 @@ export class KennelMode implements ModeController {
     for (const a of sim.agents) a.awareness = 0.7;
     if (!fresh) return;
     sim.hounds.forEach((a, i) => {
-      const s = this.penSpot(i);
+      const s = i === 0 ? this.barsSpot() : this.penSpot(i);
       sim.place(sim.agents.indexOf(a), s.x, s.z, sim.rng.range(-Math.PI, Math.PI));
     });
   }
@@ -1231,6 +1251,43 @@ export class KennelMode implements ModeController {
   private get pen(): { c: XZ; r: number } {
     const c = this.sim.opt.target ?? { x: this.sim.opt.x, z: this.sim.opt.z };
     return { c, r: Math.min(14, Math.max(4, this.sim.opt.radius)) };
+  }
+
+  /** The hound at the bars (none once the gates are open). */
+  get watcher(): Agent | null {
+    return this.phase === 'pen' ? (this.sim.hounds[0] ?? null) : null;
+  }
+
+  /** Just inside the gate. */
+  private barsSpot(): XZ {
+    const g = this.route[0]!;
+    const { c } = this.pen;
+    const l = Math.hypot(c.x - g.x, c.z - g.z) || 1;
+    return { x: g.x + ((c.x - g.x) / l) * 3.2, z: g.z + ((c.z - g.z) / l) * 3.2 };
+  }
+
+  private stepTell(dt: number, p: PlayerSense): void {
+    const nose = this.watcher;
+    if (!nose) return;
+    const g = this.route[0]!;
+    const d = Math.hypot(p.x - g.x, p.z - g.z);
+    this.tellT += dt;
+    if (d > KENNEL_TELL.rearmAt) {
+      this.tell = 'armed';
+      return;
+    }
+    if (p.flying || this.t < KENNEL_TELL.settle) return;
+    const idx = this.sim.agents.indexOf(nose);
+    if (this.tell === 'armed' && d <= KENNEL_TELL.sniffAt && dist(nose, this.barsSpot()) < 1.5) {
+      this.tell = 'sniffed';
+      this.tellT = 0;
+      this.barkT = Math.max(this.barkT, KENNEL_TELL.hushSniff);
+      this.sim.emit({ type: 'kennel-tell', idx, kind: 'sniff' });
+    } else if (this.tell === 'sniffed' && d <= KENNEL_TELL.growlAt && this.tellT >= KENNEL_TELL.growlAfter) {
+      this.tell = 'growled';
+      this.barkT = KENNEL_TELL.hushGrowl;
+      this.sim.emit({ type: 'kennel-tell', idx, kind: 'growl' });
+    }
   }
 
   private penSpot(i: number): XZ {
@@ -1283,6 +1340,18 @@ export class KennelMode implements ModeController {
     const hs = sim.hounds;
     if (this.phase === 'pen') {
       hs.forEach((a, i) => {
+        if (i === 0) {
+          // the one at the bars: it walks back there after a restage, else stands and watches
+          const s = this.barsSpot();
+          if (dist(a, s) > 0.8) sim.moveToward(a, s.x, s.z, T.speed.trot, dt, 5, 0.6);
+          else {
+            sim.halt(a, dt);
+            sim.face(a, p.x - a.x, p.z - a.z, dt);
+          }
+          a.sniffing = this.tell === 'sniffed';
+          a.awareness = 0.75;
+          return;
+        }
         if (!a.target || Math.hypot(a.target.x - a.x, a.target.z - a.z) < 0.8 || a.wait <= -6) {
           const { c, r } = this.pen;
           a.target = sim.randomPoint(c.x, c.z, r);
@@ -1300,6 +1369,7 @@ export class KennelMode implements ModeController {
         }
         a.awareness = 0.75;
       });
+      this.stepTell(dt, p);
       this.barkT -= dt;
       if (this.barkT <= 0 && hs.length) {
         this.barkT = sim.rng.range(0.8, 2.2);
